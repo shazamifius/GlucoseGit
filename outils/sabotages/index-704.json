@@ -1,0 +1,362 @@
+[
+ {
+  "nom": "704 — un mot lié passe pour écrit mot pour mot",
+  "fichier": "crates/glucose-core/src/recherche/lexique.rs",
+  "avant": "self.lies[rang as usize].push(place);",
+  "apres": "self.porteurs[rang as usize].push(place);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — un texte parti se trouve encore",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "self.lexique.oublier(place as u32, &e.lu);",
+  "apres": "let _ = place;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — un texte récrit garde ses anciens mots",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "            self.lexique.oublier(place, &e.lu);\n",
+  "apres": "            let _ = place;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — les places ne se reprennent pas",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "self.libres.push(place as u32);",
+  "apres": "let _ = &self.libres;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — deux nœuds du même nom n'en font qu'un",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "let double = deja.is_some_and(|p| self.entrees[*p as usize].tour == self.tour);",
+  "apres": "let double = deja.is_some_and(|p| self.entrees[*p as usize].tour > self.tour);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — deux membranes qui se contiennent se répètent",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "dans.filter(|m| !membranes.contains(m))",
+  "apres": "dans.filter(|m| membranes.iter().filter(|n| n == m).count() < 3)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — une membrane sans titre perd la chaîne",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "if muet && vu.genre != Genre::Noeud(Sorte::Membrane) {",
+  "apres": "if muet {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — il lit tout d'un trait",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "if self.chantier.lus.is_multiple_of(D_UN_TRAIT) && !encore() {",
+  "apres": "if self.chantier.lus.is_multiple_of(D_UN_TRAIT) && !encore() && self.chantier.lus == 0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — il dit avoir fini sans avoir fini",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "                    return false;\n",
+  "apres": "                    return true;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — les lettres au milieu d'un mot passent pour un début",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "false => Porte::Dedans,\n            };",
+  "apres": "false => Porte::Debut,\n            };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — un morceau de la recherche suffit",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "morceaux.iter().all(|m| m[place] != Porte::Rien)",
+  "apres": "morceaux.iter().all(|m| m[place] == Porte::Debut)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — un mot lié est écarté d'avance",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "self.lexique.porteurs_et_lies(rang)",
+  "apres": "self.lexique.porteurs(rang)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — deux mots pour un sont écartés d'avance",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": ".chain(coupes.iter().map(|c| c.0))",
+  "apres": ".chain(coupes.iter().map(|c| c.0).take(0))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — un mot au milieu d'un autre est écarté d'avance",
+  "fichier": "crates/glucose-core/src/recherche/proches.rs",
+  "avant": "cherches.iter().all(|c| c.repond[place] || ici(c))",
+  "apres": "cherches.iter().all(|c| c.repond[place])",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — la fenêtre attend tout le document",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "self.avancer_l_index(|| depart.elapsed() < UN_MORCEAU)",
+  "apres": "self.avancer_l_index(|| depart.elapsed() < UN_MORCEAU || !UN_MORCEAU.is_zero())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — elle dit « aucun résultat » pendant qu'il se lit",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "(false, 0) if etat.lit =>",
+  "apres": "(false, 0) if etat.lit && etat.serree =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — lu, elle ne montre rien",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "if ecrit == etat.filtre && !etat.lit {",
+  "apres": "if ecrit == etat.filtre {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ },
+ {
+  "nom": "704 — un document qui change vide la liste",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "let neuf = etat.trouves.is_empty() && etat.filtre != ecrit;",
+  "apres": "let neuf = etat.filtre != ecrit; if neuf { etat.trouves = Default::default(); }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "index_704"
+  ]
+ }
+]

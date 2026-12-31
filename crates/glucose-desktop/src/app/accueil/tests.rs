@@ -157,3 +157,48 @@ fn test_accueil_2_seul_un_lancement_sans_rien_a_rouvrir_le_montre() {
     let fenetre = include_str!("../fenetre.rs");
     assert!(fenetre.contains("std::mem::take(&mut self.lancement.accueil_a_montrer)"));
 }
+
+/// **Née sans connaître son écran, la fenêtre replace l'accueil quand elle l'apprend** (fiche 725) : la même vue que si elle l'avait
+/// su. Dès qu'on a bougé la vue, ou écrit, elle n'y touche plus.
+#[test]
+fn accueil_725_il_se_replace_quand_la_fenetre_apprend_son_ecran() {
+    const TELEPHONE: (f32, f32) = (1080.0, 2400.0);
+    let nee = |densite: f32, ecran| {
+        let mut app = GlucoseApp::new();
+        app.ui.scale_factor = densite;
+        app.montrer_l_accueil(ecran);
+        app
+    };
+    let apprendre = |app: &mut GlucoseApp| {
+        app.ui.scale_factor = 2.75;
+        app.replacer_l_accueil(TELEPHONE);
+        app.store.viewport()
+    };
+    let voulue = nee(2.75, TELEPHONE).store.viewport();
+    let mut app = nee(1.0, ECRAN);
+    assert_ne!(app.store.viewport(), voulue);
+    assert_eq!(apprendre(&mut app), voulue);
+    // Une seconde fois, elle se replace encore : l'échelle vient avant la taille.
+    assert_eq!(apprendre(&mut app), voulue);
+
+    let tableau = app.store.active_board_id().to_string();
+    let mut bougee = nee(1.0, ECRAN);
+    let ailleurs = glucose_core::types::Viewport {
+        x: 7.0,
+        y: 9.0,
+        scale: 1.0,
+    };
+    bougee.store.set_viewport(&tableau, ailleurs);
+    assert_eq!(apprendre(&mut bougee), ailleurs);
+    let mut ecrite = nee(1.0, ECRAN);
+    let avant = ecrite.store.viewport();
+    let mot = glucose_core::types::Annotation::text("mot", 0.0, 900.0, "mot");
+    ecrite.store.add_annotation(&tableau, mot);
+    assert_eq!(apprendre(&mut ecrite), avant);
+}
+
+#[test]
+fn accueil_725_la_fenetre_le_replace_a_chaque_changement() {
+    let evenements = include_str!("../evenements.rs");
+    assert_eq!(evenements.matches("self.replacer_l_accueil(").count(), 2);
+}

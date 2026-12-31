@@ -6,33 +6,51 @@
 use super::Store;
 use crate::error::{CoreError, CoreResult};
 use crate::types::{Annotation, Board, FolderTreeNode, Viewport};
+use std::collections::{HashMap, HashSet};
 
 /// Reconstruit la pile des portes menant au board actif : les dossiers traversés, et la membrane
 /// dont il est un rideau — un rideau s'ouvre de sa membrane comme un dossier de son tableau
 /// (RIDEAU-2, fiche 277) : le fil d'Ariane, l'onglet allumé, `Ctrl+F` et le « où » d'un agent le
 /// suivent sans le savoir.
+///
+/// **On remonte jusqu'à un onglet, par une autre porte si l'une ramène là d'où l'on vient** (🐞 505) : un document d'avant peut porter
+/// un dossier rangé dans son propre miroir, qui s'ouvre lui-même. Suivie, cette porte-là tournait 256 fois : le fil d'Ariane les
+/// montrait toutes, et aucun onglet ne s'allumait. Plusieurs portes : la dernière du document, comme toujours.
 pub fn build_folder_stack(boards: &[Board], active_board_id: &str) -> Vec<(String, String)> {
-    let mut parent_map = std::collections::HashMap::new();
+    let mut portes: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
     for b in boards {
-        for f in &b.folders {
-            parent_map.insert(f.child_board_id.clone(), (b.id.clone(), f.id.clone()));
-        }
-        for (rideau, membrane) in super::rideaux::portes_des_rideaux(b) {
-            parent_map.insert(rideau.to_string(), (b.id.clone(), membrane.to_string()));
+        let dossiers = (b.folders.iter()).map(|f| (f.child_board_id.as_str(), f.id.as_str()));
+        for (ouvre, porte) in dossiers.chain(super::rideaux::portes_des_rideaux(b)) {
+            portes.entry(ouvre).or_default().push((&b.id, porte));
         }
     }
-    let mut stack = Vec::new();
-    let mut curr = active_board_id.to_string();
-    let mut guard = 256;
-    while let Some(parent) = parent_map.get(&curr) {
-        if guard == 0 {
-            break;
+    // Chaque essai : un tableau, et la porte par laquelle on en redescend vers l'essai d'où il vient.
+    let mut essais: Vec<(&str, Option<(usize, &str)>)> = vec![(active_board_id, None)];
+    let (mut a_voir, mut vus) = (vec![0], HashSet::new());
+    while let Some(k) = a_voir.pop() {
+        let ici = essais[k].0;
+        if !vus.insert(ici) {
+            continue;
         }
-        guard -= 1;
-        stack.insert(0, parent.clone());
-        curr = parent.0.clone();
+        let Some(dessus) = portes.get(ici) else {
+            return redescendre(&essais, k);
+        };
+        for &(parent, porte) in dessus {
+            a_voir.push(essais.len());
+            essais.push((parent, Some((k, porte))));
+        }
     }
-    stack
+    Vec::new()
+}
+
+/// Le chemin de cet onglet au tableau de départ : chaque tableau, et la porte qu'on y prend.
+fn redescendre(essais: &[(&str, Option<(usize, &str)>)], mut k: usize) -> Vec<(String, String)> {
+    let mut chemin = Vec::new();
+    while let (parent, Some((suivant, porte))) = essais[k] {
+        chemin.push((parent.to_string(), porte.to_string()));
+        k = suivant;
+    }
+    chemin
 }
 
 impl Store {
@@ -273,8 +291,15 @@ impl Store {
     pub fn lentilles(&self) -> crate::lentille::Lentilles<'_> {
         crate::lentille::Lentilles {
             periode: self.temporal_filter,
-            domaine: self.domaine_regarde.as_deref(),
+            domaine: (self.domaine_regarde.as_deref()).map(|id| self.domaine_et_membranes(id)),
+            allumes: self.allumes(),
         }
+    }
+
+    fn domaine_et_membranes<'a>(&'a self, id: &'a str) -> crate::lentille::Domaine<'a> {
+        let mut gardee = self.donnes.borrow_mut();
+        let donne = gardee.pour(&self.project.boards, self.version, id);
+        crate::lentille::Domaine { id, donne }
     }
 
     /// **La présence de ce nœud à l'écran** (ESTOMPE-1, LENTILLE-1) : entière, ou estompée si une
@@ -493,3 +518,5 @@ pub(super) struct BornesDuContenu {
 mod bornes_minimisee_tests;
 #[cfg(test)]
 mod singe_tests;
+#[cfg(test)]
+mod sur_soi_tests;

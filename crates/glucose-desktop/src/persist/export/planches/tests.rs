@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::epreuve::Dossier;
+use crate::theme::Theme;
 use glucose_core::store::storyboard::{Format, Grille};
 use glucose_core::types::{BoardImage, Reglage};
 use std::time::{Duration, Instant};

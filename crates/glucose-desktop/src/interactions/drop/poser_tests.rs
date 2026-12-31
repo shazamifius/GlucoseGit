@@ -269,3 +269,23 @@ fn bug_363_tiree_a_la_main_une_page_montre_plus() {
     assert!(montre(2_000.0).visibles > page.visibles);
     assert!(!montre(50_000.0).coupee());
 }
+
+/// **🐞 500 : tout ce qu'un lot pose est choisi**, photos et fichiers, et rien d'avant ; un seul fichier l'est comme avant.
+#[test]
+fn bug_500_tout_le_lot_reste_choisi() {
+    let mut app = app();
+    let bac = Bac::neuf("lot-500");
+    app.store.select_annotation("a".into(), false);
+    let mut lot: Vec<_> = (0..5).map(|i| bac.png(&format!("{i}.png"))).collect();
+    app.deposer(&lot, Vec::new(), &[], (3000.0, 0.0), None);
+    assert_eq!(app.store.selected_image_ids.len(), 5);
+    assert!(app.store.selected_annotation_ids.is_empty());
+
+    lot.push(bac.ecrit("note.md", b"- une note"));
+    app.deposer(&lot, Vec::new(), &[], (6000.0, 0.0), None);
+    assert_eq!(app.store.selected_image_ids.len(), 5, "les neuves seules");
+    assert_eq!(app.store.selected_annotation_ids.len(), 1, "et la note");
+
+    app.deposer(&lot[..1], Vec::new(), &[], (9000.0, 0.0), None);
+    assert_eq!(app.store.selected_image_ids.len(), 1);
+}

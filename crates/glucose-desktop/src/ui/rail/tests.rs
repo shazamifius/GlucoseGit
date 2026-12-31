@@ -297,7 +297,7 @@ fn test_chaque_icone_a_son_nom_sur_son_telephone() {
                 b.label
             );
         }
-        for nom in ["Ranger", "Trier", "Storyboard", "Mood board"] {
+        for nom in ["Ranger", "Trier", "Storyboard", "Planche d'images"] {
             assert!(noms.contains(&nom), "{nom} manque");
         }
     }

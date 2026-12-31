@@ -14,6 +14,7 @@
 //! — couleur, corps, taille d'un pense-bête — reste `None` : c'est le rendu qui connaît les
 //! valeurs de la référence, et un document n'a pas à les recopier.
 
+use super::fleche_touchee::Depart;
 use crate::app::GlucoseApp;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::{text_card_fit_height, MisesEnPage};
@@ -100,6 +101,10 @@ pub struct DrawSession {
     pub start: (f64, f64),
     /// Le nœud dont la flèche part, s'il y en a un : la pointe ne s'y accroche pas.
     pub source: Option<String>,
+    /// Le côté du nœud, quand la flèche naît d'un « + » (fiche 666) : lâchée dans le vide, un texte naît à son bout.
+    pub plus: Option<glucose_core::plus::Cote>,
+    /// Le texte déjà touché, flèche en main : un second toucher les relie.
+    pub depart: Option<Depart>,
 }
 
 impl GlucoseApp {
@@ -150,12 +155,36 @@ impl GlucoseApp {
     /// portait son propre message : quatre sites pour un seul événement. Puis la main revient
     /// à la sélection.
     fn annoncer_la_pose(&mut self) {
-        // Refusée, la pose a déjà sa phrase, qui dit pourquoi.
-        let refusee = self.store.rideau_retenu.is_some() || self.store.rideau_refuse.is_some();
-        if let Some(pose) = (self.ui.active_tool.creation_label()).filter(|_| !refusee) {
-            self.ui.show_toast(pose);
+        if let Some(pose) = self.ui.active_tool.creation_label() {
+            self.annoncer(pose);
         }
         self.ui.active_tool = ActiveTool::Select;
+    }
+
+    pub(super) fn annoncer(&mut self, pose: &str) {
+        // Refusée, la pose a déjà sa phrase, qui dit pourquoi.
+        let refusee = self.store.rideau_retenu.is_some() || self.store.rideau_refuse.is_some();
+        if !refusee {
+            self.ui.show_toast(pose);
+        }
+    }
+
+    /// **Ce qu'une flèche lâchée relie vraiment** (🐞 567) : un bout tombé à côté se voyait mal, et se disait « ajoutée ».
+    fn annoncer_la_fleche(&mut self, board: &str, id: &str) {
+        let Some(Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        }) = self.store.project.annotation(board, id)
+        else {
+            return;
+        };
+        let dit = match (source_id.is_some(), target_id.is_some()) {
+            (true, true) => "Flèche ajoutée",
+            (false, false) => "Flèche posée, sans rien relier",
+            _ => "Flèche posée, un bout dans le vide",
+        };
+        self.annoncer(dit);
     }
 
     fn place_text_card(&mut self, wx: f64, wy: f64) {
@@ -206,6 +235,8 @@ impl GlucoseApp {
             id,
             start: (sx, sy),
             source: depart.node,
+            plus: None,
+            depart: self.ui.depart.take(),
         });
     }
 
@@ -292,23 +323,29 @@ impl GlucoseApp {
     /// Ferme le geste de création : une seule entrée d'annulation pour tout le tracé.
     ///
     /// **Un clic dont la main n'a pas bougé, ou un glisser revenu à son départ, ne pose rien** (🐞 250) :
-    /// un petit trait qui ne reliait rien naissait sous le doigt. L'outil reste en main.
+    /// un petit trait qui ne reliait rien naissait sous le doigt. L'outil reste en main, et le texte touché est
+    /// le premier de deux ([`super::fleche_touchee`]).
     pub fn finish_draw(&mut self) {
-        let Some(session) = self.draw_session.take() else {
+        // Un second doigt, ou l'appui long, finit le geste du premier : un « + » n'était pas demandé.
+        let plus = self.draw_session.as_ref().is_some_and(|s| s.plus.is_some());
+        if plus && self.un_doigt_est_pose() {
+            self.renoncer_au_trace_d_une_fleche();
+            return;
+        }
+        let Some(mut session) = self.draw_session.take() else {
             return;
         };
+        if self.finir_un_plus(&session) {
+            return;
+        }
         let board = self.store.project.active_board_id.clone();
         let tracee = |a: &Annotation| match a {
             Annotation::Arrow { x, y, x2, y2, .. } => (x2 - x).hypot(y2 - y) >= MIN_ARROW_LENGTH,
             _ => false,
         };
-        if !(self.store.project.annotation(&board, &session.id)).is_some_and(tracee) {
-            self.store.cancel_live_edit();
-            self.store.clear_selection();
-            self.ui.active_tool = ActiveTool::Arrow;
-            // « Flèche ajoutée », annoncé à l'appui, mentirait.
-            self.ui.current_toast = None;
-            self.sonder();
+        let glissee = (self.store.project.annotation(&board, &session.id)).is_some_and(tracee);
+        if !glissee && !self.relier_au_premier_touche(&board, &mut session) {
+            self.retenir_le_toucher(session);
             return;
         }
         // Les mêmes bouts qu'une autre : la question, avant que le geste n'existe (fiche 149 § 2).
@@ -316,6 +353,8 @@ impl GlucoseApp {
             // Relié à un nœud du dedans, celui qui est posé sur le bord entre : le même geste (🐞 359).
             self.faire_entrer_par_la_fleche(&board, &session.id);
             self.store.end_live_edit();
+            self.annoncer_la_fleche(&board, &session.id);
+            self.rechoisir_sa_source(&session);
         }
         self.sonder();
     }

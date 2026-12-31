@@ -33,11 +33,7 @@ impl GlucoseApp {
         };
         let annuler = self.dire_annuler();
         let mut texte = format!(
-            "Gemini, l'IA de Google, te répond dans un tiroir : elle lit et écrit ce document sous \
-             tes yeux, chaque geste s'annule par {annuler}. {etat}\n\n{AVANT} Ne lui confie \
-             rien de confidentiel.\n\n\
-             Quand un modèle atteint sa limite, le suivant prend le relais, et Glucose te le dit ; \
-             le meilleur reprend la main dès qu'il revient."
+            "Gemini, l'IA de Google, te répond dans un tiroir : elle lit et écrit ce document sous tes yeux, chaque geste s'annule par {annuler}. {etat}\n\n{AVANT} Ne lui confie rien de confidentiel.\n\nQuand un modèle atteint sa limite, le suivant prend la suite, et Glucose te le dit ; le meilleur reprend la main dès qu'il revient."
         );
         if let Some(n) = note {
             texte = format!("{n}\n\n{texte}");

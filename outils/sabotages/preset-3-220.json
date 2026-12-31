@@ -92,7 +92,7 @@
  {
   "nom": "PRESET-3 — ses couleurs se perdent",
   "fichier": "crates/glucose-desktop/src/app/presets.rs",
-  "avant": "self.theme_compose().0.ecrire_sur(&Theme::dark())",
+  "avant": "self.theme_qui_sort().ecrire_sur(&Theme::dark())",
   "apres": "String::new()",
   "cmd": [
    "cargo",

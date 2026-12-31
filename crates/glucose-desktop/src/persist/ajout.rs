@@ -19,6 +19,7 @@ use super::objets::Source;
 use super::sujets::Contenu;
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
+use glucose_core::compter::compte;
 use glucose_core::miroir_disque::{images_par_tableau, reste_dehors, tableaux_du_disque};
 use glucose_core::persist::histoire::{self, Ouvert};
 use glucose_core::persist::tauri;
@@ -70,10 +71,11 @@ impl GlucoseApp {
         });
         let message = match entres {
             Ok(onglets) => {
-                let mut m = format!("« {nom} » ajouté — {} onglet(s)", onglets.len());
+                let mut m = format!("« {nom} » ajouté — {}", compte(onglets.len(), "tableau"));
                 if manquantes > 0 {
                     m.push_str(&format!(
-                        ", {manquantes} image(s) introuvable(s) sur cette machine"
+                        ", {} sur cette machine",
+                        compte(manquantes, "image introuvable")
                     ));
                 }
                 m + &format!(" — {} pour le retirer", self.dire_annuler())

@@ -1,6 +1,6 @@
 // La forme d'une membrane, evaluee en chaque pixel : la loi de `glucose_core::membrane_forme`,
-// recopiee fonction pour fonction, en f32 et dans le meme ordre. La distance et les deux
-// couvertures sont dans `arrondi.wgsl`, pose devant ce texte.
+// recopiee fonction pour fonction, en f32 et dans le meme ordre. La distance, la
+// place le long du bord et les couvertures sont dans `arrondi.wgsl`, pose devant ce texte.
 
 struct Membrane {
     // Les trois remplissages (deux halos, le fond) puis le bord : gauche, haut, droite, bas.
@@ -48,41 +48,6 @@ fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie 
     );
     s.rang = i;
     return s;
-}
-
-// `Arrondi::sur_le_bord` : le morceau du bord le plus proche, et l'abscisse depuis son debut.
-fn sur_le_bord(b: vec4<f32>, r: f32, p: vec2<f32>) -> vec2<f32> {
-    let a_gauche = b.x - p.x > p.x - b.z;
-    let en_haut = b.y - p.y > p.y - b.w;
-    let qx = max(b.x - p.x, p.x - b.z) + r;
-    let qy = max(b.y - p.y, p.y - b.w) + r;
-    if qx > 0.0 && qy > 0.0 {
-        let c = vec2<f32>(select(b.z - r, b.x + r, a_gauche), select(b.w - r, b.y + r, en_haut));
-        let v = p - c;
-        var morceau = 7.0;
-        var angle = atan2(-v.y, -v.x);
-        if !a_gauche && en_haut {
-            morceau = 1.0;
-            angle = atan2(v.x, -v.y);
-        } else if !a_gauche && !en_haut {
-            morceau = 3.0;
-            angle = atan2(v.y, v.x);
-        } else if a_gauche && !en_haut {
-            morceau = 5.0;
-            angle = atan2(-v.x, v.y);
-        }
-        return vec2<f32>(morceau, r * clamp(angle, 0.0, 1.57079632679));
-    }
-    if qx > qy {
-        if a_gauche {
-            return vec2<f32>(6.0, (b.w - r) - p.y);
-        }
-        return vec2<f32>(2.0, p.y - (b.y + r));
-    }
-    if en_haut {
-        return vec2<f32>(0.0, p.x - (b.x + r));
-    }
-    return vec2<f32>(4.0, (b.z - r) - p.x);
 }
 
 // `Pointille::ecart` : la distance, le long du bord, jusqu'au tiret le plus proche.

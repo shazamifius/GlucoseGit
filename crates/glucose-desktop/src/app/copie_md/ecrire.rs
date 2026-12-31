@@ -2,6 +2,7 @@
 //! soit à elle. Elle tient la liste de ses fichiers dans `.copie-glucose` ; elle ne retire que
 //! ceux-là, et refuse un dossier qui contient autre chose sans y avoir déjà vécu.
 
+use glucose_core::compter::compte;
 use glucose_core::copie_md::{Contenu, Fichier};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -40,15 +41,23 @@ impl Rapport {
     /// **Ce que l'écriture a fait**, dit dans la fenêtre de la copie.
     pub fn en_mots(&self) -> String {
         let mut fait = format!(
-            "{} fichier(s) écrit(s), {} inchangé(s), {} retiré(s).",
-            self.ecrits, self.inchanges, self.retires
+            "{}, {}, {}.",
+            compte(self.ecrits, "fichier écrit"),
+            compte(self.inchanges, "inchangé"),
+            compte(self.retires, "retiré")
         );
         if self.attendues > 0 {
-            fait += &format!(" {} photo(s) pas encore lisible(s).", self.attendues);
+            fait += &match self.attendues {
+                1 => " 1 photo n'est pas encore lisible.".to_string(),
+                n => format!(" {n} photos ne sont pas encore lisibles."),
+            };
         }
         match &self.raison {
             None => fait,
-            Some(r) => format!("{fait} {} refusé(s) par le disque ({r}).", self.refuses),
+            Some(r) => format!(
+                "{fait} {} par le disque ({r}).",
+                compte(self.refuses, "refusé")
+            ),
         }
     }
 }
@@ -264,7 +273,11 @@ mod tests {
         ];
         let a = ecrire(&dossier, &voulus, &rien).expect("la copie se fait");
         assert_eq!((a.ecrits, a.refuses), (2, 1));
-        assert!(a.en_mots().contains("1 refusé(s)"), "{}", a.en_mots());
+        assert!(
+            a.en_mots().contains("1 refusé par le disque"),
+            "{}",
+            a.en_mots()
+        );
         assert!(dossier.join("c.md").is_file());
         let b = ecrire(&dossier, &voulus, &rien).expect("son dossier reste le sien");
         assert_eq!((b.ecrits, b.inchanges, b.refuses), (0, 2, 1));

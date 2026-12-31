@@ -14,6 +14,7 @@ use crate::app::GlucoseApp;
 use crate::interactions::drop::file_name_of;
 use crate::interactions::miroir_disque::atelier::markdown_du_fichier;
 use crate::ui::question::{Question, Reponse, Suite};
+use glucose_core::compter::compte;
 use glucose_core::file_kind;
 use glucose_core::persist::excalidraw;
 use glucose_core::persist::json_canvas::{self, Canevas, FichierNomme, Ne};
@@ -247,6 +248,17 @@ pub struct Import {
     en_attente: Option<(Canevas, PathBuf)>,
 }
 
+/// Ce qu'un import a posé, en mots : une flèche, une photo, ne se disent que s'il y en a.
+pub(super) fn ce_qui_est_venu(blocs: usize, fleches: usize, photos: usize) -> String {
+    let mut dit = compte(blocs, "bloc");
+    for (n, mot) in [(fleches, "flèche"), (photos, "photo")] {
+        if n > 0 {
+            dit.push_str(&format!(", {}", compte(n, mot)));
+        }
+    }
+    dit
+}
+
 impl GlucoseApp {
     /// **Importe ce canevas** : il se lit d'abord, sur un fil.
     pub(crate) fn importer_un_canevas(&mut self, chemin: &Path) {
@@ -320,9 +332,10 @@ impl GlucoseApp {
         Question {
             titre: format!("Importer « {} »", self.nom_du_canevas()),
             texte: format!(
-                "Ce canevas nomme {n} fichier(s) : des textes, des photos. Glucose peut les lire dans \
+                "Ce canevas nomme {} : des textes, des photos. Glucose peut les lire dans \
                  ce dossier, et nulle part ailleurs :\n\n{}\n\nLeur contenu entre dans ton document ; \
                  les fichiers eux-mêmes ne changent pas.",
+                compte(n, "fichier"),
                 dossier.display()
             ),
             choix: vec![
@@ -378,7 +391,8 @@ impl GlucoseApp {
         }
         let omis = c.omis.clone();
         let projet = c.en_document(nom, nes);
-        let autres = projet.nombre_d_annotations();
+        let fleches = projet.nombre_de_fleches();
+        let blocs = projet.nombre_d_annotations() - fleches;
         let renderer = &self.renderer;
         let entre = (self.store).importer_un_document(projet, nom, reponses, |tableaux| {
             crate::interactions::resize::ajuster_les_cartes(tableaux, renderer);
@@ -389,7 +403,8 @@ impl GlucoseApp {
         // Un canevas ne dit pas où l'on regardait : on montre tout ce qui vient d'arriver.
         self.cadrer(false);
         let mut m = format!(
-            "« {nom} » importé dans un onglet neuf — {autres} nœud(s) et flèche(s), {photos} photo(s)"
+            "« {nom} » importé dans un tableau neuf — {}",
+            ce_qui_est_venu(blocs, fleches, photos)
         );
         for (quoi, n) in &omis {
             m.push_str(&format!(" · {n} × {quoi}"));

@@ -107,8 +107,8 @@
  {
   "nom": "SAISIE-364 — le clic de la languette descend au canevas",
   "fichier": "crates/glucose-desktop/src/ui.rs",
-  "avant": "        return Some(action);\n    }\n\n    if y < topbar_h {",
-  "apres": "        return Some(action).filter(|a| *a != UiAction::Rien);\n    }\n\n    if y < topbar_h {",
+  "avant": "        return Some(action);\n    }\n\n    if y < topbar_h && ui.neuve.is_none() {",
+  "apres": "        return Some(action).filter(|a| *a != UiAction::Rien);\n    }\n\n    if y < topbar_h && ui.neuve.is_none() {",
   "cmd": [
    "cargo",
    "test",

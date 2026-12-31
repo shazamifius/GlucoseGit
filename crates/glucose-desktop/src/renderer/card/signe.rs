@@ -10,7 +10,7 @@
 //! Il paraît quand les lignes du texte se dessinent, et pas quand le texte est trop petit pour
 //! être lu : aucun seuil de zoom à lui (`card::dessiner_le_contenu` le pose sous `draws_detail`).
 
-use tiny_skia::{FillRule, Paint, PathBuilder, PixmapMut, Rect, Transform};
+use tiny_skia::{Color, FillRule, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 use super::defile::Fenetre;
 use super::CardLayout;
@@ -22,7 +22,7 @@ use crate::typography::{Face, TextStyle};
 type Boite = (f32, f32, f32, f32);
 
 /// Le corps de l'étiquette, en part du corps du texte : 10,5 pixels à l'échelle 1, dans la marge.
-const CORPS: f32 = 0.75;
+pub(in crate::renderer) const CORPS: f32 = 0.75;
 
 /// Le côté d'un texte où des lignes sont cachées.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,16 +71,18 @@ pub(crate) fn etiquettes(layout: &CardLayout) -> Vec<(Cote, usize, Boite)> {
 
 /// **Ce que le signe peint**, sa carte à l'écran en `at` : chaque trait (un pixel, sur la grille)
 /// et chaque étiquette (son coin haut gauche, ses mots, son style). Les deux voies le peignent
-/// d'ici : les pixels ([`poser`]) et les formes ([`en_vecteurs`] : de près, et l'export SVG).
+/// d'ici : les pixels ([`poser`]) et les formes ([`en_vecteurs`] : de près, et l'export SVG). `encre` :
+/// la méta d'une carte, l'encre d'un post-it.
 fn traits_et_mots(
     ctx: &Pass,
     at: (f32, f32),
     layout: &CardLayout,
+    encre: Color,
 ) -> Vec<(Boite, (f32, f32), String, TextStyle)> {
     let corps = layout.font * CORPS;
     let style = TextStyle {
         size: corps,
-        color: ctx.theme.text_muted,
+        color: encre,
         face: Face::Mono,
     };
     let mut faits = Vec::new();
@@ -109,15 +111,21 @@ fn traits_et_mots(
 }
 
 /// **Pose le signe** de la carte dont `layout` est à l'écran et le coin en `at`.
-pub(super) fn poser(ctx: &Pass, pixmap: &mut PixmapMut, at: (f32, f32), layout: &CardLayout) {
-    let mut encre = Paint {
+pub(in crate::renderer) fn poser(
+    ctx: &Pass,
+    pixmap: &mut PixmapMut,
+    at: (f32, f32),
+    layout: &CardLayout,
+    encre: Color,
+) {
+    let mut peinture = Paint {
         anti_alias: false,
         ..Default::default()
     };
-    encre.set_color(ctx.theme.text_muted);
-    for ((x, y, l, h), coin, mot, style) in traits_et_mots(ctx, at, layout) {
+    peinture.set_color(encre);
+    for ((x, y, l, h), coin, mot, style) in traits_et_mots(ctx, at, layout, encre) {
         if let Some(chemin) = Rect::from_xywh(x, y, l, h).map(PathBuilder::from_rect) {
-            pixmap.remplir(&chemin, &encre, FillRule::Winding, Transform::identity());
+            pixmap.remplir(&chemin, &peinture, FillRule::Winding, Transform::identity());
         }
         ctx.typography
             .draw_text(pixmap, &mot, coin.0, coin.1, style);
@@ -125,13 +133,14 @@ pub(super) fn poser(ctx: &Pass, pixmap: &mut PixmapMut, at: (f32, f32), layout: 
 }
 
 /// **Le signe en formes** : les mêmes traits, les mêmes mots.
-pub(super) fn en_vecteurs<V: crate::renderer::vectoriel::Vectoriel>(
+pub(in crate::renderer) fn en_vecteurs<V: crate::renderer::vectoriel::Vectoriel>(
     ctx: &Pass,
     v: &mut V,
     at: (f32, f32),
     layout: &CardLayout,
+    encre: Color,
 ) {
-    for (boite, coin, mot, style) in traits_et_mots(ctx, at, layout) {
+    for (boite, coin, mot, style) in traits_et_mots(ctx, at, layout, encre) {
         v.rectangle_net(boite, style.color);
         v.texte(ctx.typography, coin, &mot, style);
     }

@@ -437,3 +437,44 @@ fn test_431_une_lettre_ne_refait_que_son_paragraphe() {
     app.apply_text_command(Command::Insert("b".into()), false);
     assert_eq!(PARAGRAPHES.get() - avant, 1);
 }
+
+/// **La scène du 556** : écrire à la fin, aller ailleurs, écrire encore ; un `Ctrl+Z` ne retire que le dernier, un second l'autre, et
+/// `Ctrl+Y` les rend. Par chaque chemin qui mène ailleurs : une flèche, `Début`, un clic.
+#[test]
+fn neuve_556_un_ctrl_z_ne_prend_que_ce_qu_on_a_ecrit_la() {
+    type Chemin = (&'static str, fn(&mut GlucoseApp));
+    let chemins: [Chemin; 4] = [
+        ("une flèche", |app| {
+            app.apply_text_command(Command::Move(Motion::Char, Direction::Backward), false);
+        }),
+        ("Début", |app| {
+            app.apply_text_command(Command::MoveVisualEdge(Direction::Backward), false);
+        }),
+        ("Ctrl+Début", |app| {
+            app.apply_text_command(Command::Move(Motion::DocEdge, Direction::Backward), false);
+        }),
+        ("un clic", |app| pose(app, Selection::at(3))),
+    ];
+    let ecrire = |app: &mut GlucoseApp, mot: &str| {
+        for c in mot.chars() {
+            app.apply_text_command(Command::Insert(c.to_string()), false);
+        }
+    };
+    for (nom, aller) in chemins {
+        let mut app = app_en_edition();
+        pose(&mut app, Selection::at(TEXTE.len()));
+        ecrire(&mut app, "alpha");
+        let un = tampon(&app);
+        assert_eq!(un, format!("{TEXTE}alpha"), "{nom}");
+        aller(&mut app);
+        ecrire(&mut app, "beta");
+        let deux = tampon(&app);
+        app.apply_text_command(Command::Undo, false);
+        assert_eq!(tampon(&app), un, "{nom} : le second seul s'en va");
+        app.apply_text_command(Command::Undo, false);
+        assert_eq!(tampon(&app), TEXTE, "{nom} : puis le premier");
+        app.apply_text_command(Command::Redo, false);
+        app.apply_text_command(Command::Redo, false);
+        assert_eq!(tampon(&app), deux, "{nom} : les deux reviennent");
+    }
+}

@@ -134,6 +134,14 @@ pub(crate) fn file_name_of(path: &Path) -> String {
         .map_or_else(|| path.to_string_lossy().into_owned(), str::to_string)
 }
 
+/// La clé d'une image livrée sans fichier : le moment, son rang dans la livraison, son nom.
+const DEPOT: &str = "depot:";
+
+/// **Le rang qu'avait cette image dans sa livraison**, si elle est venue ainsi.
+pub(crate) fn rang_du_recu(cle: &str) -> Option<usize> {
+    cle.strip_prefix(DEPOT)?.split('-').nth(1)?.parse().ok()
+}
+
 impl GlucoseApp {
     /// Le point du monde où un lot déposé se pose : le centre de ce qu'on regarde.
     ///
@@ -417,7 +425,7 @@ impl GlucoseApp {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let cle = format!("depot:{nanos}-{rang}-{}", recu.nom);
+        let cle = format!("{DEPOT}{nanos}-{rang}-{}", recu.nom);
         let octets = std::sync::Arc::new(recu.octets);
         self.disque
             .objets

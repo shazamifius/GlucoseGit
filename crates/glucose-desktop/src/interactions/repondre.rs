@@ -10,24 +10,40 @@
 use crate::app::GlucoseApp;
 use crate::interactions::tools::{text_card, NEW_TEXT};
 use glucose_core::geometry::Rect;
+use glucose_core::plus::Cote;
 use glucose_core::store::agents::{Lien, Refus};
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 
-/// **Pose la réponse `id` au nœud `cible`**, et la flèche `fleche` : `carte` fait le texte, de la
-/// boîte où il se pose. `avant`, la boîte d'une réponse qui existe déjà : elle se récrit sur place.
+/// **Où naît un texte relié**, et le sens de sa flèche.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Ou {
+    /// Une réponse, à la place libre la plus proche : « réponse » va d'elle au nœud.
+    Libre,
+    /// La même, qui existe déjà : elle se récrit dans sa boîte.
+    Ici(Rect),
+    /// La suite d'une idée, du côté dont on a touché le « + » : la flèche va du nœud à elle.
+    DeCeCote(Cote),
+}
+
+/// **Pose le texte `id` à côté du nœud `cible`**, et la flèche `fleche` qui les relie : `carte` fait le texte, de la
+/// boîte où il se pose. « Répondre », `glucose_repondre` et un clic sur un « + » : une seule loi (fiche 676).
 /// À appeler dans un geste ([`Store::geste_d_agent`]) : tout, ou rien.
-pub(crate) fn poser_une_reponse(
+pub(crate) fn poser_un_texte_relie(
     s: &mut Store,
     (board, cible): (&str, &str),
     (id, fleche): (&str, &str),
-    (taille, avant): ((f64, f64), Option<Rect>),
+    (taille, ou): ((f64, f64), Ou),
     carte: impl FnOnce(&Store, Rect) -> Annotation,
 ) -> Result<Rect, Refus> {
-    let (x, y, dans) = match avant {
-        Some(b) => (b.left, b.top, None),
-        None => {
+    let (x, y, dans) = match ou {
+        Ou::Ici(b) => (b.left, b.top, None),
+        Ou::Libre => {
             let p = s.place_pour_une_reponse(board, cible, taille)?;
+            (p.x, p.y, p.membrane)
+        }
+        Ou::DeCeCote(cote) => {
+            let p = s.place_de_ce_cote(board, cible, taille, cote)?;
             (p.x, p.y, p.membrane)
         }
     };
@@ -37,16 +53,20 @@ pub(crate) fn poser_une_reponse(
     }
     let ann = carte(s, boite);
     s.poser_pour_un_agent(board, ann, dans.as_deref())?;
+    let (source, vers, mot) = match ou {
+        Ou::DeCeCote(_) => (cible, id, None),
+        _ => (id, cible, Some("réponse")),
+    };
     s.relier_pour_un_agent(
         board,
         Lien {
             id: fleche,
-            source: id,
-            cible,
+            source,
+            cible: vers,
             passage_source: None,
             passage_cible: None,
             relation: None,
-            texte: Some("réponse"),
+            texte: mot,
         },
     )?;
     Ok(boite)
@@ -74,9 +94,13 @@ impl GlucoseApp {
     pub(crate) fn repondre_au_noeud_choisi(&mut self) {
         // Ce qu'on tapait se valide avant la pose : `Ctrl+Z` les défait dans l'ordre (🐞 364).
         self.commit_editing();
-        let Some(cible) = le_noeud_a_qui_repondre(&self.store) else {
-            return;
-        };
+        if let Some(cible) = le_noeud_a_qui_repondre(&self.store) {
+            self.naitre_a_cote(&cible, Ou::Libre);
+        }
+    }
+
+    /// **Un texte neuf à côté de ce nœud, relié, et ouvert en écriture.**
+    pub(crate) fn naitre_a_cote(&mut self, cible: &str, ou: Ou) {
         let board = self.store.project.active_board_id.clone();
         let (id, fleche) = (
             self.store.generate_id("text"),
@@ -94,11 +118,11 @@ impl GlucoseApp {
             return;
         };
         let pose = self.store.geste_d_agent(|s| {
-            poser_une_reponse(
+            poser_un_texte_relie(
                 s,
-                (&board, &cible),
+                (&board, cible),
                 (&id, &fleche),
-                ((r.width, r.height), None),
+                ((r.width, r.height), ou),
                 |_, b| {
                     let mut carte = neuve;
                     carte.translate(b.left, b.top);

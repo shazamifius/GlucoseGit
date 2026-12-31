@@ -2,13 +2,13 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.55** — revenir dans un canevas partagé ne fige plus Glucose, même après un mois d'absence.
+**Ce qui change depuis la 2.0.4-beta.56** — revenir dans un document partagé ne fige plus Glucose, même après un mois d'absence.
 
 * **Vous continuez pendant que le travail des autres arrive.** L'image restait figée, plus de dix secondes sur un appareil lent. Fermé ou arrêté net en plein retour, Glucose recommence sans rien perdre. Si vous écrivez sans arrêt, il vous dit qu'il attend une pause.
 * **Un bloc que l'autre a rangé pendant que vous y écriviez** est dans son dossier, avec vos mots. Ils revenaient en copie, dehors.
 * **« Non » ne se perd plus dans « annonce ».** Deux personnes récrivent le même texte sans se voir : les deux versions restent d'habitude, sauf si elles sont identiques.
 * **`Ctrl+Z` juste après un retour ne défait plus tout ce que vous aviez fait sans réseau**, chez les autres aussi : ces gestes-là se retrouvent dans la Time Machine (`Ctrl+H`).
-* **Un canevas partagé garde toujours un onglet**, même si chacun supprime le sien pendant que l'autre est parti.
+* **Un document partagé garde toujours un onglet**, même si chacun supprime le sien pendant que l'autre est parti.
 
 **Installer sur Mac, toujours à l'essai**
 
@@ -21,12 +21,13 @@
 * **Vous aviez déjà Glucose sur ce Mac ?** Cette version-là (la 1) ne vous proposera pas celle-ci : téléchargez-la ici, puis remplacez l'ancienne dans Applications.
 * **Ce qui est essayé**, sur quatre Mac de GitHub (macOS 15 et 26, puces Apple et Intel) : ouvrir, écrire, rouvrir ; et sur trois d'entre eux, passer d'une version à la suivante ; celui à puce Intel sous macOS 26 y met parfois plusieurs minutes, ou n'y arrive pas (voir les défauts connus). **Ce qui ne l'est pas** : l'application glissée à la main dans Applications, et ces trois pas faits par une main, le pavé tactile, un macOS plus ancien. Si vous avez un Mac, [dites-nous ce que vous voyez](https://github.com/shazamifius/GlucoseGit/discussions).
 
-**Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci. Une version d'avant la beta.13 ne les ouvre pas, et dans un canevas partagé, elle ne voit pas les textes neufs.
+**Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci, sauf ceux où vous avez choisi un contour : il leur faut la beta.55. Une version d'avant la beta.13 n'en ouvre aucun, et dans un document partagé, elle ne voit pas les textes neufs.
 
-* **Vous venez de la beta.54 ou d'avant ?** Avec la [2.0.4-beta.55](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.55), ce que vous écrivez n'attend plus vos photos, deux versions d'un même texte restent d'habitude l'une à côté de l'autre, et une membrane en « Lire seulement » le reste pour une IA, même rangée dans une autre. Sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.55 ou d'avant ?** La [2.0.4-beta.56](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.56) apporte une interface plus calme et d'autres lumières, à allumer dans *Réglages → Essais…*, relie deux textes en deux touches, et retrouve un mot mal écrit. Sa page dit tout ce qu'elle a changé.
+* **Vous venez de la beta.54 ou d'avant ?** Depuis la [2.0.4-beta.55](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.55), ce que vous écrivez au téléphone n'attend plus vos photos, deux personnes qui récrivent le même texte gardent leurs deux versions, et chaque document a sa conversation avec l'IA. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.53 ou d'avant ?** La [2.0.4-beta.54](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.54) ne se ferme plus quand on fait défiler un long texte qui contient un tableau ou un trait, suit un document déplacé pendant qu'on y écrit, finit d'écrire avant qu'Android ne ferme Glucose, et rend une mise à jour interrompue sans danger sous Windows. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.52 ou d'avant, sur un téléphone à puce PowerVR ?** La [2.0.4-beta.53](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.53) n'y dessine plus par Vulkan, par prudence : un de ces téléphones s'est figé en entier. Sa page dit tout ce qu'elle a changé.
-* **Vous venez de la beta.49 ou de la beta.48 ?** En revenant dans un canevas partagé, les blocs posés par les autres pouvaient rester invisibles, sans être perdus : c'est réparé depuis la [2.0.4-beta.50](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.50), qui prépare aussi une très grande photo avec bien moins de mémoire. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
-* **D'une version plus ancienne ?** Mettez à jour tous vos appareils, téléphone compris, surtout ceux qui partagent un canevas : des défauts de sécurité et des textes perdus ont été réparés depuis. [Toutes les versions](https://github.com/shazamifius/GlucoseGit/releases), chacune avec ce qu'elle a changé.
+* **Vous venez de la beta.49 ou de la beta.48 ?** En revenant dans un document partagé, les blocs posés par les autres pouvaient rester invisibles, sans être perdus : c'est réparé depuis la [2.0.4-beta.50](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.50), qui prépare aussi une très grande photo avec bien moins de mémoire. Mettez à jour tous les appareils du partage. Sa page dit tout ce qu'elle a changé.
+* **D'une version plus ancienne ?** Mettez à jour tous vos appareils, téléphone compris, surtout ceux qui partagent un document : des défauts de sécurité et des textes perdus ont été réparés depuis. [Toutes les versions](https://github.com/shazamifius/GlucoseGit/releases), chacune avec ce qu'elle a changé.
 
 {defauts}

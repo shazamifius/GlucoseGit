@@ -30,6 +30,7 @@ mod fragment;
 mod photos;
 
 pub use apercu::{apercu_de_la_page, Apercu};
+pub use epingles::est_chez_pinterest;
 pub use epingles::{
     au_bout_du_raccourci, epingles_du_flux, est_un_raccourci_d_epingles, flux_des_epingles,
     Epingle, Epingles,

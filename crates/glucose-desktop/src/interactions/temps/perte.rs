@@ -53,7 +53,7 @@ fn rendre_seulement(passe: &Project, id: &str) -> String {
     let mots = nom.find('«').map(|debut| &nom[debut..]);
     match mots {
         Some(mots) => format!("Rendre {mots} seulement"),
-        None => "Rendre le nœud effacé seulement".to_string(),
+        None => "Rendre le bloc effacé seulement".to_string(),
     }
 }
 
@@ -131,7 +131,7 @@ impl GlucoseApp {
         let bloc = match &self.dock_manager.temps.noeud {
             Some(n) => BlocSeul {
                 id: n.id.clone(),
-                libelle: "Ce nœud seulement".to_string(),
+                libelle: "Ceci seulement".to_string(),
             },
             None => {
                 let id = le_seul_disparu(passe, &self.store.project)?;

@@ -22,6 +22,7 @@ use super::Regime;
 use crate::params::{Eclairage, ViewPass};
 use crate::present::formes_gpu::{Monde as MondeDesFormes, Primitive};
 use crate::present::lueurs_gpu::{Lueur, Monde as MondeDesLueurs};
+use crate::present::lumiere_gpu::Encre;
 use crate::present::monde_gpu::{Tuile as TuileGpu, Vue};
 use crate::renderer::pass::{Clip, Pass};
 use crate::renderer::scale::WorldScale;
@@ -50,7 +51,11 @@ struct Repere {
     /// Les couleurs que l'IA donne aux textes arrivent après le document, sans que sa version avance :
     /// sans elles ici, les halos d'un document ouvert restaient gris jusqu'au premier geste.
     sens: u64,
-    lentilles: (Option<TemporalFilter>, Option<String>),
+    /// Les textes posés sur quelque chose (fiche 676) : ils se relèvent avec l'index, parfois sans que la version avance.
+    poses: u64,
+    lentilles: (Option<TemporalFilter>, Option<String>, Option<u64>),
+    /// Combien de nœuds ont leur main connue, si la lumière la dit : l'histoire l'apprend après le document.
+    ecrits: usize,
     eclairages: Vec<Eclairage>,
     /// Les lueurs désignées : leur vivacité, par nœud.
     designees: Vec<(String, f32)>,
@@ -74,6 +79,8 @@ struct Tuile {
     version: u64,
     primitives: Arc<Vec<Primitive>>,
     lueurs: Arc<Vec<Lueur>>,
+    /// Ce que ses lignes éclairent de loin (fiche 675) ; rien, réglage éteint.
+    encres: Arc<Vec<Encre>>,
     /// Le rang, dans le tableau, du nœud de chaque forme et de chaque lueur.
     cles_p: Arc<Vec<u32>>,
     cles_l: Arc<Vec<u32>>,
@@ -90,6 +97,8 @@ pub(in crate::renderer) struct Pavage {
     versions: u64,
     /// Les cellules dont la tuile attend d'être relevée : absente, ou relevée pour d'autres nœuds.
     perimees: HashSet<(i32, i32)>,
+    /// Les jours où l'on a écrit, tels que les tuiles les disent ; aucun, lumière éteinte.
+    jours: Arc<Jours>,
     /// Cette image : a-t-on résumé tout le tableau, et combien de tuiles a-t-on relevées (la mesure).
     pub(in crate::renderer) cette_image: (bool, u32),
 }
@@ -109,6 +118,10 @@ struct Lecture<'a> {
     store: &'a Store,
     eclairages: &'a [Eclairage],
     designees: &'a [(String, f32)],
+    /// Qui a écrit chaque nœud, si la lumière le dit (fiche 675).
+    ecrits: encre::Ecrits<'a>,
+    /// Les jours où l'on a écrit dans ce tableau : ce que la lumière dit de *quand* (fiche 681).
+    jours: &'a Jours,
 }
 
 /// **Une reconstruction en cours** : les nœuds du tableau groupés par cellule, et où on en est. Elle se
@@ -190,11 +203,18 @@ impl Pavage {
         if !en_cours && self.repere.as_ref() == Some(&repere) {
             return;
         }
+        let ecrits = encre::ecrits(store, kit, &board.id);
+        if !en_cours {
+            self.jours = Arc::new(Jours::du(board, ecrits));
+        }
+        let jours = Arc::clone(&self.jours);
         let lecture = Lecture {
             kit,
             store,
             eclairages,
             designees,
+            ecrits,
+            jours: &jours,
         };
         let mut chantier = match self.chantier.take().filter(|_| en_cours) {
             Some(c) => c,
@@ -356,6 +376,7 @@ impl Pavage {
                 version: self.versions,
                 primitives: Arc::new(gris.primitives),
                 lueurs: Arc::new(gris.lueurs),
+                encres: Arc::new(gris.encres),
                 cles_p: Arc::new(gris.cles_p),
                 cles_l: Arc::new(gris.cles_l),
             },
@@ -451,7 +472,13 @@ fn repere_de(
         version: store.version,
         theme: kit.theme.empreinte(),
         sens: kit.sens.revision(),
-        lentilles: (l.periode, l.domaine.map(str::to_string)),
+        poses: kit.defilement.poses.revision(),
+        lentilles: (
+            l.periode,
+            l.domaine.map(|d| d.id.to_string()),
+            l.allumes.map(|a| a.numero()),
+        ),
+        ecrits: encre::ecrits(store, kit, &board.id).map_or(0, HashMap::len),
         eclairages: eclairages.to_vec(),
         designees: designees.to_vec(),
         volants,
@@ -478,12 +505,13 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
             plages: e.plages.to_vec(),
             teinte: e.teinte,
         });
+    let papier = crate::renderer::card::papier_du(lecture.kit);
     let contenu = Contenu::Carte {
         origine: (*x, *y),
         taille: (w as f32, h as f32),
         corps: text.clone(),
-        teinte,
-        fond: crate::renderer::card::papier(lecture.kit.theme),
+        teinte: papier.couleurs(lecture.kit.sens, ann),
+        fond: papier.de(ann, None),
         eclaires,
         edition: None,
         defile: lecture.kit.defilement.de(ann.id(), ann.rect()?),
@@ -495,6 +523,7 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
 fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     lecture.kit.theme.empreinte().hash(&mut h);
+    let papier = crate::renderer::card::papier_du(lecture.kit);
     for ann in noeuds {
         let Annotation::Text { x, y, text, .. } = ann else {
             continue;
@@ -512,9 +541,14 @@ fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
             (e.plages, e.teinte).hash(&mut h);
         }
         lecture.store.presence(ann.regard()).to_bits().hash(&mut h);
+        // Nu, ou sur son papier : une photo glissée dessous le lui rend. Et l'encre de ses mots, son contour.
+        papier.de(ann, None).is_some().hash(&mut h);
+        papier.couleurs(lecture.kit.sens, ann).hash(&mut h);
         // Ce que sa lueur lit : sa sûreté, sa vivacité (désignée ou non).
         lecture.kit.sens.lueur(ann).1.to_bits().hash(&mut h);
         vivacite_de(ann, lecture.designees).to_bits().hash(&mut h);
+        lecture.store.est_allume(ann.id()).hash(&mut h);
+        encre::hacher(ann, lecture, &mut h);
     }
     h.finish()
 }
@@ -555,7 +589,12 @@ impl Regime {
 }
 
 #[cfg(test)]
+mod allume_tests;
+#[cfg(test)]
 mod avis_tests;
+mod encre;
 mod releve;
+pub(in crate::renderer) use encre::hors_tuile;
+use encre::jours::Jours;
 #[cfg(test)]
 mod tests;

@@ -107,6 +107,10 @@ pub const LANCEMENT: &str = "lancement.verrou";
 pub const EPINGLES: &str = "documents-epingles.txt";
 /// Les vignettes de cette liste (RECENTS-3), chacune nommée par [`nom_d_une_vignette`].
 pub const VIGNETTES: &str = "vignettes";
+/// Ce qu'il a lu de chaque document, sur cet appareil et nulle part ailleurs (LU-1), nommé par [`nom_des_lus`].
+pub const LUS: &str = "lus";
+/// Les autres appareils que la personne a reconnus pour siens.
+pub const MOI: &str = "mes-appareils.txt";
 
 /// L'empreinte d'un chemin : FNV-1a, qui ne change jamais d'une exécution à l'autre.
 fn empreinte(cle: &str) -> u64 {
@@ -146,6 +150,11 @@ pub fn nom_d_une_video_recue(cle: &str) -> String {
 /// **Le nom de fichier d'une vignette**, pour le chemin de son document.
 pub fn nom_d_une_vignette(document: &str) -> String {
     format!("{:016x}.png", empreinte(document))
+}
+
+/// **Le nom de fichier de ce qui est lu d'un document**, pour son chemin : une empreinte, qui ne dit rien de lui.
+pub fn nom_des_lus(document: &str) -> String {
+    format!("{:016x}.txt", empreinte(document))
 }
 
 #[cfg(test)]

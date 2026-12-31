@@ -176,6 +176,7 @@ fn une_phrase_introuvable_est_vide() {
         d_un_trait: false,
         debuts: 0,
         membranes: Vec::new(),
+        lus: Vec::new(),
     };
     assert_eq!(passage_du(&s.project, &perdu, "eau"), "");
 }
@@ -410,4 +411,61 @@ fn bug_452_la_phrase_montree_est_celle_qu_on_cherche() {
         ["Ton nouveau compte est là.", "Rien de nouveau."]
     );
     assert_eq!(montre("nouveau"), ["Rien de nouveau.", "Rien de nouveau."]);
+}
+
+fn chercher_a_plusieurs(s: &Store, mots: &str, ia: impl Fn(&str, &str) -> bool) -> Vec<String> {
+    let mut index = Index::default();
+    index.suivre(&s.project, ia);
+    ids(&index.chercher(mots))
+}
+
+/// **À égalité, les mots d'une personne avant ceux d'une IA** (fiche 708), et la membrane d'un bon résultat ne tire plus ses voisins
+/// devant de meilleurs qu'eux. Un meilleur résultat d'une IA reste devant.
+#[test]
+fn neuve_708_ses_mots_avant_ceux_des_ia() {
+    let s = des_textes(&[
+        ("ia 1", Some("m1"), "La couleur du bloc."),
+        ("ia 2", Some("m1"), "Une couleur de plus."),
+        ("a lui", Some("m2"), "j'aime cette couleur"),
+        ("milieu", Some("m2"), "multicouleur"),
+        ("ia 3", None, "Couleur, encore."),
+        // Dans sa membrane à lui, une IA : elle ne passe pas devant ce qu'il a écrit ailleurs.
+        ("ia 4", Some("m2"), "la couleur de tout"),
+        ("a lui aussi", None, "encore une couleur"),
+        ("faute d'une ia", None, "la coulleur"),
+        ("faute a lui", None, "ma coulleur"),
+    ]);
+    let ia = |_: &str, id: &str| id.contains("ia ") || id.ends_with("ia");
+    let trouves = chercher_a_plusieurs(&s, "couleur", ia);
+    let attendus = [
+        "a lui",
+        "a lui aussi",
+        "ia 1",
+        "ia 2",
+        "ia 4",
+        "ia 3",
+        "milieu",
+        "faute a lui",
+        "faute d'une ia",
+    ];
+    assert_eq!(trouves, attendus);
+    let deux = des_textes(&[
+        ("a lui", None, "le compte est nouveau"),
+        ("ia", None, "un nouveau compte"),
+    ]);
+    let trouves = chercher_a_plusieurs(&deux, "nouveau compte", ia);
+    assert_eq!(trouves, ["ia", "a lui"], "le meilleur d'abord");
+}
+
+/// **Un nom que personne n'a donné ne se trouve que par son début** (fiche 725) : « eau » est dans « Tableau 1 », et rendait ce
+/// tableau à qui cherchait de l'eau, dans tout document neuf. Nommé, un tableau se trouve par n'importe quel morceau.
+#[test]
+fn mots_725_eau_ne_trouve_pas_tableau_1() {
+    let mut s = Store::new("neuf");
+    let trouve = |s: &Store, mots: &str| Index::du(&s.project).chercher(mots).len();
+    for (mots, combien) in [("eau", 0), ("1", 0), ("tab", 1), ("Tableau 1", 1)] {
+        assert_eq!(trouve(&s, mots), combien, "{mots}");
+    }
+    s.rename_board("main", "Bateaux");
+    assert_eq!(trouve(&s, "eau"), 1);
 }

@@ -8,7 +8,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::types::Annotation;
 
 /// Le titre de la question.
-pub const DEJA_RELIES: &str = "Une flèche relie déjà ces deux nœuds";
+pub const DEJA_RELIES: &str = "Une flèche relie déjà ces deux blocs";
 
 impl GlucoseApp {
     /// **La flèche qu'on vient de tracer en double une autre ?** Alors son geste s'abandonne —
@@ -26,8 +26,6 @@ impl GlucoseApp {
             return false;
         };
         self.store.cancel_live_edit();
-        // « Flèche ajoutée », annoncé à l'appui, mentirait sous la question : rien n'est ajouté.
-        self.ui.current_toast = None;
         let question = Question {
             titre: DEJA_RELIES.into(),
             texte: "Une seconde se cacherait sous la première. En tracer une seconde quand même ?"

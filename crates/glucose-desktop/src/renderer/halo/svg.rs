@@ -29,8 +29,9 @@ pub(in crate::renderer) fn lueurs_en_svg(
     };
     let ecran = (taille.0 as f32, taille.1 as f32, pass.header_h);
     for ann in pass.visibles_de(board).annotations() {
-        // Un export n'a rien de désigné : la même loi rend chaque lueur au repos.
-        let eclat = Eclat::de(ann, &[]);
+        // Un export n'a rien de désigné : la même loi rend chaque lueur au repos ; un texte nu n'en a pas.
+        let papier = crate::renderer::card::papier_du(kit).de(ann, None);
+        let eclat = Eclat::de(ann, &[]).sur(papier);
         // La boîte que la carte montre, comme au canevas (fiche 100) ; un export n'édite rien.
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(boite) =
@@ -39,6 +40,9 @@ pub(in crate::renderer) fn lueurs_en_svg(
             continue;
         };
         let (rgb, surete) = kit.sens.lueur(ann);
+        if eclat.alpha(surete) == 0 {
+            continue;
+        }
         let Some(halo) = halo_geometry(boite, (&pass.vp, pass.echelle()), ecran, eclat) else {
             continue;
         };

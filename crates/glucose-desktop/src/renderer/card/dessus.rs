@@ -13,7 +13,7 @@ use crate::portee::Portee;
 use crate::renderer::handles::draw_resize_handles;
 use crate::renderer::pass::SELECTION_RING;
 use crate::renderer::richtext::hit::{line_of_offset, offset_to_x};
-use crate::renderer::richtext::{font_of, indent_of, ink_of, mode_of, TextLayout, VisualLine};
+use crate::renderer::richtext::{font_of, indent_of, mode_of, TextLayout, VisualLine};
 use crate::renderer::toile::{Prises, Toile};
 use crate::theme::Theme;
 use glucose_core::resize::Handle;
@@ -100,7 +100,7 @@ fn draw_card_caret(
             let start_x = at.0 + layout.pad_x + indent_of(line.kind, layout.indent);
             let font = font_of(line.kind, layout.font);
             let dx = offset_to_x(ctx.typography, text, line, card.body, cursor, font);
-            let ink = ink_of(line.kind, ctx.theme);
+            let ink = card.encre_de(line.kind, ctx.theme);
             crate::renderer::curseur::poser(pixmap, (start_x + dx, y), layout.font, ctx.scale, ink);
             return;
         }

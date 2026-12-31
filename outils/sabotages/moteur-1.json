@@ -156,8 +156,8 @@
  {
   "nom": "MOTEUR-1 le message à lire part sur une minuterie",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "            Vie::JusquAuGeste | Vie::PendantUnTravail => false,\n",
-  "apres": "            Vie::JusquAuGeste | Vie::PendantUnTravail => self.vu_depuis().is_some_and(|d| d.as_millis() > 2400),\n",
+  "avant": "            Vie::JusquAuGeste | Vie::PendantUnTravail | Vie::TantQue(..) => false,\n",
+  "apres": "            Vie::JusquAuGeste | Vie::PendantUnTravail | Vie::TantQue(..) => self.vu_depuis().is_some_and(|d| d.as_millis() > 2400),\n",
   "cmd": [
    "cargo",
    "test",

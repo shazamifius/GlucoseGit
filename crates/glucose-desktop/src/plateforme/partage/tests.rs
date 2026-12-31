@@ -368,10 +368,7 @@ fn test_shared_images_are_one_gesture_and_the_unreadable_is_counted() {
     let posees =
         |app: &crate::app::GlucoseApp| app.store.active_board().map_or(0, |b| b.images.len());
     assert_eq!(posees(&app), 2, "les deux images sont sur le canevas");
-    assert_eq!(
-        message(&app).as_deref(),
-        Some("2 éléments posés, 1 illisible")
-    );
+    assert_eq!(message(&app).as_deref(), Some("2 blocs posés, 1 illisible"));
     app.store.undo();
     assert_eq!(posees(&app), 0, "un seul geste les retire toutes");
 }

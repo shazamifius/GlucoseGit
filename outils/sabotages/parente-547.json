@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "547 : un texte garde les bouts du précédent",
+    "fichier": "crates/glucose-core/src/sens/lettres.rs",
+    "avant": "        communs.fill(0.0);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_547"
+    ]
+  },
+  {
+    "nom": "547 : un texte oublie le premier qui le suit",
+    "fichier": "crates/glucose-core/src/sens/lettres.rs",
+    "avant": "debut + rang + 1..fin",
+    "apres": "debut + rang + 2..fin.max(debut + rang + 2)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_547"
+    ]
+  }
+]

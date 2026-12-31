@@ -46,7 +46,7 @@ fn dans(app: &GlucoseApp) -> Option<(String, Entree)> {
 }
 
 fn la_salle_refuse(app: &mut GlucoseApp) {
-    let refus = "le relais refuse l'ouverture : HTTP/1.1 403 Forbidden";
+    let refus = "le serveur refuse l'ouverture : HTTP/1.1 403 Forbidden";
     let cp = app.lancement.agents.partage.as_ref().unwrap();
     cp.lien.poser_l_etat(EtatDuLien::Hors(refus.into()));
     app.presenter_un_autre_code();

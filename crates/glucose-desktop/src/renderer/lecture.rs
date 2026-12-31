@@ -7,6 +7,7 @@
 //! canevas la pose, et la croix est où le clic la cherche ([`croix`], loi L4).
 
 use super::storyboard::boite_a_l_ecran;
+use super::suite;
 use super::wrap::wrap_paragraph;
 use super::PaintKit;
 use crate::params::ViewPass;
@@ -144,16 +145,29 @@ fn sous_titrer(
     if let Some(r) = Rect::from_xywh(x, haut, w, hauteur) {
         crate::renderer::scale::fill_crisp(pixmap, r, Color::from_rgba8(0, 0, 0, 150));
     }
-    // Si tout ne tient pas, ce sont les premières lignes qui se lisent : la description.
-    for (i, ligne) in lignes.iter().take(montrees).enumerate() {
+    // Si tout ne tient pas, ce sont les premières lignes qui se lisent : la description. La
+    // dernière dit combien il en manque ([`suite`]).
+    let style = TextStyle {
+        size: corps,
+        color: Color::WHITE,
+        face: Face::Regular,
+    };
+    let montre = suite::tenir(typo, lignes, (largeur, montrees), style);
+    let rang = |i: usize| haut + marge / 2.0 + i as f32 * pas;
+    let derniere = montrees - 1;
+    // Le compte et la ligne qu'il suit se centrent ensemble.
+    let au_compte = (montre.compte.as_ref()).map_or(0.0, |c| c.largeur + corps / 2.0);
+    let mut bout = x;
+    for (i, ligne) in montre.lignes.iter().enumerate() {
         let (lw, _) = typo.measure_text(ligne, corps, Face::Regular);
-        let at = (x + (w - lw) / 2.0, haut + marge / 2.0 + i as f32 * pas);
-        let style = TextStyle {
-            size: corps,
-            color: Color::WHITE,
-            face: Face::Regular,
-        };
-        typo.draw_text(pixmap, ligne, at.0, at.1, style);
+        let apres = if i == derniere { au_compte } else { 0.0 };
+        let gauche = x + (w - lw - apres) / 2.0;
+        bout = gauche + lw + apres;
+        typo.draw_text(pixmap, ligne, gauche, rang(i), style);
+    }
+    if let Some(c) = montre.compte {
+        let at = (bout - c.largeur, rang(derniere) + corps - c.style.size);
+        typo.draw_text(pixmap, &c.mots, at.0, at.1, c.style);
     }
 }
 

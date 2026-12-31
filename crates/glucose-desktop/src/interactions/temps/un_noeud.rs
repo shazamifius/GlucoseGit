@@ -6,7 +6,7 @@ use glucose_core::store::{Alors, Quoi, Rendu};
 use glucose_core::types::Project;
 
 /// Le nœud n'a pas pu revenir, alors qu'on l'avait dit : quelqu'un d'autre vient d'y toucher.
-const IL_A_CHANGE: &str = "Ce nœud vient de changer — rien n'est restauré";
+const IL_A_CHANGE: &str = "Il vient de changer : rien n'est restauré";
 
 impl GlucoseApp {
     /// **Ce que « Restaurer ce nœud » ferait**, tenu à jour : il ne se recalcule que si l'état regardé ou le document ont changé. Vrai
@@ -96,10 +96,10 @@ impl GlucoseApp {
 
 fn ce_qui_est_revenu(quoi: Quoi, k: usize, annuler: &str) -> String {
     let fait = match quoi {
-        Quoi::Contenu => format!("Ce nœud dit à nouveau ce qu'il disait au geste {k}"),
-        Quoi::Place => format!("Ce nœud est à nouveau à sa place du geste {k}"),
-        Quoi::Retour { copie: false } => "Ce nœud est revenu".to_string(),
-        Quoi::Retour { copie: true } => "Ce nœud est revenu, en copie".to_string(),
+        Quoi::Contenu => format!("Restauré : il dit ce qu'il disait au geste {k}"),
+        Quoi::Place => format!("Restauré : il est à sa place du geste {k}"),
+        Quoi::Retour { copie: false } => "Le voilà revenu".to_string(),
+        Quoi::Retour { copie: true } => "Le voilà revenu, en copie".to_string(),
     };
     format!("{fait} — {annuler} pour revenir à celui d'avant")
 }

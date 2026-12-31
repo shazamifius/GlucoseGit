@@ -122,6 +122,43 @@ fn test_clavier_1_une_reecriture_du_clavier_devient_la_saisie_et_s_annule() {
     assert_eq!(session.selection, Selection::at("le chat dort là".len()));
 }
 
+/// **Au clavier du téléphone aussi** (556) : un mot tapé lettre à lettre, l'effacement, la correction au curseur restent une entrée
+/// comme au bureau ; une correction ailleurs dans le texte se défait seule, et la frappe d'après aussi.
+#[test]
+fn neuve_556_une_correction_ailleurs_se_defait_seule() {
+    let (mut app, faux) = sur_petit_ecran("un chat ", 0.0);
+    let taper = |app: &mut GlucoseApp, texte: &str, ou: usize| {
+        faux.taper(texte, ou);
+        app.suivre_le_clavier();
+        assert_eq!(texte_de(app), texte);
+    };
+    app.suivre_le_clavier();
+    faux.servir();
+    app.suivre_le_clavier();
+    let profondeur = |app: &GlucoseApp| app.historique_du_texte.profondeur();
+    for (texte, ou) in [("un chat d", 9), ("un chat do", 10), ("un chat dor", 11)] {
+        taper(&mut app, texte, ou);
+    }
+    assert_eq!(profondeur(&app), 1, "un mot, une entrée");
+    // Une suggestion remplace « chat » ; le curseur reste au bout du texte.
+    taper(&mut app, "un chien dor", 12);
+    assert_eq!(profondeur(&app), 2, "la correction, à part");
+    taper(&mut app, "un chien dort", 13);
+    taper(&mut app, "un chien dor", 12);
+    taper(&mut app, "un chien do", 11);
+    assert_eq!(
+        profondeur(&app),
+        3,
+        "la lettre continue, l'effacement s'ouvre et continue"
+    );
+    app.apply_text_command(Command::Undo, false);
+    assert_eq!(texte_de(&app), "un chien dort");
+    app.apply_text_command(Command::Undo, false);
+    assert_eq!(texte_de(&app), "un chat dor");
+    app.apply_text_command(Command::Undo, false);
+    assert_eq!(texte_de(&app), "un chat ");
+}
+
 /// **CLAVIER-2** : l'état que le clavier tenait avant un envoi ne défait pas ce que Glucose
 /// vient d'écrire — ni à l'ouverture, ni quand un toucher déplace le curseur.
 #[test]
@@ -321,4 +358,31 @@ fn clavier_244_un_champ_se_dit_d_une_ligne() {
     app.lancement.clavier.redemander();
     app.suivre_le_clavier();
     assert_eq!(faux.genre(), Some(Genre::Ligne), "un champ qu'on touche");
+}
+
+/// **Un champ de chiffres demande le clavier des nombres** (🐞 530), et ce qu'un clavier y écrit d'autre n'y reste pas.
+#[test]
+fn code_530_le_clavier_des_nombres_sort() {
+    use crate::ui::question::{Champ, Question, Reponse, Suite};
+    let (mut app, faux) = sur_petit_ecran("le chat dort", 0.0);
+    let question = Question {
+        champ: Some(Champ::default()),
+        chiffres: Some(3),
+        choix: vec![("Continuer".into(), Reponse::Oui)],
+        eteintes: vec![Reponse::Oui],
+        ..Default::default()
+    };
+    app.demander(question, Suite::Renommer("x".into()));
+    app.suivre_le_clavier();
+    faux.servir();
+    assert_eq!(faux.genre(), Some(Genre::Nombre));
+    for (tape, reste, eteintes) in [("2,7", "27", 1), ("27a24", "272", 0)] {
+        faux.taper(tape, tape.len());
+        app.suivre_le_clavier();
+        faux.servir();
+        let (q, _) = app.ui.question.as_ref().expect("la question");
+        assert_eq!(q.champ.as_ref().expect("le champ").texte, reste);
+        assert_eq!(q.eteintes.len(), eteintes, "{tape}");
+        assert_eq!(faux.tient().texte, reste, "le clavier le réapprend");
+    }
 }

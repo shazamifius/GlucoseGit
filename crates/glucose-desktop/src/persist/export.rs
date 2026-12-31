@@ -153,9 +153,13 @@ impl GlucoseApp {
             Ok(octets) => {
                 self.offrir_si_partage(chemin);
                 format!(
-                    "{} exporté en {} — {}",
+                    "{} exporté en {}{} — {}",
                     nom_du_fichier(chemin),
                     format.nom(),
+                    match self.exporte_la_selection() {
+                        true => ", seulement ce qui est choisi",
+                        false => "",
+                    },
                     human_size(octets)
                 )
             }
@@ -164,11 +168,17 @@ impl GlucoseApp {
         self.ui.show_toast(message);
     }
 
+    /// **Une sélection s'exporte seule**, quel que soit le format (🐞 570) : qui envoie un texte n'envoie pas son tableau.
+    pub(crate) fn exporte_la_selection(&self) -> bool {
+        let tableau = &self.store.project.active_board_id;
+        self.store.selection_bounds(tableau).is_some()
+    }
+
     /// Rendre puis écrire, atomiquement comme un enregistrement : un plantage en pleine
     /// écriture ne laisse jamais un export à moitié fait à la place d'un précédent valide.
     fn try_export(&self, chemin: &Path, format: Format) -> DesktopResult<usize> {
-        let tableau = self
-            .store
+        let copie = self.store.copie_a_exporter(self.exporte_la_selection());
+        let tableau = copie
             .active_board()
             .ok_or_else(|| DesktopError::SaveFailed {
                 path: chemin.display().to_string(),

@@ -19,6 +19,8 @@ pub struct Ink {
     pub eclat: tiny_skia::Color,
     /// L'encre d'une formule fausse.
     pub erreur: tiny_skia::Color,
+    /// L'encre du code, dans une phrase comme dans son bloc : jamais la couleur choisie (fiche 683).
+    pub en_code: tiny_skia::Color,
     /// Celles des morceaux d'un script (CODE-4).
     pub code: EncresDuCode,
 }
@@ -33,6 +35,7 @@ impl Ink {
             link: theme.link,
             eclat: text,
             erreur: theme.danger,
+            en_code: text,
             code: theme.code,
         }
     }
@@ -54,7 +57,11 @@ pub fn fragment_style(fragment: &Fragment, font: f32, ink: Ink) -> TextStyle {
             // Un lien porte sa propre couleur : c'est ce qui dit qu'il mène ailleurs, et le
             // trait sous lui n'en est que la confirmation.
             SpanRole::Text if fragment.emphasis.link() => ink.link,
-            SpanRole::Text => fragment.ton.map_or(ink.text, |t| ink.code.de(t)),
+            SpanRole::Text => match fragment.ton {
+                Some(t) => ink.code.de(t),
+                None if fragment.emphasis.code() => ink.en_code,
+                None => ink.text,
+            },
         },
         face: fragment.face(),
     }

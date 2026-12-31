@@ -375,3 +375,31 @@ fn test_305_les_lueurs_du_monde_suivent_l_ordre_du_tableau() {
         "les deux ordres donnent la même image : l'épreuve est aveugle"
     );
 }
+
+/// **La lumière de loin prend la place des lueurs** (fiche 675) : à moitié, la moitié de leur opacité ; toute, plus une.
+#[test]
+fn lumiere_675_les_lueurs_lui_laissent_leur_place() {
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        return;
+    };
+    let taille = (400, 200);
+    let au_centre = |part: f32| {
+        let mut passe_lueurs = Lueurs::nouvelles(&peripherique, banc_gpu::FORMAT);
+        passe_lueurs.eteindre(part);
+        let une = [lueur(boite(80.0, 70.0), (255, 255, 255))];
+        passe_lueurs.preparer(&peripherique, &file, (400.0, 200.0), &une);
+        let cible = banc_gpu::cible(&peripherique, taille);
+        let vue = cible.create_view(&Default::default());
+        let mut encodeur = peripherique.create_command_encoder(&Default::default());
+        banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| {
+            passe_lueurs.poser(p);
+        });
+        file.submit(Some(encodeur.finish()));
+        let image = banc_gpu::relire(&peripherique, &file, &cible, taille).expect("l'image");
+        image.pixel(200, 100).expect("dans l'écran").red()
+    };
+    let pleine = au_centre(0.0);
+    assert!(pleine > 40, "aveugle : {pleine}");
+    assert!(au_centre(0.5).abs_diff(pleine / 2) <= 1);
+    assert_eq!(au_centre(1.0), 0);
+}

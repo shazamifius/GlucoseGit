@@ -92,7 +92,7 @@ fn ce_noeud_6_rien_a_montrer_pas_d_onglet() {
     let mut u = ui(false);
     assert_eq!(paint::restaurer_quoi(&u), "Restaurer cet état");
     u.noeud.as_mut().unwrap().seul = true;
-    assert_eq!(paint::restaurer_quoi(&u), "Restaurer ce nœud");
+    assert_eq!(paint::restaurer_quoi(&u), "Restaurer seulement ceci");
     let n = u.noeud.as_mut().unwrap();
     (n.seul, n.points) = (false, Vec::new());
     assert!(layout_temps_panel(cadre(1.0), &u).noeud.is_none());

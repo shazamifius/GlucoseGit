@@ -4,6 +4,7 @@
 //! formule et un tampon. C'est la partie de la scène qui se raisonne entièrement seule, et
 //! celle dont l'optimisation — seize masques de couverture plutôt que huit mille cercles de
 //! Bézier par image — n'a rien à dire au reste du dessin.
+use super::points_effaces::PointsEffaces;
 use glucose_core::types::Viewport;
 use tiny_skia::PixmapMut;
 
@@ -102,9 +103,9 @@ pub(crate) fn draw_grid(
     pixmap: &mut PixmapMut,
     vp: &Viewport,
     (w, h, header_h): (u32, u32, f32),
-    zone: Option<(f32, f32, f32, f32)>,
+    ou: (Option<(f32, f32, f32, f32)>, &PointsEffaces),
 ) {
-    draw_grid_compte(pixmap, vp, (w, h, header_h), zone);
+    draw_grid_compte(pixmap, vp, (w, h, header_h), ou);
 }
 
 /// **`draw_grid`, et son travail compté** : le nombre de points de la grille que la boucle a
@@ -114,7 +115,7 @@ pub(crate) fn draw_grid_compte(
     pixmap: &mut PixmapMut,
     vp: &Viewport,
     (w, h, header_h): (u32, u32, f32),
-    zone: Option<(f32, f32, f32, f32)>,
+    (zone, effaces): (Option<(f32, f32, f32, f32)>, &PointsEffaces),
 ) -> u64 {
     // Une échelle nulle, négative ou NaN rendait la boucle d'adaptation du pas
     // infinie : on la borne inconditionnellement. Et sous l'échelle d'extinction, il n'y a
@@ -175,7 +176,8 @@ pub(crate) fn draw_grid_compte(
             visites += 1;
             let (sx, sy) = vp.vers_l_ecran((gx, gy));
             let dedans = sx >= x0 - portee && sx <= x1 + portee && sy >= y0 - portee;
-            if sy >= header_h as f64 && dedans && sy <= y1 + portee {
+            let montre = sy >= header_h as f64 && dedans && sy <= y1 + portee;
+            if montre && !effaces.efface((sx, sy)) {
                 tampons.stamp(pixmap, sx as f32, sy as f32);
             }
         }
@@ -301,7 +303,12 @@ mod terminaison {
         let (envoi, retour) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let mut pixmap = Pixmap::new(320, 240).expect("pixmap 320x240");
-            let visites = draw_grid_compte(&mut pixmap.as_mut(), &vp, (320, 240, 40.0), None);
+            let visites = draw_grid_compte(
+                &mut pixmap.as_mut(),
+                &vp,
+                (320, 240, 40.0),
+                (None, &PointsEffaces::default()),
+            );
             let _ = envoi.send(visites);
         });
         retour

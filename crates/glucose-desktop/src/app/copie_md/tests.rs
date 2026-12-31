@@ -51,12 +51,10 @@ fn allumee_la_copie_s_ecrit_quand_le_document_se_tait_et_se_remet_a_jour() {
         "le calme venu, elle part"
     );
     app.lancement.copie_md.attendre();
-    let lu = std::fs::read_to_string(dossier.join("Canvas Principal").join("Mon idée.md")).or_else(
-        |_| {
-            let b = &app.store.project.boards[0].name;
-            std::fs::read_to_string(dossier.join(b).join("Mon idée.md"))
-        },
-    );
+    let lu = std::fs::read_to_string(dossier.join("Tableau 1").join("Mon idée.md")).or_else(|_| {
+        let b = &app.store.project.boards[0].name;
+        std::fs::read_to_string(dossier.join(b).join("Mon idée.md"))
+    });
     assert_eq!(lu.expect("le fichier est écrit"), "# Mon idée\nle texte\n");
     assert!(app
         .lancement

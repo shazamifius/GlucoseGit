@@ -174,7 +174,7 @@ impl GlucoseApp {
                 true => &self.disque.recenseur.etat,
                 false => &AUCUN,
             },
-            index: self.ui.index_de_recherche.as_ref().map(|(_, i)| i),
+            index: self.ui.index_de_recherche.lu(),
         }
     }
 

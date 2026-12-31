@@ -44,6 +44,8 @@
 //! socle ([`crate::renderer::scene::grid`]), qui les tient de la fiche 06. La carte ne
 //! choisit rien : elle reçoit quatre nombres et remplit.
 
+use crate::renderer::scene::points_effaces::{PointsEffaces, MOTS};
+
 /// Le fond d'une image : sa couleur, la vue, et ce qu'il faut savoir des points.
 ///
 /// Toutes les longueurs sont en **pixels d'écran** ou en unités monde selon ce que le socle
@@ -70,8 +72,9 @@ pub struct Fond {
     pub header: f32,
 }
 
-/// Ce que le reglage du fond occupe : quatre `vec4`.
+/// Ce que le réglage du fond occupe : quatre `vec4`, puis un bit par point de la grille (fiche 676).
 const OCTETS_FOND: usize = 64;
+const OCTETS: usize = OCTETS_FOND + MOTS * 4;
 
 impl Fond {
     /// La grille a-t-elle quelque chose à dessiner ?
@@ -79,7 +82,7 @@ impl Fond {
         self.pas > 0.0 && self.echelle > 0.0 && self.opacite > 0.0 && self.rayon > 0.0
     }
 
-    fn ecrire(&self, dans: &mut Vec<u8>, ecran: (f32, f32)) {
+    fn ecrire(&self, dans: &mut Vec<u8>, ecran: (f32, f32), colonnes: usize) {
         for v in [
             self.rouge,
             self.vert,
@@ -95,7 +98,7 @@ impl Fond {
             self.header,
             ecran.0,
             ecran.1,
-            0.0,
+            colonnes as f32,
             0.0,
         ] {
             dans.extend_from_slice(&v.to_le_bytes());
@@ -111,8 +114,10 @@ struct Reglage {
     vue: vec4<f32>,
     // Le rayon d'un point, son opacite, son gris, et la hauteur du bandeau.
     point: vec4<f32>,
-    // La taille de l'ecran, et deux reserves.
+    // La taille de l'ecran, le nombre de points d'une rangee (nul : aucun n'est efface), une reserve.
     ecran: vec4<f32>,
+    // Un bit par point de la grille : a 1, un texte nu l'efface.
+    effaces: array<vec4<u32>, 1020>,
 };
 
 @group(0) @binding(0) var<uniform> r: Reglage;
@@ -149,7 +154,8 @@ fn points(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     if (!(pas > 0.0)) {
         return rien;
     }
-    let centre = round((p - r.vue.yz) / pas) * pas + r.vue.yz;
+    let rang = round((p - r.vue.yz) / pas);
+    let centre = rang * pas + r.vue.yz;
     // Un point dont le centre est au-dessus du bandeau ne deborde pas dessous. Un point dont
     // le centre sort de l'ecran y pose encore son bord, comme sur le processeur (bug 50 : ecarte
     // au centre, il manquait a moitie au bord d'une region repeinte).
@@ -161,6 +167,15 @@ fn points(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     // deux et demi, donc ce point est le SEUL qui puisse toucher ce pixel.
     let d = length(p - centre);
     let couverture = clamp(r.point.x + 0.5 - d, 0.0, 1.0);
+    let colonnes = u32(r.ecran.z);
+    if (colonnes > 0u && couverture > 0.0) {
+        // Le premier point est celui d'avant le bord : son rang est moins un.
+        let ici = vec2<u32>(rang + 1.0);
+        let bit = ici.y * colonnes + ici.x;
+        if (((r.effaces[bit / 128u][(bit / 32u) % 4u] >> (bit % 32u)) & 1u) == 1u) {
+            return rien;
+        }
+    }
     let a = couverture * r.point.y;
     // Premultiplie : `gris x a + dessous x (1 - a)`, la meme loi que le processeur.
     return vec4<f32>(vec3<f32>(r.point.z) * a, a);
@@ -250,7 +265,7 @@ impl FondGpu {
         );
         let reglage = peripherique.create_buffer(&wgpu::BufferDescriptor {
             label: Some("fond: reglage"),
-            size: OCTETS_FOND as u64,
+            size: OCTETS as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -273,14 +288,22 @@ impl FondGpu {
     }
 
     /// **Écrit le réglage du fond.** À appeler avant d'ouvrir la passe.
-    pub fn preparer(&mut self, file: &wgpu::Queue, ecran: (f32, f32), fond: Option<Fond>) {
+    pub fn preparer(
+        &mut self,
+        file: &wgpu::Queue,
+        ecran: (f32, f32),
+        (fond, effaces): (Option<Fond>, &PointsEffaces),
+    ) {
         self.a_peindre = fond.is_some();
         self.points = fond.is_some_and(|f| f.grille_visible());
         let Some(fond) = fond else {
             return;
         };
         let mut octets = Vec::with_capacity(OCTETS_FOND);
-        fond.ecrire(&mut octets, ecran);
+        let (colonnes, mots) = effaces.pour_la_carte();
+        fond.ecrire(&mut octets, ecran, colonnes);
+        // Seuls les bits de cette image partent, et aucun quand rien n'est effacé.
+        octets.extend(mots.iter().flat_map(|m| m.to_le_bytes()));
         file.write_buffer(&self.reglage, 0, &octets);
     }
 

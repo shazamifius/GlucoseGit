@@ -1,6 +1,7 @@
 //! Un canevas lu : celui d'Obsidian, celui que Glucose écrit, et ce qui n'en est pas un.
 
 use super::*;
+use crate::types::Contour;
 
 fn lu(texte: &str) -> Canevas {
     lire(texte, |a| format!("[{a}]({a})")).expect("un canevas")
@@ -297,6 +298,16 @@ fn un_document() -> Project {
     if let Annotation::Text { mirror_of, .. } = &mut miroir {
         *mirror_of = Some("t".into());
     }
+    let choisi = |nom: &str, valeur: &[u8]| Inconnu {
+        nom: nom.into(),
+        garde: Inconnu::SEUL,
+        valeur: valeur.to_vec(),
+    };
+    t.poser_le_contour(Some(Contour::Pointille));
+    t.poser_le_halo(false);
+    let inconnu = choisi("exemple.org/\"voix\"", &[0, 255, b'"', 7]);
+    *post_it.reserve_mut() = Reserve::de(vec![inconnu.clone(), choisi("nuage", b"")]);
+    *m.reserve_mut() = Reserve::de(vec![inconnu.clone()]);
     for a in [&mut t, &mut post_it] {
         a.set_membrane_id(Some("m".into()));
     }
@@ -315,6 +326,7 @@ fn un_document() -> Project {
         (*source_id, *target_id) = (Some("t".into()), Some("m".into()));
     }
     *f.domains_mut() = eau(0.5);
+    *f.reserve_mut() = Reserve::de(vec![inconnu]);
     let b = &mut p.boards[0];
     b.name = "Cours".into();
     b.annotations = vec![m, t, post_it, miroir, f];
@@ -329,6 +341,11 @@ fn canevas_9_les_absents_se_comptent_et_la_photo_garde_sa_place() {
     p.boards[0].annotations.push(seule);
     let mut photo = BoardImage::new("i", 300.0, 200.0, 100.0, 50.0);
     photo.src = Some("a.png".into());
+    photo.reserve = Reserve::de(vec![Inconnu {
+        nom: "exemple.org/légende".into(),
+        garde: Inconnu::SEUL,
+        valeur: vec![9, 0],
+    }]);
     p.boards[0].images.push(photo.clone());
     let ecrit = crate::copie_md::arbre(&p, &Default::default());
     let carte = ecrit
@@ -340,6 +357,33 @@ fn canevas_9_les_absents_se_comptent_et_la_photo_garde_sa_place() {
         panic!("une photo")
     };
     assert_eq!(relue.rect(), photo.rect());
+    assert_eq!(relue.reserve, photo.reserve, "la sienne aussi (579)");
+}
+
+/// **La réserve revient, sauf ce qui n'est plus sûr** (579) : le texte a pu changer dans Obsidian, la place s'est arrondie. Et cela se dit.
+#[test]
+fn canevas_579_ce_qui_tenait_au_texte_ou_a_la_place_se_compte() {
+    let mut p = Project::new("Cours");
+    let mut m = Annotation::membrane("m", 0.0, 0.0, 90.0, 70.0);
+    let champ = |nom: &str, garde| Inconnu {
+        nom: nom.into(),
+        garde,
+        valeur: b"x".to_vec(),
+    };
+    let reste = champ("a", Inconnu::SEUL);
+    let partent = [champ("b", Inconnu::AU_CONTENU), champ("c", 9)];
+    *m.reserve_mut() = Reserve::de([std::slice::from_ref(&reste), &partent[..]].concat());
+    p.boards[0].annotations.push(m);
+    let ecrit = crate::copie_md::arbre(&p, &Default::default());
+    let mut cartes = ecrit.iter().filter_map(|f| f.contenu.texte());
+    let carte = cartes.find(|t| t.starts_with('{')).expect("la carte");
+    let c = lu(carte);
+    assert_eq!(par_nom(&c, "m").reserve().champs(), [reste]);
+    assert_eq!(c.omis, [(A_RECALCULER, 2)].into());
+    // Abîmée, une valeur se compte, et n'emporte ni le nœud ni les autres.
+    let c = lu(&carte.replacen("\"eA==\"", "\"é\"", 1));
+    assert!(par_nom(&c, "m").reserve().est_vide());
+    assert_eq!(c.omis, [(A_RECALCULER, 3)].into());
 }
 
 /// L'en-tête de la copie se retire ; celui d'un autre est son texte.

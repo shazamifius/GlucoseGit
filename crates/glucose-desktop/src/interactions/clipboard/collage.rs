@@ -72,7 +72,7 @@ fn lire_le_lot(lire: LotALire) -> Lu<Forme> {
     lire()
         .and_then(|octets| glucose_core::persist::decode(&octets).ok())
         .map(|f| Some(Forme::Lot(Box::new(f))))
-        .ok_or_else(|| "ce lot de nœuds est illisible".into())
+        .ok_or_else(|| "ces blocs sont illisibles".into())
 }
 
 /// Tout ce qu'un `Ctrl+V` sur le tableau sait coller : un lot d'abord, puis la première autre forme. Un lot

@@ -288,8 +288,8 @@
  {
   "nom": "634 — à l'étroit, les noms des membranes restent",
   "fichier": "crates/glucose-desktop/src/commandes/palette/chercher/rails.rs",
-  "avant": "            if !nommer {",
-  "apres": "            if false && !nommer {",
+  "avant": "            if nommer {",
+  "apres": "            if true || nommer {",
   "cmd": [
    "bash",
    "outils/borne.sh",

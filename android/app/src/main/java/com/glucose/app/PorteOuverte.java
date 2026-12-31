@@ -38,8 +38,8 @@ public class PorteOuverte extends Service {
     public int onStartCommand(Intent intention, int drapeaux, int numero) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel canal = new NotificationChannel(
-                    CANAL, "La porte aux IA", NotificationManager.IMPORTANCE_LOW);
-            canal.setDescription("Dit que ta porte aux IA publiques est ouverte.");
+                    CANAL, "L'accès des IA", NotificationManager.IMPORTANCE_LOW);
+            canal.setDescription("Dit que l'accès des IA est ouvert.");
             getSystemService(NotificationManager.class).createNotificationChannel(canal);
         }
         PendingIntent fermer = PendingIntent.getBroadcast(
@@ -48,11 +48,11 @@ public class PorteOuverte extends Service {
                 this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification note = new NotificationCompat.Builder(this, CANAL)
                 .setSmallIcon(R.drawable.icone)
-                .setContentTitle("Ta porte aux IA est ouverte")
+                .setContentTitle("L'accès des IA est ouvert")
                 .setContentText("Glucose reste éveillé pour l'IA que tu as autorisée.")
                 .setContentIntent(revenir)
                 .setOngoing(true)
-                .addAction(0, "Fermer la porte", fermer)
+                .addAction(0, "Fermer l'accès", fermer)
                 .build();
         int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
         ServiceCompat.startForeground(this, NUMERO, note, type);

@@ -47,8 +47,8 @@
  {
   "nom": "SUIVRE-1 — la hauteur ignorée",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
-  "avant": "        let dy = rapprocher((haut, haut + air), (plafond, f64::from(plancher)));\n",
-  "apres": "        let dy = 0.0_f64;\n        let _ = (haut, plafond, plancher);\n",
+  "avant": "        let dy = rapprocher(montrer, place);\n",
+  "apres": "        let dy = 0.0_f64;\n        let _ = (montrer, place);\n",
   "cmd": [
    "cargo",
    "test",

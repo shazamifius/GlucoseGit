@@ -119,3 +119,52 @@ fn a_des_annotations_suit_le_tableau() {
     s.add_annotation(B, Annotation::text("t", 0.0, 0.0, "x"));
     assert!(s.a_des_annotations());
 }
+
+/// **536 — exporter une membrane choisie emporte ce qu'elle porte** (fiche 706) : une boîte vide, avant. Ce qu'un
+/// export montre est exactement ce que copier emporte, un étage plus bas compris, et rien du dehors.
+#[test]
+fn bug_536_la_copie_d_une_membrane_emporte_son_contenu() {
+    let chez = |mut a: Annotation, m: &str| {
+        a.set_membrane_id(Some(m.to_string()));
+        a
+    };
+    let lien = |id: &str, de: &str, vers: &str| {
+        let mut f = Annotation::arrow(id, 0.0, 0.0, 10.0, 10.0);
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } = &mut f
+        {
+            (*source_id, *target_id) = (Some(de.into()), Some(vers.into()));
+        }
+        f
+    };
+    let mut s = Store::new("membrane");
+    s.add_annotation(B, Annotation::membrane("m", 0.0, 0.0, 900.0, 900.0));
+    let dedans = Annotation::membrane("n", 50.0, 50.0, 400.0, 400.0);
+    s.add_annotation(B, chez(dedans, "m"));
+    s.add_annotation(B, chez(Annotation::text("t", 100.0, 100.0, "dedans"), "n"));
+    s.add_annotation(B, Annotation::text("u", 2000.0, 0.0, "dehors"));
+    let mut p = BoardImage::new("p", 600.0, 600.0, 10.0, 10.0);
+    p.membrane_id = Some("m".into());
+    s.add_image(B, p);
+    s.add_image(B, BoardImage::new("q", 3000.0, 0.0, 10.0, 10.0));
+    s.add_annotation(B, lien("entre", "t", "p"));
+    s.add_annotation(B, lien("dehors", "t", "u"));
+    s.clear_selection();
+    s.selected_annotation_ids = vec!["m".to_string()].into();
+
+    let noms = |b: &crate::types::Board| {
+        let mut n: Vec<String> = (b.images.iter().map(|i| i.id.clone()))
+            .chain(b.annotations.iter().map(|a| a.id().to_string()))
+            .collect();
+        n.sort();
+        n
+    };
+    let c = s.copie_a_exporter(true);
+    let exporte = noms(c.active_board().expect("tableau"));
+    assert_eq!(exporte, ["entre", "m", "n", "p", "t"]);
+    let lot = s.extraire_la_selection(B).expect("un lot");
+    assert_eq!(exporte, noms(&lot.boards[0]), "ce que copier emporte");
+}

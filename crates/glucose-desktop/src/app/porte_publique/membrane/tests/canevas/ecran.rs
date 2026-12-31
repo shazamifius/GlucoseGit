@@ -94,6 +94,8 @@ pub(super) fn demander_la_porte(s: &mut Scene, porte: &str, client: &str) -> Str
     ]);
     let (statut, j) = s.demander(porte, "/authorize/demande", params.ecrire());
     assert_eq!(statut, 200.0, "{j:?}");
+    s.porte.app.suivre_la_porte_publique();
+    passer_le_code(&mut s.porte.app);
     champ(&j, "demande")
 }
 
@@ -136,7 +138,7 @@ fn ecran_648_donner_un_acces_par_le_canevas() {
     assert_eq!(s.tour(), None, "personne à servir");
     let dit = fenetre(&mut s);
     assert!(
-        dit.starts_with("Aucune IA n'a d'accès à ce canevas"),
+        dit.starts_with("Aucune IA n'a d'accès à ce document"),
         "{dit}"
     );
     toucher(&mut s, "Copier l'adresse");
@@ -145,7 +147,7 @@ fn ecran_648_donner_un_acces_par_le_canevas() {
     let dit = a_l_ecran(&s).texte.clone();
     assert!(dit.starts_with("Adresse copiée"), "{dit}");
     assert!(
-        dit.contains("Cet appareil répond aux IA de ce canevas."),
+        dit.contains("Cet appareil répond aux IA de ce document."),
         "la fenêtre suit la porte : {dit}"
     );
     repondre(&mut s.porte.app, Touche::Annuler);
@@ -388,7 +390,7 @@ fn ecran_648_repondre_d_ici() {
     b.jusqu_a("il attend", |s| {
         s.tour() == Some(Tour::Ailleurs { present: true })
     });
-    assert!(fenetre(&mut b).starts_with("Un autre appareil répond aux IA de ce canevas."));
+    assert!(fenetre(&mut b).starts_with("Un autre appareil répond aux IA de ce document."));
     toucher(&mut b, "Répondre d'ici");
     b.jusqu_a("il répond", |s| s.tour() == Some(Tour::Ici));
     b.tourner();
@@ -450,8 +452,11 @@ fn ecran_648_devant_le_relais_d_aujourd_hui_aucun_bouton_de_plus() {
         app.montrer_la_porte_du_canevas("");
         assert_eq!(app.ui.question.is_some(), montre);
         app.montrer_la_porte_publique();
-        assert_eq!(boutons(&s).contains(&"La porte de ce canevas…"), montre);
-        assert_eq!(a_l_ecran(&s).texte.contains("ce canevas"), montre);
+        assert_eq!(
+            boutons(&s).contains(&"L'accès des IA à ce document…"),
+            montre
+        );
+        assert_eq!(a_l_ecran(&s).texte.contains("ce document"), montre);
     }
 }
 
@@ -465,7 +470,7 @@ fn ecran_648_changer_les_codes_le_dit() {
         toucher(s, "Changer les codes…");
         let texte = &a_l_ecran(s).texte;
         texte.ends_with(
-            "Les IA de ce canevas perdent leur accès : redonne-le à celles qui doivent rester.",
+            "Les IA de ce document perdent leur accès : redonne-le à celles qui doivent rester.",
         )
     };
     assert!(!dit(&mut s));

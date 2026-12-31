@@ -7,8 +7,7 @@
 //! pour ce document jusqu'à ce que Glucose se ferme ; la liste de la porte rouvre la question.
 
 use super::acces::{
-    en_mots, presenter, reglages, titre, EnCours, Pour, DROITS, DUREE, LE_CODE, OU, PARTOUT,
-    RETIRER, TOUT,
+    en_mots, presenter, reglages, titre, EnCours, Pour, DROITS, DUREE, OU, PARTOUT, RETIRER, TOUT,
 };
 use crate::agents::publique::accords::{self, Accord, Document, Droits, Duree, Lesquels};
 use crate::agents::publique::oauth::Issue;
@@ -73,7 +72,7 @@ pub(super) fn question_tout_le_document(e: &EnCours, annuler: &str) -> Question 
     let (choix, precisions) = reglages(rangees, suite);
     let figee = !e.ici.enregistre && !e.tous;
     let mut texte = format!(
-        "{}\n\n{LE_CODE}\n\nElle {fera} dans {jusqu_ou}. Les membranes personnelles et ce qu'on y a écrit partent \
+        "{}\n\nElle {fera} dans {jusqu_ou}. Les membranes personnelles et ce qu'on y a écrit partent \
          aussi chez {}, et ne se reprennent pas. Chacun de ses gestes sera signé de son nom et s'annulera par \
          {annuler}.",
         presenter(&e.client),

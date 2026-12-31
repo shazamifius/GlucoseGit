@@ -77,7 +77,7 @@ fn revenir_365_pas_revenu_se_dit() {
     app.suivre_le_canevas_partage();
     assert_eq!(entree(&app), None);
     let dit = app.ui.toast_message().expect("rien à l'écran");
-    assert!(dit.contains("n'a pas pu revenir dans sa salle"), "{dit}");
+    assert!(dit.contains("n'a pas pu revenir dans le partage"), "{dit}");
     // Le message passe ; le mot reste, tant qu'il n'y est pas.
     assert_eq!(app.ui.synchro, Some(Synchro::Dehors));
 }

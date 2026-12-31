@@ -1,0 +1,107 @@
+[
+  {
+    "nom": "545 : revenir ne redemande rien",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/attendues.rs",
+    "avant": "        self.depot.attendues.prochain = None;\n        self.depot.attendues.tour.clear();\n        self.redemander_la_suite();",
+    "apres": "        self.depot.attendues.prochain = None;\n        self.depot.attendues.tour.clear();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_dix"
+    ]
+  },
+  {
+    "nom": "545 : les suivantes ne partent pas",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+    "avant": "        self.redemander_la_suite();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_dix"
+    ]
+  },
+  {
+    "nom": "545 : la liste n'est qu'en mémoire",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/attendues.rs",
+    "avant": "    if reglages.as_os_str().is_empty() {\n        return Ok(());\n    }\n    std::fs::create_dir_all(reglages)?;",
+    "apres": "    if reglages.as_os_str().is_empty() || !liste.is_empty() {\n        return Ok(());\n    }\n    std::fs::create_dir_all(reglages)?;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_un_autre"
+    ]
+  },
+  {
+    "nom": "545 : une page sans son image passe pour réussie",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+    "avant": "        let manque = moisson.echec.clone();",
+    "apres": "        let manque = moisson.echec.clone().filter(|_| false);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_une_page"
+    ]
+  },
+  {
+    "nom": "545 : un autre document cherche ce qui n'est pas à lui",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/attendues.rs",
+    "avant": "== Some(&a.pose);",
+    "apres": "== Some(&a.pose) || true;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_un_autre_document"
+    ]
+  },
+  {
+    "nom": "545 : la phrase de Pinterest reste sous l'image",
+    "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+    "avant": "|| de_pinterest(&m.seuls))",
+    "apres": "|| m.seuls.contains('🧷'))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_dix"
+    ]
+  },
+  {
+    "nom": "545 : on redemande sans fin",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/attendues.rs",
+    "avant": "        if essais >= ESSAIS {",
+    "apres": "        if essais >= u32::MAX {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_545_on_finit"
+    ]
+  }
+]

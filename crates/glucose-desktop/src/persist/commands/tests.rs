@@ -186,8 +186,8 @@ fn test_save_and_open_messages_stay_honest() {
     let msg = save_message(&report, "carnet");
     assert!(msg.contains("carnet"));
     assert!(msg.contains("4.0 Kio"));
-    assert!(msg.contains("2 image(s) dans le document"));
-    assert!(msg.contains("1 introuvable(s)"));
+    assert!(msg.contains("2 images dans le document"));
+    assert!(msg.contains("1 introuvable"));
 
     let mut project = Project::new("deux tableaux");
     project
@@ -205,7 +205,7 @@ fn test_save_and_open_messages_stay_honest() {
     };
     let opened = open_message(&project, "Carnet", &sain, "Ctrl+S");
     assert!(opened.starts_with("« Carnet » ouvert"), "{opened}");
-    assert!(opened.contains("2 tableau(x)"));
+    assert!(opened.contains("2 tableaux"));
     for silence in ["réparé", "interrompu", "rejouer", "tapais"] {
         assert!(
             !opened.contains(silence),
@@ -228,7 +228,7 @@ fn test_save_and_open_messages_stay_honest() {
         },
         "Ctrl+S",
     );
-    assert!(abime.contains("4 nœud(s) réparé(s)"), "{abime}");
+    assert!(abime.contains("4 blocs réparés"), "{abime}");
     assert!(abime.contains("interrompu (12 o)"), "{abime}");
     assert!(abime.contains("mise de côté dans"), "{abime}");
     assert!(abime.contains("abime-81-7.fin"), "{abime}");

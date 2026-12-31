@@ -30,7 +30,7 @@ use crate::renderer::scale::WorldScale;
 use crate::renderer::{PaintKit, TextEditSession};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle};
-pub(crate) use champs::{sans_couleur, teinte_de_membrane, BLEU_DE_TAURI};
+pub(crate) use champs::{sans_couleur, teinte_de_membrane, ton_du_corps, BLEU_DE_TAURI};
 use glucose_core::membrane_forme::{Arrondi, Membrane, Regions};
 use glucose_core::membrane_titre::porte_un_titre;
 use glucose_core::resize::Handle;

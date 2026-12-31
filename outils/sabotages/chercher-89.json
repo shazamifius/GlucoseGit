@@ -76,9 +76,9 @@
  },
  {
   "nom": "TROUVE-1 le meilleur n'est pas devant",
-  "fichier": "crates/glucose-core/src/recherche.rs",
-  "avant": "        trouves.sort_by_key(|t| std::cmp::Reverse((t.d_un_trait, t.debuts)));\n",
-  "apres": "",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "Reverse((d_un_trait(place), debuts))",
+  "apres": "Reverse((d_un_trait(place), debuts.min(0)))",
   "cmd": [
    "cargo",
    "test",
@@ -91,9 +91,9 @@
  },
  {
   "nom": "Les photos ne se cherchent pas",
-  "fichier": "crates/glucose-core/src/recherche.rs",
-  "avant": "                    Genre::Noeud(Sorte::Photo),\n                    &texte_d_une_photo(i),",
-  "apres": "                    Genre::Noeud(Sorte::Photo),\n                    \"\",",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "texte: texte_d_une_photo(i).into(),",
+  "apres": "texte: texte_d_une_photo(i).get(..0).unwrap_or_default().to_string().into(),",
   "cmd": [
    "cargo",
    "test",
@@ -107,8 +107,8 @@
  {
   "nom": "L'index ne suit pas le document",
   "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
-  "avant": "        let a_jour = matches!(&self.ui.index_de_recherche, Some((c, _)) if *c == cle);",
-  "apres": "        let a_jour = self.ui.index_de_recherche.is_some();",
+  "avant": "if tenu.de != cle {",
+  "apres": "if tenu.de != cle && !tenu.lu {",
   "cmd": [
    "cargo",
    "test",

@@ -12,30 +12,39 @@
 //! lignes qu'il porte partent, relevées comme celles de la couche du dessus (BANDE-1) ; et sa
 //! clé ne change que si ses pixels changent : une question immobile ne repart pas sur le bus à
 //! chaque image.
+//!
+//! # Le voile est un nombre, pas une image (fiche 708)
+//!
+//! Une question, une feuille du téléphone assombrissent tout l'écran. Peint ici, ce voile coûtait 12 ms au processeur, puis
+//! l'écran entier repartait vers la carte, 7 ms de plus, à chaque image. **La carte l'étire d'un seul pixel, envoyé une fois.** Ce
+//! qu'il assombrit va dans un second tampon, derrière lui ([`Decision::derriere`]) ; celui-ci ne porte plus que la feuille.
 
 use crate::present::bandes::Bandes;
-use crate::present::scene_gpu::Pose;
+use crate::present::scene_gpu::{Pixels, Pose};
 use crate::renderer::voies::APoser;
 use crate::ui::decision::ImageDesBarres;
 use tiny_skia::{Pixmap, PixmapMut};
 
 /// Ce que la carte reconnaît : toujours la même chose, à des moments différents.
 const IDENTITE: &str = "decision";
-
-/// La clé d'une génération : une nouvelle dès que les pixels changent.
-fn cle(generation: usize) -> String {
-    format!("{IDENTITE}@{generation}")
-}
+const DERRIERE: &str = "derriere";
+const VOILE: &str = "voile";
 
 /// Le tampon de ce qui attend une décision, et ce que la carte en détient.
-#[derive(Default)]
 pub struct Decision {
+    identite: &'static str,
+    /// Ce que le voile assombrit, quand il y en a un.
+    derriere: Option<Box<Self>>,
     tampon: Option<Pixmap>,
     /// Les lignes que l'image précédente y a écrites : seules celles-là s'effacent.
     ecrites: Bandes,
     /// La tranche que la carte pose, et le haut où elle se pose.
     posee: Option<(u32, Pixmap)>,
     generation: usize,
+    /// **Le bas de la tranche, quand toutes ses lignes sont la même** : une feuille du téléphone descend jusqu'au bord, vide le plus
+    /// souvent. Une ligne part, la carte l'étire. Sa clé, où elle commence, sa hauteur, et elle.
+    fond: Option<(String, u32, u32, Pixmap)>,
+    fonds: usize,
     /// **Ce que cette image montre**, si elle peut resservir (fiche 636) : la même valeur, et rien ne se repeint ni ne se relève.
     montre: Option<ImageDesBarres>,
     /// Combien de fois le tampon a été peint et relevé : ce qui rend sa garde éprouvable — rien
@@ -43,7 +52,44 @@ pub struct Decision {
     pub(super) releves: u64,
 }
 
+impl Default for Decision {
+    fn default() -> Self {
+        Self::nommee(IDENTITE)
+    }
+}
+
+/// **Le voile, posé par la carte** sur toute la fenêtre : `opacite`, de 0 à 1.
+pub fn voile((largeur, hauteur): (u32, u32), opacite: f32) -> APoser {
+    a_poser((VOILE, VOILE.to_string()), (0, (largeur, hauteur)), opacite)
+}
+
 impl Decision {
+    fn nommee(identite: &'static str) -> Self {
+        Self {
+            identite,
+            derriere: None,
+            tampon: None,
+            ecrites: Bandes::default(),
+            posee: None,
+            generation: 0,
+            fond: None,
+            fonds: 0,
+            montre: None,
+            releves: 0,
+        }
+    }
+
+    /// Le tampon de ce que le voile assombrit.
+    pub fn derriere(&mut self) -> &mut Self {
+        self.derriere
+            .get_or_insert_with(|| Box::new(Self::nommee(DERRIERE)))
+    }
+
+    /// La clé de cette génération : une nouvelle dès que les pixels changent.
+    fn cle(&self) -> String {
+        format!("{}@{}", self.identite, self.generation)
+    }
+
     /// **Peint ce qui attend une décision** dans le tampon, et dit ce que la carte doit poser
     /// — rien si le dessin n'a rien écrit. `montre` : tout ce dont l'image dépend, quand on sait le dire.
     pub fn peindre(
@@ -85,13 +131,27 @@ impl Decision {
     /// Plus rien n'est posé d'ici : sans panneau, la couche du dessus porte ce groupe.
     pub fn retirer(&mut self) {
         self.posee = None;
+        self.fond = None;
         self.montre = None;
+        if let Some(derriere) = &mut self.derriere {
+            derriere.retirer();
+        }
     }
 
-    /// Les pixels de la tranche que cette clé désigne, si c'est la tranche posée.
-    pub fn pixels(&self, demandee: &str) -> Option<Pixmap> {
-        let (_, pixels) = self.posee.as_ref()?;
-        (demandee == cle(self.generation)).then(|| pixels.clone())
+    /// Les pixels de la tranche que cette clé désigne, si c'est la tranche posée : prêtés, jamais recopiés. Une feuille du
+    /// téléphone en porte dix mégaoctets, et chaque lettre qu'on cherche les change.
+    pub fn pixels(&self, demandee: &str) -> Option<Pixels<'_>> {
+        if demandee == VOILE {
+            let mut noir = Pixmap::new(1, 1)?;
+            noir.fill(tiny_skia::Color::BLACK);
+            return Some(Pixels::Rendues(noir));
+        }
+        if let Some((_, _, _, ligne)) = self.fond.as_ref().filter(|f| f.0 == demandee) {
+            return Some(Pixels::Pretes(ligne.as_ref()));
+        }
+        let ici = (self.posee.as_ref()).filter(|_| demandee == self.cle());
+        ici.map(|(_, pixels)| Pixels::Pretes(pixels.as_ref()))
+            .or_else(|| self.derriere.as_ref()?.pixels(demandee))
     }
 
     /// **La tranche qui porte de l'encre**, de sa première ligne à sa dernière, et une
@@ -99,50 +159,103 @@ impl Decision {
     fn trancher(&mut self, tampon: &Pixmap) {
         let intervalles = self.ecrites.intervalles();
         let (Some(premiere), Some(derniere)) = (intervalles.first(), intervalles.last()) else {
-            self.posee = None;
+            (self.posee, self.fond) = (None, None);
             return;
         };
         let (haut, bas) = (premiere.start, derniere.end);
         let rang = tampon.width() as usize * 4;
         let octets = &tampon.data()[haut as usize * rang..bas as usize * rang];
-        let inchangee = self
-            .posee
-            .as_ref()
-            .is_some_and(|(h, p)| *h == haut && p.data() == octets);
-        if inchangee {
-            return;
-        }
-        self.posee = Pixmap::new(tampon.width(), bas - haut).map(|mut pixels| {
+        let bas = bas - self.etaler_le_fond(tampon.width(), bas, octets);
+        let octets = &octets[..(bas - haut) as usize * rang];
+        let taille = (tampon.width(), bas - haut);
+        let deja = (self.posee.take()).map(|(_, p)| p);
+        let deja = deja.filter(|p| (p.width(), p.height()) == taille);
+        let neuve = match deja {
+            // Elle glisse, ou elle est la même : la carte tient déjà ces points.
+            Some(pixels) if pixels.data() == octets => {
+                self.posee = Some((haut, pixels));
+                return;
+            }
+            // La même taille : la même mémoire resservira.
+            autre => autre.or_else(|| Pixmap::new(taille.0, taille.1)),
+        };
+        self.posee = neuve.map(|mut pixels| {
             pixels.data_mut().copy_from_slice(octets);
             (haut, pixels)
         });
         self.generation += 1;
     }
 
+    /// Combien de lignes, au bas de la tranche, répètent celle du dessus : la carte les tirera de cette seule ligne.
+    fn etaler_le_fond(&mut self, largeur: u32, bas: u32, octets: &[u8]) -> u32 {
+        let mut lignes = octets.rchunks_exact(largeur as usize * 4);
+        let derniere = lignes.next().unwrap_or_default();
+        let pareilles = lignes.take_while(|l| *l == derniere).count() as u32;
+        if pareilles == 0 {
+            self.fond = None;
+            return 0;
+        }
+        let deja = (self.fond.take()).filter(|(_, _, _, l)| l.data() == derniere);
+        let (cle, ligne) = match deja {
+            Some((cle, _, _, ligne)) => (cle, Some(ligne)),
+            None => {
+                self.fonds += 1;
+                let neuve = Pixmap::new(largeur, 1).map(|mut p| {
+                    p.data_mut().copy_from_slice(derniere);
+                    p
+                });
+                (format!("{}-fond@{}", self.identite, self.fonds), neuve)
+            }
+        };
+        let Some(ligne) = ligne else {
+            return 0;
+        };
+        self.fond = Some((cle, bas - pareilles, pareilles, ligne));
+        pareilles
+    }
+
+    /// Le bas de la tranche, à poser avec elle.
+    pub fn le_fond(&self) -> Option<APoser> {
+        let (cle, haut, hauteur, ligne) = self.fond.as_ref()?;
+        let nom = format!("{}-fond", self.identite);
+        let place = (*haut, (ligne.width(), *hauteur));
+        Some(a_poser((&nom, cle.clone()), place, 1.0))
+    }
+
     /// La tranche posée, telle que la carte la reçoit.
     fn a_poser(&self) -> Option<APoser> {
         let (haut, pixels) = self.posee.as_ref()?;
-        Some(APoser {
-            // Son rectangle change avec ce qu'il porte : périmée, la tranche d'un petit message
-            // s'étirerait sur la fenêtre qui s'ouvre, tant que des nœuds attendent leur tour.
-            saisie: true,
-            gabarit: None,
-            identite: IDENTITE.into(),
-            cle: cle(self.generation).into(),
-            pose: Pose {
-                net: false,
-                gris: false,
-                x: 0.0,
-                y: *haut as f32,
-                largeur: pixels.width() as f32,
-                hauteur: pixels.height() as f32,
-                opacite: 1.0,
-                angle: 0.0,
-                fenetre: Pose::TOUT,
-                bornes: Pose::PARTOUT,
-            },
-            repli: None,
-        })
+        let taille = (pixels.width(), pixels.height());
+        Some(a_poser((self.identite, self.cle()), (*haut, taille), 1.0))
+    }
+}
+
+/// Une texture à poser sur toute la largeur, à cette hauteur.
+fn a_poser(
+    (identite, cle): (&str, String),
+    (haut, (largeur, hauteur)): (u32, (u32, u32)),
+    opacite: f32,
+) -> APoser {
+    APoser {
+        // Son rectangle change avec ce qu'il porte : périmée, la tranche d'un petit message
+        // s'étirerait sur la fenêtre qui s'ouvre, tant que des nœuds attendent leur tour.
+        saisie: true,
+        gabarit: None,
+        identite: identite.into(),
+        cle: cle.into(),
+        pose: Pose {
+            net: false,
+            gris: false,
+            x: 0.0,
+            y: haut as f32,
+            largeur: largeur as f32,
+            hauteur: hauteur as f32,
+            opacite,
+            angle: 0.0,
+            fenetre: Pose::TOUT,
+            bornes: Pose::PARTOUT,
+        },
+        repli: None,
     }
 }
 

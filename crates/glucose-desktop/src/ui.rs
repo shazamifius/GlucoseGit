@@ -8,6 +8,7 @@ use tiny_skia::PixmapMut;
 
 pub const TOPBAR_HEIGHT: f32 = 44.0;
 pub mod action_bar;
+pub mod allumes;
 pub mod ancrage;
 pub mod arret;
 pub mod bande;
@@ -26,6 +27,7 @@ pub mod frise;
 pub mod ligne_de_mise_a_jour;
 pub mod minimap;
 pub(crate) mod mise_en_lignes;
+pub mod neuve;
 pub mod nom_du_bouton;
 pub mod onglets;
 pub mod options_de_fleche;
@@ -166,6 +168,8 @@ pub struct UiState {
     /// Sous l'outil Flèche armé, le nœud dont une flèche partirait si l'on appuyait ici : sa
     /// lueur s'avive avant même le premier geste (LUEUR-1).
     pub noeud_pressenti: Option<String>,
+    /// Flèche en main, le texte déjà touché : il attend l'autre (fiche 725).
+    pub depart: Option<crate::interactions::fleche_touchee::Depart>,
     /// Sous un outil de création armé, l'élément à naître, là où il se poserait (PLACEMENT-1).
     pub placement: crate::interactions::placement::Placement,
     /// La zone de gabarit choisie, et celle que la main tient (PRESET-1).
@@ -193,6 +197,9 @@ pub struct UiState {
     /// **Le menu ouvert l'a été au doigt** (fiche 56) : ses entrées prennent la taille d'un
     /// doigt, et taisent les raccourcis d'un clavier qu'on n'a pas.
     pub menu_au_doigt: bool,
+    /// **La main est un doigt**, tant qu'aucune souris n'est revenue (fiche 676) ; relu avant chaque image, donc ce que la main
+    /// prend est ce qu'elle voyait.
+    pub au_doigt: bool,
     /// On regarde le passé (la Time Machine) : le menu n'offre que ce qui n'y change rien.
     pub au_passe: bool,
     /// « Coller », proposé sous le doigt qui tient un champ, et ce champ (🐞 445).
@@ -206,9 +213,11 @@ pub struct UiState {
     pub molette_de_la_palette: crate::dock::molette::Molette,
     /// **La dernière recherche** et le résultat où l'on est allé : `F3` va au suivant (fiche 89).
     pub derniere_recherche: Option<(String, usize)>,
-    /// **L'index de la recherche**, et le document et la version qu'il plie : il se refait quand le
+    /// **Le mot allumé** (ALLUME-1, fiche 714), sa phrase et ses ronds.
+    pub allumage: Option<allumes::Allumage>,
+    /// **L'index de la recherche**, et le document et la version qu'il lit : il se refait quand le
     /// document change, pas à chaque lettre (fiche 89).
-    pub index_de_recherche: Option<((String, u64), glucose_core::recherche::Index)>,
+    pub index_de_recherche: crate::commandes::palette::chercher::IndexTenu,
     /// **Les documents se rangent d'eux-mêmes** dans `documents/` et se rouvrent par une
     /// liste, là où le système n'a pas de sélecteur de fichiers qu'on appelle — Android
     /// (DOCUMENTS-1).
@@ -227,6 +236,8 @@ pub struct UiState {
     pub minimap_cache: Option<MinimapCache>,
     /// Sa taille choisie, quand elle se montre, et ce qu'on en voit à cette image.
     pub minicarte: minimap::Reglee,
+    /// Ce qu'on essaie sur cet appareil (fiche 715).
+    pub essais: crate::essais::Essais,
     /// La barre et les onglets, déjà dessinés (voir [`bande::BandeCache`]).
     pub bande_cache: Option<bande::BandeCache>,
     /// Le fil d'Ariane, déjà dessiné (voir [`breadcrumb::ArianeCache`]).
@@ -235,8 +246,12 @@ pub struct UiState {
     pub onglets: onglets::EtatDesOnglets,
     /// **Le coude sous le clic droit**, que le menu propose de retirer (COUDE-1).
     pub coude_vise: Option<CoudeVise>,
+    /// Les « + » du nœud choisi, tels que l'image les montre et que la main les prend (fiche 666).
+    pub plus: Vec<glucose_core::plus::Plus>,
     /// Le geste que le menu a armé sur les photos choisies (fiche 654).
     pub geste_de_photo: Option<crate::interactions::geste_de_photo::Arme>,
+    /// On a déjà dit, depuis le lancement, qu'une photo recadrée reste entière chez les autres.
+    pub photo_entiere_dite: bool,
     /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
     pub ancien_du_script: bool,
     pub script_a_son_fichier: bool,
@@ -258,6 +273,8 @@ pub struct UiState {
     /// La barre sur le côté, quand elle ne tient plus en haut (fiche 55), et son dessin gardé.
     pub rail: rail::Rail,
     pub rail_cache: Option<rail::RailCache>,
+    /// **L'interface neuve**, allumée (fiche 708) : la barre en bas, deux coins en haut. Éteinte, rien.
+    pub neuve: Option<neuve::Neuve>,
     /// Les languettes des rideaux, quand l'application en montre (RIDEAU-2).
     pub rideaux: Option<rideaux::Rideaux>,
     pub rideaux_cache: Option<rideaux::RideauxCache>,
@@ -331,6 +348,7 @@ impl UiState {
             souris_des_liens: None,
             appui_dans_la_fenetre: None,
             noeud_pressenti: None,
+            depart: None,
             placement: Default::default(),
             zones: Default::default(),
             storyboard: Default::default(),
@@ -343,24 +361,29 @@ impl UiState {
             rangement: None,
             context_menu_at: None,
             menu_au_doigt: false,
+            au_doigt: false,
             au_passe: false,
             coller: None,
             question: None,
             texte_lu: String::new(),
             molette_de_la_palette: Default::default(),
             derniere_recherche: None,
-            index_de_recherche: None,
+            allumage: None,
+            index_de_recherche: Default::default(),
             documents_ranges: cfg!(target_os = "android"),
             fermer_la_fenetre: false,
             scale_factor: 1.0,
             echelle_choisie: 100,
             minimap_cache: None,
             minicarte: Default::default(),
+            essais: Default::default(),
             bande_cache: None,
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),
             coude_vise: None,
+            plus: Vec::new(),
             geste_de_photo: None,
+            photo_entiere_dite: false,
             ancien_du_script: false,
             script_a_son_fichier: false,
             fenetre: fenetre::ModeDeFenetre::Normale,
@@ -371,6 +394,7 @@ impl UiState {
             mise_a_jour: None,
             rail: rail::Rail::default(),
             rail_cache: None,
+            neuve: None,
             rideaux: None,
             rideaux_cache: None,
             infobulle_cache: None,
@@ -396,7 +420,11 @@ impl UiState {
     /// les onglets, le canevas — glisse d'autant, sans rien savoir des marges.
     #[inline]
     pub fn topbar_height(&self) -> f32 {
-        self.chrome() * (self.marges.haut + self.rail.barre() * TOPBAR_HEIGHT * self.scale())
+        let barre = match self.neuve {
+            Some(_) => 0.0,
+            None => self.rail.barre(),
+        };
+        self.chrome() * (self.marges.haut + barre * TOPBAR_HEIGHT * self.scale())
     }
 
     /// Ce que la barre d'état prend en haut de la barre : ses boutons commencent dessous.
@@ -407,7 +435,11 @@ impl UiState {
 
     #[inline]
     pub fn tabs_height(&self) -> f32 {
-        self.chrome() * TABS_HEIGHT * self.scale()
+        let haut = match self.neuve_etroite() {
+            true => neuve::HAUT_ETROIT,
+            false => TABS_HEIGHT,
+        };
+        self.chrome() * haut * self.scale()
     }
 
     #[inline]
@@ -516,7 +548,7 @@ pub fn handle_ui_click(
         return Some(action);
     }
 
-    if y < topbar_h {
+    if y < topbar_h && ui.neuve.is_none() {
         let img_count = store.nombre_d_images();
         let layout = layout_topbar(screen_w, ui, typo, img_count);
         // Le mot « GLUCOSE » : de la marge au premier bouton, il ouvre les réglages.

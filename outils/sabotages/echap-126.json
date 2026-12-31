@@ -2,8 +2,8 @@
  {
   "nom": "126 Échap n'a pas de branche pour un glisser (le code d'avant)",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "        if self.abandonner_le_glisser() {\n            return;\n        }\n",
-  "apres": "",
+  "avant": "        if self.abandonner_le_glisser() || self.renoncer_au_trace_d_une_fleche() {\n            return;\n        }\n",
+  "apres": "        if self.renoncer_au_trace_d_une_fleche() {\n            return;\n        }\n",
   "cmd": [
    "cargo",
    "test",
@@ -17,8 +17,8 @@
  {
   "nom": "126 Échap abandonne le glisser puis continue",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "        if self.abandonner_le_glisser() {\n            return;\n        }\n",
-  "apres": "        self.abandonner_le_glisser();\n",
+  "avant": "        if self.abandonner_le_glisser() || self.renoncer_au_trace_d_une_fleche() {\n            return;\n        }\n",
+  "apres": "        self.abandonner_le_glisser();\n        if self.renoncer_au_trace_d_une_fleche() {\n            return;\n        }\n",
   "cmd": [
    "cargo",
    "test",

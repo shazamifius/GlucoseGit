@@ -446,7 +446,7 @@ fn test_rename_board_roundtrip() {
             .find(|b| b.id == "main")
             .unwrap()
             .name,
-        "Canvas Principal"
+        "Tableau 1"
     );
 
     assert!(store.redo());

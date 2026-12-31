@@ -61,7 +61,7 @@ fn fenetre(app: &GlucoseApp) -> (String, Vec<String>) {
     )
 }
 
-const BOUTON: &str = "Effacer ce canevas du relais…";
+const BOUTON: &str = "Effacer ce partage de notre serveur…";
 
 fn vers_le_relais(app: &mut GlucoseApp) {
     app.montrer_collaborer();
@@ -69,7 +69,7 @@ fn vers_le_relais(app: &mut GlucoseApp) {
     app.repondre_a_collaborer(EFFACER);
     let (texte, choix) = fenetre(app);
     assert!(texte.contains("On ne peut pas revenir en arrière"));
-    assert_eq!(choix, ["Effacer du relais", "Retour"]);
+    assert_eq!(choix, ["Effacer de notre serveur", "Retour"]);
     let entree = app.ui.question.as_ref().map(|(q, _)| q.choix[q.focus].1);
     assert_eq!(entree, Some(RETOUR), "Entrée ne détruit pas");
     app.repondre_a_collaborer(EFFACER_VRAIMENT);
@@ -115,8 +115,10 @@ fn effacer_503_le_document_ne_sort_que_quand_le_relais_l_a_dit() {
     app.suivre_le_canevas_partage();
     assert!(app.lancement.agents.partage.is_none() && app.store.partage.is_none());
     assert!(a_le_texte_de_bob(&app), "arrivé juste avant : gardé");
-    assert!(fenetre(&app).0.starts_with("Effacé du relais."));
-    assert!(fenetre(&app).1.contains(&"Partager ce canevas".to_string()));
+    assert!(fenetre(&app).0.starts_with("Effacé de notre serveur."));
+    assert!(fenetre(&app)
+        .1
+        .contains(&"Partager ce document".to_string()));
     assert_eq!(souvenir(&d, &chemin), None, "le code est oublié");
     image_suivante(&mut app);
     drop(app);

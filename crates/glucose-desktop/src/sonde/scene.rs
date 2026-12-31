@@ -103,6 +103,8 @@ struct Autour {
     /// dont la teinte colore ce qui les porte : rares à changer, ils repeignent tout.
     dessins: (Vec<BoardZone>, Vec<StoryboardPanel>, Vec<Storyboard>),
     domaines: Vec<glucose_core::types::Domain>,
+    /// Les essais allumés (fiche 715) : en basculer un repeint tout.
+    essais: crate::essais::Essais,
 }
 
 /// La donnée d'un nœud, telle que le document la tient.
@@ -158,6 +160,8 @@ struct Etat {
     badge: Option<f32>,
     /// L'empreinte des passages qui le font briller, s'il y en a.
     eclaire: Option<u64>,
+    /// Un texte posé sur quelque chose garde son papier (fiche 676) : ce qu'on glisse dessous le change en entier.
+    pose: bool,
     /// La première ligne qu'un texte serré montre (🐞 214) : la molette la change, le document non.
     premiere_ligne: usize,
 }
@@ -172,12 +176,16 @@ enum Morceau {
     Gabarit(usize),
     Depot,
     Groupe,
+    /// Un « + » du nœud choisi, par son côté (fiche 666).
+    Plus(glucose_core::plus::Cote),
     /// Une image qui arrive d'un dépôt web, par son numéro.
     Arrivage(u64),
     /// Le curseur d'un autre participant : son nom et sa couleur.
     Curseur(String, [u8; 3]),
     /// La marque d'une IA sur sa membrane : ce qu'elle dit.
     Acces(String),
+    /// Le point d'un nœud qui attend d'être lu, par son rang.
+    NonLu(usize),
 }
 
 /// **Ce qui s'est sali** : des zones du monde, jusqu'à ce que leur aire passe la moitié de la
@@ -289,7 +297,11 @@ impl SondeDeLaScene {
             lecteur.noter_le_dessus(&mut self.dessus, &mut sale);
             self.dessus.finir(&mut |z| sale.salir(z));
         });
-        sale.salissure
+        // La lumière d'un essai va plus loin que la zone d'un nœud : quand il y en a une, ce qui change repeint tout.
+        match vue.overlay.essais.un_seul() && !sale.salissure.est_propre() {
+            true => Salissure::Tout,
+            false => sale.salissure,
+        }
     }
 }
 
@@ -298,6 +310,7 @@ struct Lecteur<'a> {
     store: &'a Store,
     board: &'a Board,
     overlay: &'a SceneOverlay<'a>,
+    plus: &'a [glucose_core::plus::Plus],
     noeuds: crate::renderer::arrow::NoeudsDuRendu<'a>,
     vivante: Option<&'a (String, Rect)>,
     fenetre: (u32, u32),
@@ -321,6 +334,7 @@ impl<'a> Lecteur<'a> {
             store: vue.store,
             board,
             overlay: vue.overlay,
+            plus: &vue.ui.plus,
             noeuds: crate::renderer::arrow::NoeudsDuRendu {
                 vues,
                 ..renderer.noeuds_du_rendu(board)
@@ -401,7 +415,8 @@ impl<'a> Lecteur<'a> {
             lueur: match n {
                 Noeud::Annotation(a) => {
                     let (rgb, surete) = self.sens.lueur(a);
-                    let eclat = crate::renderer::halo::Eclat::de(a, o.designees);
+                    let eclat = crate::renderer::halo::Eclat::de(a, o.designees)
+                        .allume(store.est_allume(id));
                     let presence = store.presence(a.regard());
                     Some((
                         rgb,
@@ -421,6 +436,7 @@ impl<'a> Lecteur<'a> {
             designe: valeur(o.designees),
             badge: valeur(o.badges),
             eclaire: empreinte_des_eclairages(o.eclairages, id),
+            pose: self.defilement.est_pose(id),
             premiere_ligne: self.defilement.premiere_ligne(id),
         }
     }
@@ -492,6 +508,10 @@ impl<'a> Lecteur<'a> {
         if let Some(groupe) = self.store.emprise_du_groupe(tableau) {
             noter(Morceau::Groupe, groupe);
         }
+        for p in self.plus {
+            let demi = glucose_core::plus::PRISE_A_LA_SOURIS * f64::from(self.densite) / vp.scale;
+            noter(Morceau::Plus(p.cote), p.carre(demi));
+        }
         let (typo, echelle) = self.ecran;
         let au_monde = |(x, y, l, h): (f32, f32, f32, f32)| {
             let (gauche, haut) = vp.vers_le_monde((f64::from(x), f64::from(y)));
@@ -504,6 +524,11 @@ impl<'a> Lecteur<'a> {
         }
         for m in o.acces {
             noter(Morceau::Acces(m.texte.clone()), au_monde(m.place));
+        }
+        for (i, &(x, y, r)) in o.non_lus.iter().enumerate() {
+            // Un pixel de plus autour : son bord est adouci.
+            let (r, cote) = (r + 1.0, 2.0 * (r + 1.0));
+            noter(Morceau::NonLu(i), au_monde((x - r, y - r, cote, cote)));
         }
         for c in o.curseurs {
             let place = au_monde(crate::renderer::curseurs::emprise(typo, c, (&vp, echelle)));

@@ -17,8 +17,8 @@
  {
   "nom": "418 : la palette lit le clavier elle-même",
   "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
-  "avant": "match raccourci_a_montrer(&self.ui.clavier, c) {",
-  "apres": "match self.ui.clavier.accords_de(&c.id()).first().map(|a| a.dire()) {",
+  "avant": "match raccourci_a_montrer(&self.ui.clavier, c).or_else(etat) {",
+  "apres": "match self.ui.clavier.accords_de(&c.id()).first().map(|a| a.dire()).or_else(etat) {",
   "cmd": [
    "cargo",
    "test",

@@ -362,7 +362,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
         .map(|(q, _)| q.choix[0].0.clone());
     assert_eq!(
         premier.as_deref(),
-        Some("Revenir dans sa salle"),
+        Some("Revenir dans le partage"),
         "le bouton dit ce qu'il fera (fiche 148 § 3, le 1)"
     );
     relance.partager_ce_canevas();

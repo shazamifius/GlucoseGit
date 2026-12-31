@@ -132,7 +132,7 @@ pub const INTEGRES: [Gabarit; 6] = [
     },
     Gabarit {
         id: "moodboard",
-        nom: "Mood Board",
+        nom: "Planche d'images",
         description: "Exploration libre d'ambiance et de style",
         categories: &[
             c(

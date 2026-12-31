@@ -6,12 +6,29 @@
 //! **Un champ gardé peut devenir faux** : une traduction, quand une version qui ne la connaît pas corrige le texte. Chaque
 //! champ dit donc lui-même à quoi il tient ([`Inconnu::garde`]), et le geste qui change cela sans le récrire le retire.
 //!
-//! **Aucun champ n'est encore connu** : tout ce qui s'y lit vient d'une version d'après. Celle qui en connaîtra un le récrira dans
-//! le geste qui change son nœud.
+//! **Les champs que cette version connaît** sont dans [`Connu`], et nulle part ailleurs : leur nom ne naît pas sans sa ligne dans
+//! `FORMAT.md` (728). Tout le reste vient d'une version d'après, ou d'un autre programme.
 
 use std::sync::Arc;
 
-/// Un champ que cette version ne connaît pas.
+/// Les noms des champs que Glucose écrit, tels que `FORMAT.md` les dit. **Un nom ne change jamais de sens, et ne ressert jamais.**
+const NOMS: [&str; 2] = ["contour", "halo"];
+
+/// **Un champ que Glucose connaît** : son rang dans [`NOMS`], seul endroit où un nom peut naître, et que l'épreuve
+/// `reserve_728` compare à la page publique.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Connu(usize);
+
+impl Connu {
+    pub(super) const CONTOUR: Self = Self(0);
+    pub(super) const HALO: Self = Self(1);
+
+    pub(super) fn nom(self) -> &'static str {
+        NOMS[self.0]
+    }
+}
+
+/// Un champ de la réserve, connu ou non.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Inconnu {
     pub nom: String,
@@ -146,6 +163,27 @@ mod tests {
             assert_eq!(c.tient(true, false), place_change, "{garde}");
             assert_eq!(c.est_perissable(), garde != Inconnu::SEUL, "{garde}");
         }
+    }
+
+    /// **La page publique du format dit chaque champ que Glucose écrit** : une fois une version sortie, un nom ne se reprend plus.
+    #[test]
+    fn reserve_728_aucun_nom_ne_nait_sans_sa_ligne_dans_la_page() {
+        let page = include_str!("../../../../FORMAT.md");
+        let (_, champs) =
+            (page.split_once("**Les champs que Glucose écrit**")).expect("la page les dit");
+        let (champs, _) = champs.split_once("\n**").expect("la suite de la page");
+        for nom in NOMS {
+            assert!(
+                champs.contains(&format!("\n* `{nom}` : ")),
+                "FORMAT.md ne dit pas « {nom} »"
+            );
+            let permis = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "-.".contains(c);
+            assert!(
+                !nom.is_empty() && nom.len() <= 128 && nom.chars().all(permis),
+                "{nom}"
+            );
+        }
+        assert_eq!(page.matches("\n* `contour` : ").count(), 1);
     }
 
     #[test]

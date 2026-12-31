@@ -47,9 +47,25 @@ impl GlucoseApp {
 
     /// **Le thème que composent Glucose, son preset et cette couche à lui**, et ses fautes.
     pub(crate) fn theme_sur(&self, couche: &str) -> (Theme, Vec<Faute>) {
+        self.composer(couche, true)
+    }
+
+    /// **Le thème de ce qui sort de l'écran** : une image exportée, une copie, ce qu'une IA voit, un preset qu'on donne. Aucun essai
+    /// n'y entre : « personne d'autre ne les voit » (fiche 726).
+    pub(crate) fn theme_qui_sort(&self) -> Theme {
+        let couche = self.sa_couche_de_theme().unwrap_or_default();
+        self.composer(&couche, false).0
+    }
+
+    fn composer(&self, couche: &str, a_l_essai: bool) -> (Theme, Vec<Faute>) {
         let mut theme = Theme::dark();
         theme.poser(&self.disque.preset_choisi.theme);
+        if a_l_essai && self.ui.essais.a(crate::essais::Essai::Papier) {
+            theme.poser(crate::essais::PAPIER_CLAIR);
+        }
         let fautes = theme.poser(couche);
+        theme.texte_nu = a_l_essai && self.lancement.texte_nu;
+        theme.lumiere_de_loin = a_l_essai && self.lancement.lumiere_de_loin;
         (theme, fautes)
     }
 

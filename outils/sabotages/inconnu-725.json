@@ -1,0 +1,467 @@
+[
+ {
+  "nom": "725 — la minicarte — dans la neuve, elle reste comme avant",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "(true, _) => Self::ToutNeSeVoitPas,",
+  "apres": "(true, _) => Self::Toujours,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — la neuve passe au-dessus de son choix",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "(self.choix).unwrap_or_else(|| Quand::d_origine(self.telephone, self.neuve))",
+  "apres": "match self.neuve {\n            true => Quand::ToutNeSeVoitPas,\n            false => (self.choix).unwrap_or_else(|| Quand::d_origine(self.telephone, self.neuve)),\n        }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — l'interface ne lui est pas dite",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "    ui.minicarte.presence.neuve = ui.neuve.is_some();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — elle reste quand tout est rentré",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "        self.dehors = dehors;\n",
+  "apres": "        self.dehors |= dehors;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — elle part d'un coup",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "(bouge && dehors) || tenait",
+  "apres": "bouge && dehors",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — au téléphone, elle garde son coin",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "self.dehors && !self.telephone",
+  "apres": "self.dehors",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — au téléphone, elle passe pour rien",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "(bouge && dehors) || tenait",
+  "apres": "bouge || tenait",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — coupé à gauche ne compte pas",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "b.left < 0.0 || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — coupé en haut ne compte pas",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "b.top < 0.0 || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — coupé à droite ne compte pas",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": "droite > f64::from(w) || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — la minicarte — coupé en bas ne compte pas",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/presence.rs",
+  "avant": " || bas > f64::from(h)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_725"
+  ]
+ },
+ {
+  "nom": "725 — les mots — le premier tableau",
+  "fichier": "crates/glucose-core/src/types/project.rs",
+  "avant": "Board::nom_d_office(1)",
+  "apres": "\"Canvas Principal\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mots_725"
+  ]
+ },
+ {
+  "nom": "725 — les mots — un nom donné deux fois",
+  "fichier": "crates/glucose-desktop/src/interactions/onglets.rs",
+  "avant": ".find(|nom| !pris(nom))",
+  "apres": ".find(|nom| !pris(nom) || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_un_dossier_n_ajoute_pas_d_onglet"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le second ne relie pas",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "!glissee && !self.relier_au_premier_touche(&board, &mut session)",
+  "apres": "!glissee",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — la flèche part du second",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "                *source_id = Some(depart.noeud.clone());\n                *target_id = Some(cible.clone());",
+  "apres": "                *source_id = Some(cible.clone());\n                *target_id = Some(depart.noeud.clone());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le vide ne renonce pas",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "                None\n            }\n        };",
+  "apres": "                avant\n            }\n        };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le même texte se relie à lui-même",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "depart.noeud == *cible || ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — un pincement relie",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "        if self.un_doigt_est_pose() {\n            return false;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — un pincement change le premier",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "            (_, avant) if self.un_doigt_est_pose() => avant,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le système fait oublier le premier",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
+  "avant": "            self.ui.depart = trace.and_then(|t| t.depart);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le premier reste sous un autre outil",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "self.ui.active_tool == ActiveTool::Arrow && self.il_tient(d)",
+  "apres": "self.il_tient(d)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le premier reste sur un autre tableau",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "depart.tableau == *ici && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — un texte effacé attend encore",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": " && self.store.boite_d_un_noeud(ici, &depart.noeud).is_ok()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — le premier ne brille pas",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "self.ui.depart.as_ref().map(|d| &d.noeud)",
+  "apres": "None::<&String>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — toucher — la phrase ne change pas",
+  "fichier": "crates/glucose-desktop/src/ui/outil.rs",
+  "avant": "\"Touche l'autre texte\"",
+  "apres": "\"Glisse d'un texte à l'autre\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_725"
+  ]
+ },
+ {
+  "nom": "725 — l'accueil se place avant que la neuve ait mesuré l'écran",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "        crate::ui::neuve::decider(\n            &mut self.ui,\n            &self.renderer.typography,\n            &self.store,\n            fenetre,\n        );\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
+ },
+ {
+  "nom": "725 — les mots — « eau » trouve « Tableau 1 »",
+  "fichier": "crates/glucose-core/src/recherche/index.rs",
+  "avant": "if d_office && !e.lu.plie.starts_with(&ecrit) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_725"
+  ]
+ },
+ {
+  "nom": "570 — le Markdown emporte tout le tableau",
+  "fichier": "crates/glucose-desktop/src/persist/export.rs",
+  "avant": "copie_a_exporter(self.exporte_la_selection())",
+  "apres": "copie_a_exporter(false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "export_570"
+  ]
+ },
+ {
+  "nom": "725 — l'accueil reste où la fenêtre est née",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "== Some((self.store.viewport(), self.store.version))",
+  "apres": "== None",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
+ },
+ {
+  "nom": "725 — l'accueil se replace sous ce qu'on a écrit",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "if self.lancement.accueil_montre == Some((self.store.viewport(), self.store.version))",
+  "apres": "if self.lancement.accueil_montre.is_some_and(|m| m.0 == self.store.viewport())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
+ },
+ {
+  "nom": "725 — l'accueil défait la vue qu'on a bougée",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "if self.lancement.accueil_montre == Some((self.store.viewport(), self.store.version))",
+  "apres": "if self.lancement.accueil_montre.is_some_and(|m| m.1 == self.store.version)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_725"
+  ]
+ }
+]

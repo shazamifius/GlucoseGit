@@ -54,7 +54,7 @@ use std::io::{BufReader, IsTerminal, Read, Write};
 use std::path::PathBuf;
 
 /// Le nom sous lequel une commande se présente : celui que la question d'accord montre.
-pub const CLIENT: &str = "le terminal";
+pub const CLIENT: &str = super::LE_TERMINAL;
 
 /// Les mots qui demandent l'aide.
 const AIDE: [&str; 4] = ["aide", "help", "--help", "-h"];

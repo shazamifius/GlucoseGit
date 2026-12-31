@@ -353,6 +353,10 @@ impl Couches {
 pub struct Temps<'a> {
     pub fond: &'a super::fond_gpu::FondGpu,
     pub lueurs: &'a super::lueurs_gpu::Lueurs,
+    /// Les lumières des essais, juste après les lueurs (fiche 715).
+    pub essais: &'a super::essais_gpu::EssaisGpu,
+    /// La lumière de loin (fiche 675), au rang des lueurs.
+    pub lumiere: &'a super::lumiere_gpu::LumiereGpu,
     /// Le corps des zones d'un gabarit, juste après le fond (PRESET-1).
     pub zones: &'a super::zones_gpu::Zones,
     /// Le rectangle de la vue sur la minimap (CHROME-1), entre le fond de la minimap et le rail.
@@ -442,6 +446,7 @@ fn poser_une_tranche(
 }
 
 pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, temps: Temps<'_>) {
+    temps.lumiere.illuminer(encodeur);
     let mut passe = encodeur.begin_render_pass(&wgpu::RenderPassDescriptor {
         label: Some("glucose-couches"),
         color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -459,6 +464,8 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
         multiview_mask: None,
     });
     temps.fond.poser(&mut passe);
+    // Ce que la feuille retient, sous tout ce qui y est posé (fiche 723).
+    temps.essais.poser_les_traces(&mut passe);
     // Le sol des régions, puis ce qui doit rester visible dans une membrane -- la grille, le
     // corps des zones d'un gabarit et des cases (PRESET-1) --, puis les frontières (REGION-1) :
     // l'ordre du processeur.
@@ -479,6 +486,8 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
     poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));
     temps.lueurs.poser(&mut passe);
     temps.lueurs.poser_le_monde(&mut passe);
+    temps.essais.poser(&mut passe);
+    temps.lumiere.poser(&mut passe);
     poser_une_tranche(
         &mut passe,
         &temps,

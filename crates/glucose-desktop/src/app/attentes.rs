@@ -52,6 +52,8 @@ pub struct Attentes {
     /// **Le document où les nœuds couchés ont été cherchés** (EXIF-1) : son identité, pour les
     /// chercher encore dans un autre qu'on ouvre.
     pub redresse_pour: String,
+    /// La feuille qui se souvient (fiche 715) : vide, sauf si on l'essaie.
+    pub feuille: super::feuille::Feuille,
 }
 
 impl Attentes {
@@ -96,6 +98,7 @@ impl GlucoseApp {
         self.poursuivre_les_ordres();
         self.poursuivre_le_detourage();
         self.suivre_la_parente();
+        self.suivre_la_feuille();
         self.redresser_les_photos();
         self.dire_le_monde();
     }

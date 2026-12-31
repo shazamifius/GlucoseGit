@@ -37,8 +37,12 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod boutons;
 mod champ;
+mod chiffres;
 mod clavier;
 mod fenetre;
+#[cfg(test)]
+pub(crate) use fenetre::rangs_montres;
+pub mod interrupteurs;
 mod lecture;
 pub mod pastilles;
 mod place;
@@ -119,6 +123,8 @@ pub enum Famille {
     /// Une IA de cet appareil, à faire passer par le canevas.
     IaAFairePasser,
     Reglage,
+    /// Une fonction de Glucose, sous les textes d'une recherche (fiche 666).
+    Fonction,
 }
 
 /// **Ce qu'une réponse déclenche** : la suite de la question, que
@@ -161,10 +167,18 @@ pub enum Suite {
     CopieMd,
     /// La fenêtre « Mises à jour… ».
     MisesAJour,
+    /// La fenêtre « Essais » : ce qu'on allume pour voir (fiche 715).
+    Essais,
+    /// Le grain de leur lumière (fiche 717).
+    Grain,
     /// La fenêtre « Minicarte… » : sa taille (fiche 455).
     Minicarte,
     /// La fenêtre « Réglages… ».
     Reglages,
+    /// Le premier contour d'un canevas partagé : ce qu'il coûte, avant de le poser (fiche 708).
+    PremierContour(glucose_core::store::Entourage),
+    /// Cette main est-elle celle de la personne ? Et ce qu'on cherchait, pour y revenir.
+    CEstMoi { main: u64, cherche: String },
     /// Ce qu'on tapait dans un canevas qui ne se modifie plus : le copier.
     TexteDeloge(String),
     /// Croire les certificats de cet ordinateur ? (fiche 530)
@@ -234,6 +248,8 @@ pub enum Suite {
         board: String,
         case: String,
         texte: glucose_core::store::storyboard::Texte,
+        /// Le champ où l'on écrit, retenu par son nom (🐞 508) ; rien pour la description.
+        champ: Option<glucose_core::store::storyboard::ChampVu>,
     },
     /// **Dater ce qui est choisi** (DATE-1, fiche 113) : le tableau, les nœuds, et ce que le champ
     /// disait quand les ères proposées ont été calculées.
@@ -261,12 +277,12 @@ pub enum Suite {
     },
     /// **Le nouveau nom de ce dossier** (RENOMMER-1, fiche 120).
     RenommerLeDossier { board: String, id: String },
-    /// Le nom d'un champ de ce storyboard — son rang, ou `None` pour en ajouter un (fiches 67
+    /// Le nom d'un champ de ce storyboard — celui qu'on a montré (🐞 508), ou `None` pour en ajouter un (fiches 67
     /// et 68).
     NommerLeChamp {
         board: String,
         storyboard: String,
-        rang: Option<usize>,
+        champ: Option<glucose_core::store::storyboard::ChampVu>,
     },
     /// Le chemin écrit à la main, là où aucun sélecteur n'a répondu (decisions/23, étape 3).
     Chemin(crate::dialogue::Attente),
@@ -289,8 +305,13 @@ pub struct Question {
     /// long, n'a rien répondu. Et le doigt qui ouvre la question depuis un menu ne lui répond
     /// pas en se levant.
     pub sous_le_doigt: Option<Reponse>,
+    /// **Une feuille qui monte du bas** (fiche 708), comme tout ce qui s'ouvre au téléphone dans l'interface neuve. Elle prend toute
+    /// la hauteur sous la bande, dont voici le bas en pixels : son champ ne bouge pas pendant que la liste change sous lui.
+    pub feuille: Option<f32>,
     /// Le champ où l'on écrit, sous le texte, s'il y en a un.
     pub champ: Option<Champ>,
+    /// **Ce champ ne prend que des chiffres**, tant exactement ([`Question::suivre_les_chiffres`]).
+    pub chiffres: Option<usize>,
     /// Un texte est copié, et ce champ peut le recevoir : vide, il montre « Coller » (🐞 445).
     pub collable: bool,
     /// **Le clavier du système n'en sort qu'au toucher du champ** (RECENTS-2) : au téléphone, la
@@ -308,6 +329,8 @@ pub struct Question {
     /// **Ce que certaines réponses disent de plus**, à droite de leur nom (RECENTS-1) : le dossier
     /// et l'âge d'un document, en rouge s'il est introuvable.
     pub precisions: Vec<(Reponse, Precision)>,
+    /// **Ce que certaines réponses allument** (fiche 715) : leur rangée porte une image et un interrupteur.
+    pub interrupteurs: Vec<(Reponse, interrupteurs::Interrupteur)>,
     /// **Une réponse retenue** (fiche 334) : grise, puis rouge après son compte ; muette avant.
     pub retenue: Option<retenue::Retenue>,
     /// **Les réponses éteintes** (fiche 560) : grises et muettes, au doigt comme au clavier, tant qu'il manque
@@ -320,6 +343,9 @@ pub struct Question {
     pub lu: bool,
     /// Les réponses qui attendent qu'il le soit ([`Suite::engage`]).
     pub apres_lecture: Vec<Reponse>,
+    /// **Ce qui était choisi quand elle s'est posée** (🐞 509) : sa réponse se fait sous ce choix-là. Rien : une fenêtre qui se
+    /// récrit elle-même, et ne regarde pas ce qui est choisi.
+    pub choisis: Option<glucose_core::store::Choisis>,
 }
 
 /// Un rectangle de l'écran : gauche, haut, largeur, hauteur.
@@ -350,6 +376,7 @@ pub struct Placee {
     pub focus: usize,
     /// Ce que certaines réponses disent de plus (RECENTS-1).
     pub precisions: Vec<(Reponse, Precision)>,
+    pub interrupteurs: Vec<(Reponse, interrupteurs::Interrupteur)>,
     /// La réponse retenue, et la part écoulée de son compte (fiche 334).
     pub retenue: Option<(Reponse, f32)>,
     pub eteintes: Vec<Reponse>,
@@ -385,7 +412,10 @@ fn dans((x, y, w, h): (f32, f32, f32, f32), px: f32, py: f32) -> bool {
     px >= x && px <= x + w && py >= y && py <= y + h
 }
 
-/// **Dessine la question** : le voile sur tout l'écran, la carte, le texte, les réponses — la
+/// Ce qui est derrière une question attend sa réponse : l'écran s'assombrit d'autant.
+pub const VOILE: f32 = 150.0 / 255.0;
+
+/// **Dessine la question**, devant son voile ([`super::decision`]) : la carte, le texte, les réponses — la
 /// première en blanc, les autres en gris ; celle sous le pointeur, éclairée.
 pub fn dessiner(
     pixmap: &mut PixmapMut,
@@ -395,14 +425,16 @@ pub fn dessiner(
     scale: f32,
 ) {
     let s = crate::theme::clamp_ui_scale(scale);
-    // Le voile : ce qui est derrière attend la réponse.
-    let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
-    if let Some(tout) = Rect::from_xywh(0.0, 0.0, w, h) {
-        crate::renderer::scale::fill_crisp(pixmap, tout, Color::from_rgba8(0, 0, 0, 150));
-    }
+    // Une feuille va d'un bord à l'autre : son filet n'a pas de côtés. Ils changeaient d'un niveau de gris d'une ligne à l'autre, et
+    // la carte recevait le bas vide de la feuille comme un dessin.
+    let (x, y, l, h) = p.carte;
+    let carte = match x <= 0.0 && x + l >= pixmap.width() as f32 {
+        true => (x - s, y, l + 2.0 * s, h),
+        false => p.carte,
+    };
     remplir(
         pixmap,
-        p.carte,
+        carte,
         RAYON * s,
         theme.bg_panel,
         Some(theme.border_medium),

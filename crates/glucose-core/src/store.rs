@@ -36,6 +36,7 @@
 
 pub mod agents;
 mod aligner;
+mod allumer;
 mod annotations;
 pub mod arbre;
 mod arret;
@@ -46,6 +47,7 @@ mod bouts;
 mod catalog;
 pub mod choix;
 pub mod colonnes;
+mod contours;
 pub mod coupe;
 mod dates;
 pub(crate) mod domains;
@@ -58,6 +60,7 @@ mod glisser;
 mod groupe;
 mod grouper;
 mod histoire_des_choix;
+pub use histoire_des_choix::Choisis;
 mod ids;
 pub(crate) use ids::numeric_suffix;
 mod images;
@@ -117,6 +120,7 @@ pub mod zones;
 
 pub use aligner::{Bord, Rangee};
 pub use annotations::Reglage;
+pub use contours::Entourage;
 pub use domains::{cle_de_domaine, lignee_de, DomainPatch};
 pub use garder::Garde;
 pub use groupe::Depart;
@@ -169,6 +173,8 @@ pub struct Store {
     /// **Le domaine regardé** (DOMAINE-1, fiche 115) : l'autre lentille — ce qui ne lui appartient
     /// pas pâlit, selon son poids (`lentille`). Hors du document et du journal, comme la frise.
     pub domaine_regarde: Option<crate::types::Id>,
+    /// **Ce qu'un mot cherché allume** ([`Store::allumer`]) : une lentille aussi.
+    allumes: Option<crate::lentille::Allumes>,
     /// Les lieux d'où la caméra est partie, pour `Alt+Z` (RETOUR-1, fiche 99).
     pub histoire_de_la_vue: retour::HistoireDeLaVue,
     /// **La fenêtre des liens**, si elle est ouverte (LIEN-3, fiche 102) : un tableau de copies,
@@ -253,6 +259,9 @@ pub struct Store {
     /// § 10) : le dessin et le clic le lisent à chaque image.
     groupe: std::cell::RefCell<groupe::CadreGarde>,
 
+    /// Ce que les membranes donnent du domaine regardé (🐞 544) : chaque nœud dessiné le demande.
+    donnes: std::cell::RefCell<crate::lentille::Gardee>,
+
     /// Le glisser en cours, s'il y en a un : ce qu'il emporte et d'où chaque chose part
     /// (GLISSER-1).
     glisser: Option<glisser::Glisser>,
@@ -284,6 +293,7 @@ impl Store {
             largeurs_des_rideaux: crate::persist::histoire::Largeurs::new(),
             temporal_filter: None,
             domaine_regarde: None,
+            allumes: None,
             cles: sorties::Cles::default(),
             journal: journal::Journal::new(UNDO_DEPTH),
             #[cfg(test)]
@@ -305,6 +315,7 @@ impl Store {
             revient: false,
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),
+            donnes: std::cell::RefCell::default(),
             glisser: None,
             poussees: poussees::Poussees::default(),
             arretees: None,

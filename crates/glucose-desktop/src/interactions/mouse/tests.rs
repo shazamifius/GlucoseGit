@@ -57,15 +57,15 @@ fn test_the_collab_button_opens_collaboration_and_the_public_door() {
     };
     app.ui.question = Some((question, Suite::Collaborer));
     // Une seule fenêtre (fiche 192) : on y partage et rejoint ; les IA ont leur étage.
-    reponse(&app, "Partager ce canevas");
+    reponse(&app, "Partager ce document");
     reponse(&app, "Rejoindre");
     app.repondre_a_collaborer(reponse(&app, "IA…"));
-    app.repondre_a_collaborer(reponse(&app, "La porte aux IA"));
+    app.repondre_a_collaborer(reponse(&app, "L'accès d'une IA"));
     let Some((porte, Suite::PortePublique)) = &app.ui.question else {
         panic!("la question de la porte");
     };
-    assert_eq!(porte.titre, "La porte aux IA publiques");
-    assert!(porte.texte.starts_with("Fermée."));
+    assert_eq!(porte.titre, "L'accès d'une IA");
+    assert!(porte.texte.starts_with("Fermé."));
 }
 
 /// Trans-domaines n'a pas encore de fonction — de la recherche, à une demande du 15/10 : le clic

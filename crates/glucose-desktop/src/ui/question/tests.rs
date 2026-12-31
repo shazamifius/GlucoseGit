@@ -289,3 +289,39 @@ fn morceaux_1_seul_l_eclat_s_eclaire() {
 }
 
 mod petit;
+
+/// **La feuille monte du bas, et son champ ne bouge pas** (fiche 708) : une liste courte ou longue, il reste sous l'œil ; ses rangées
+/// vont d'un bord à l'autre, et aucune ne passe sous l'écran.
+#[test]
+fn neuve_708_la_feuille_tient_son_champ_a_sa_place() {
+    let typo = Typography::new();
+    let (w, h) = (360.0, 800.0);
+    let posee = |combien: usize| {
+        let q = Question {
+            titre: "Chercher".into(),
+            texte: "2 résultats".into(),
+            choix: (0..combien)
+                .map(|i| (format!("la phrase {i}"), Reponse::Choix(i)))
+                .collect(),
+            champ: Some(Champ::default()),
+            feuille: Some(56.0),
+            ..Default::default()
+        };
+        placer(&q, &typo, (w, h), 1.0)
+    };
+    let (courte, longue) = (posee(1), posee(40));
+    let champ = |p: &Placee| p.champ.as_ref().expect("un champ").0;
+    assert_eq!(champ(&courte), champ(&longue));
+    for p in [&courte, &longue] {
+        let (x, y, l, haut) = p.carte;
+        assert_eq!((x, l), (0.0, w));
+        assert!(
+            y == 56.0 && y + haut > h,
+            "du bas de l'écran : {:?}",
+            p.carte
+        );
+        let bas = p.boutons.iter().map(|b| b.0 .1 + b.0 .3);
+        assert!(bas.fold(0.0, f32::max) <= h);
+    }
+    assert!(longue.boutons.len() > 6, "{}", longue.boutons.len());
+}

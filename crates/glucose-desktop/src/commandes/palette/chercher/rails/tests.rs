@@ -5,7 +5,7 @@ use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::persist::documents::MONTRES;
 use crate::theme::CIBLE_DU_DOIGT;
-use crate::ui::question::{placer, reponse_sous, Placee, Question, Rail, Reponse};
+use crate::ui::question::{placer, reponse_sous, Placee, Question, Rail, Reponse, Suite};
 use glucose_core::types::Annotation;
 use std::collections::BTreeSet;
 use winit::keyboard::{Key, NamedKey};
@@ -104,7 +104,8 @@ fn rails_2_chaque_membrane_se_nomme_une_fois() {
     chercher(&mut app, "eau");
     let q = question(&app);
     assert!(q.texte.starts_with("4 résultats"), "{}", q.texte);
-    assert_eq!(q.choix.len(), 4, "un nom n'est pas une réponse");
+    assert_eq!(q.choix.len(), 5, "un nom n'est pas une réponse");
+    assert!(q.choix[4].0.starts_with("Allumer les 4"), "{:?}", q.choix);
     assert_eq!(
         noms(&app),
         [vec!["Idées"], vec!["Plugins"], vec!["À faire"], vec![]]
@@ -270,4 +271,225 @@ fn palette_634_les_noms_des_membranes_comptent_dans_la_place() {
         etroites += crate::commandes::palette::defiler::tests::a_toutes_les_tailles(&mut app);
     }
     assert!(etroites > 0, "aveugle : aucune n'était à l'étroit");
+}
+
+/// Le titre de groupe écrit au-dessus de chaque rangée de la page.
+fn groupes(app: &GlucoseApp) -> Vec<Option<String>> {
+    let q = question(app);
+    let precisions = q.precisions.iter();
+    precisions.map(|(_, p)| p.groupe.clone()).collect()
+}
+
+/// **« À peu près » vient sous les résultats exacts, jamais mêlé** (fiche 688) : son titre une fois, sa place au-dessus de la rangée,
+/// le trait d'une membrane coupé entre les deux groupes, et le mot de la note éclairé.
+#[test]
+fn retrouver_688_a_peu_pres_vient_sous_les_exacts() {
+    let mut app = app();
+    membrane(&mut app, "idees", Some("Idées"), None);
+    texte(&mut app, "faute", "La vertion deux", Some("idees"));
+    texte(&mut app, "juste", "La version trois", Some("idees"));
+    texte(&mut app, "dehors", "Une verzion", None);
+    chercher(&mut app, "version");
+    let page = page(&app);
+    let phrases: Vec<&str> = page.iter().map(|(_, dit, _)| dit.as_str()).collect();
+    assert_eq!(
+        phrases,
+        ["La version trois", "La vertion deux", "Une verzion"]
+    );
+    let titre = Some("À peu près".to_string());
+    // Sous les textes, une fonction peut suivre (fiche 666) : elle n'est d'aucun groupe.
+    assert_eq!(groupes(&app)[..3], [None, titre, None]);
+    assert_eq!(noms(&app), [vec!["Idées"], vec!["Idées"], vec![]]);
+    assert!(page[0].2[0].finit && page[1].2[0].commence, "{page:?}");
+    let eclats = &question(&app).precisions[1].1.eclats;
+    assert_eq!(eclats, &[(3, 10)], "le mot tel que la note l'écrit");
+    let entre = |app: &GlucoseApp, n: usize| {
+        let p = placee(app);
+        let ((_, haut, ..), (_, y, _, h)) = (p.boutons[n].0, p.boutons[n - 1].0);
+        haut - (y + h)
+    };
+    let mut temoin = trois_membranes();
+    chercher(&mut temoin, "eau");
+    let ligne = entre(&temoin, 1);
+    assert!(ligne > 10.0, "un nom, une ligne : {ligne}");
+    let (titre_et_nom, rien) = (entre(&app, 1), entre(&app, 2));
+    assert!((titre_et_nom - 2.0 * ligne).abs() < 0.5, "{titre_et_nom}");
+    assert!(rien.abs() < 0.5, "{rien}");
+}
+
+/// **Le titre s'écrit au-dessus de sa rangée, jamais dessus** : le même dessin, le titre en moins, ne change que là.
+#[test]
+fn retrouver_688_le_titre_s_ecrit_au_dessus_de_sa_rangee() {
+    let mut app = app();
+    texte(&mut app, "juste", "La version trois", None);
+    texte(&mut app, "faute", "La vertion deux", None);
+    chercher(&mut app, "version");
+    let place = placee(&app);
+    let dessine = |titre: &str| {
+        let mut p = placee(&app);
+        for (_, precision) in &mut p.precisions {
+            precision.groupe = precision.groupe.as_ref().map(|_| titre.to_string());
+        }
+        let mut image = tiny_skia::Pixmap::new(1280, 1000).expect("une image");
+        let encre = (&app.renderer.typography, &app.renderer.theme);
+        crate::ui::question::dessiner(&mut image.as_mut(), &p, encre, (-1.0, -1.0), 1.0);
+        image
+    };
+    let (avec, sans) = (dessine("À peu près"), dessine(" "));
+    let pixels = avec.pixels().iter().zip(sans.pixels()).enumerate();
+    let lignes: BTreeSet<usize> = (pixels.filter(|(_, (a, b))| a != b))
+        .map(|(i, _)| i / 1280)
+        .collect();
+    let (premiere, rangee) = (place.boutons[0].0, place.boutons[1].0);
+    let (haut, bas) = lignes.first().zip(lignes.last()).expect("un titre");
+    assert!(*haut as f32 >= premiere.1 + premiere.3, "{haut}");
+    assert!((*bas as f32) < rangee.1, "{bas} sous {}", rangee.1);
+}
+
+/// **La page qui commence dans le groupe redit son titre**, et rien n'y paraît sans lui ; une recherche toute exacte n'en a aucun.
+#[test]
+fn retrouver_688_la_page_suivante_redit_le_titre() {
+    let mut app = app();
+    texte(&mut app, "juste", "La version", None);
+    for n in 0..2 * MONTRES {
+        texte(&mut app, &format!("t{n}"), &format!("La vertion {n}"), None);
+    }
+    chercher(&mut app, "version");
+    let premiere = groupes(&app);
+    assert_eq!(premiere.iter().flatten().count(), 1, "{premiere:?}");
+    assert!(premiere[0].is_none() && premiere[1].is_some());
+    app.touche_de_la_palette(&Key::Named(NamedKey::PageDown), false);
+    app.defiler_la_palette(MONTRES as isize);
+    let suite = groupes(&app);
+    assert!(suite[0].is_some(), "{suite:?}");
+    assert_eq!(suite.iter().flatten().count(), 1, "{suite:?}");
+    app.ui.question = None;
+    chercher(&mut app, "vertion");
+    let exacte = groupes(&app);
+    assert!(exacte.iter().all(Option::is_none), "{exacte:?}");
+}
+
+/// **Au téléphone aussi**, le titre compte dans la place ; et quand il n'en a pas, chaque rangée le dit d'elle-même.
+#[test]
+fn retrouver_688_au_telephone_le_titre_compte_dans_la_place() {
+    let (mut etroites, mut dites) = (0, 0);
+    for combien in [3_usize, 7, 12] {
+        let mut app = app();
+        app.ui.documents_ranges = true;
+        membrane(&mut app, "idees", Some("Idées"), None);
+        for n in 0..combien {
+            let mot = if n % 2 == 0 { "version" } else { "vertion" };
+            let dit = format!("La {mot} {n}");
+            texte(&mut app, &format!("t{n}"), &dit, Some("idees"));
+        }
+        chercher(&mut app, "version");
+        etroites += crate::commandes::palette::defiler::tests::a_toutes_les_tailles(&mut app);
+        for reste in (60..500).step_by(20) {
+            app.ui.marges.clavier = app.taille_de_la_fenetre().1 - reste as f32;
+            app.suivre_la_palette();
+            app.defiler_la_palette(combien as isize);
+            let Some((q, Suite::Palette(etat))) = &app.ui.question else {
+                panic!("la palette");
+            };
+            for (reponse, p) in &q.precisions {
+                let Reponse::Choix(i) = *reponse else {
+                    continue;
+                };
+                let proche = i >= combien.div_ceil(2);
+                let dit = p.texte.starts_with("à peu près");
+                assert_eq!(dit, proche && etat.serree, "{reste} : {i}, {p:?}");
+                dites += usize::from(dit);
+            }
+        }
+    }
+    assert!(dites > 0, "aveugle : aucune ne l'a dit");
+    assert!(etroites > 0, "aveugle : aucune n'était à l'étroit");
+}
+
+/// **Dans l'interface neuve, une ligne par trouvaille** (fiche 708) : la phrase, et dessous qui et quand ; le nom de la membrane la
+/// plus proche, une fois, sans trait ; et ce qui n'est dans aucune le dit.
+#[test]
+fn neuve_708_chercher_dit_qui_et_quand() {
+    let mut app = app();
+    membrane(&mut app, "loin", Some("Projets"), None);
+    membrane(&mut app, "pres", Some("Idées"), Some("loin"));
+    texte(&mut app, "a", "La version deux", Some("pres"));
+    texte(&mut app, "b", "La version trois", Some("pres"));
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &tableau,
+        Annotation::text("c", 5000.0, 5000.0, "Une version de plus"),
+    );
+    app.consigner();
+    app.basculer_l_interface();
+    chercher(&mut app, "version");
+    let titres: Vec<Vec<Option<String>>> = page(&app)
+        .iter()
+        .map(|(_, _, rails)| rails.iter().map(|r| r.nom.clone()).collect())
+        .collect();
+    let nom = |n: &str| vec![Some(n.to_string())];
+    assert_eq!(titres, [nom("Idées"), vec![], nom("Hors des membranes")]);
+    let precisions = &question(&app).precisions;
+    assert!(precisions.iter().all(|(_, p)| p.dessous));
+    let dit = &precisions[2].1.texte;
+    assert_eq!(
+        dit, "Toi, à l'instant",
+        "ni « texte », ni le tableau qu'on regarde"
+    );
+}
+
+/// Au téléphone, aucune touche ne se dit : il n'y a pas de clavier où la presser.
+#[test]
+fn neuve_708_chercher_au_doigt_ne_parle_pas_de_touches() {
+    let mut app = app();
+    texte(&mut app, "a", "La version deux", None);
+    app.basculer_l_interface();
+    app.ui.neuve.as_mut().expect("allumée").etroite = true;
+    for mot in ["", "version", "rien de tel"] {
+        chercher(&mut app, mot);
+        let dit = &question(&app).texte;
+        assert!(
+            !dit.contains("Entrée") && !dit.contains("F3"),
+            "« {mot} » : {dit}"
+        );
+        app.ui.question = None;
+    }
+}
+
+/// **Ses mots d'abord, et une IA se nomme comme on la connaît** (fiche 708) : une commande tapée au terminal n'a pas de nom.
+#[test]
+fn neuve_708_chercher_montre_ses_mots_avant_ceux_d_une_ia() {
+    use glucose_core::store::journal::Main;
+    let mut app = app();
+    let tableau = app.store.project.active_board_id.clone();
+    for (id, main) in [
+        ("ia", Main::Agent("le terminal".into())),
+        ("claude", Main::Agent("claude-code".into())),
+        ("a lui", Main::Humain),
+    ] {
+        app.store.journal.main = main;
+        let texte = Annotation::text(id, 5000.0, 5000.0, "La version deux");
+        app.store.add_annotation(&tableau, texte);
+        app.consigner();
+    }
+    // Il a commencé ce nœud, une IA l'a récrit : ce sont ses mots à elle qu'on lit.
+    app.store.journal.main = Main::Humain;
+    let texte = Annotation::text("repris", 5000.0, 5000.0, "À écrire");
+    app.store.add_annotation(&tableau, texte);
+    app.consigner();
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    app.store.journal.main = Main::Agent("claude-code".into());
+    app.store.update_annotation(&tableau, "repris", |a| {
+        if let Annotation::Text { text, .. } = a {
+            *text = "La version deux".into();
+        }
+    });
+    app.consigner();
+    app.basculer_l_interface();
+    chercher(&mut app, "version");
+    let dits: Vec<&str> = (question(&app).precisions.iter())
+        .filter(|(r, _)| matches!(r, Reponse::Choix(_)))
+        .map(|(_, p)| p.texte.split(',').next().unwrap_or(""))
+        .collect();
+    assert_eq!(dits, ["Toi", "Une IA", "Claude Code", "Claude Code"]);
 }

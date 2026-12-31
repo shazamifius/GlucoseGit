@@ -370,7 +370,7 @@ fn ranger_596_le_message_dit_ce_qui_reste() {
     assert_eq!(dit(0, 0, 0, 0), "Déjà rangé : rien n'a bougé");
     assert_eq!(
         dit(30, 12, 1, 0),
-        "Tout est rangé : 12 fils rangés, 30 nœuds déplacés · 1 fil est resté, une photo verrouillée le tient"
+        "Tout est rangé : 12 fils rangés, 30 blocs déplacés · 1 fil est resté, une photo verrouillée le tient"
     );
     assert_eq!(
         dit(0, 0, 2, 1),

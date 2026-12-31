@@ -153,7 +153,12 @@ impl GlucoseApp {
             .map_or_else(|| id.to_string(), |d| d.name.clone());
         let dit = match self.store.try_remove_domain(id) {
             Ok(0) => format!("Domaine « {label} » supprimé"),
-            Ok(detached) => format!("Domaine « {label} » supprimé — retiré de {detached} nœud(s)"),
+            Ok(detached) => {
+                format!(
+                    "Domaine « {label} » supprimé — retiré de {}",
+                    glucose_core::compter::compte(detached, "bloc")
+                )
+            }
             Err(err) => err.to_string(),
         };
         self.ui.show_toast(dit);
@@ -219,7 +224,10 @@ impl GlucoseApp {
         let dit = match (done, failure) {
             (0, Some(err)) => Some(err),
             (0, None) => None,
-            (n, _) => Some(format!("Domaine assigné à {n} nœud(s) — {percent} %")),
+            (n, _) => Some(format!(
+                "Domaine assigné à {} — {percent} %",
+                glucose_core::compter::compte(n, "bloc")
+            )),
         };
         if let Some(dit) = dit {
             self.ui.show_toast(dit);
@@ -253,8 +261,11 @@ impl GlucoseApp {
         }
         // Retiré, ou rien à retirer : la même phrase, dite au même endroit (cliquet 2).
         let dit = match done {
-            0 => "Aucun nœud sélectionné ne porte ce domaine".to_string(),
-            n => format!("Domaine retiré de {n} nœud(s)"),
+            0 => "Aucun bloc sélectionné ne porte ce domaine".to_string(),
+            n => format!(
+                "Domaine retiré de {}",
+                glucose_core::compter::compte(n, "bloc")
+            ),
         };
         self.ui.show_toast(dit);
     }

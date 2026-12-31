@@ -145,7 +145,7 @@ impl GlucoseApp {
         let mut precisions = Vec::new();
         for (i, p) in membranes.iter().enumerate() {
             let rangee = Reponse::De(Famille::Membrane, i);
-            let titre = self.nommer_la_membrane(&p.tableau, &p.membrane);
+            let titre = self.dire_la_membrane(&p.tableau, &p.membrane);
             choix.push((majuscule(&titre), rangee));
             let texte = if p.ecrire { "lit et écrit" } else { "lit" };
             let precision = Precision {
@@ -195,7 +195,7 @@ impl GlucoseApp {
 
     fn question_de_plus(&self, ia: &Ia, tableau: &str, membrane: &str) -> Question {
         let (qui, hote) = (ia.signature(), ia.hote());
-        let titre = self.nommer_la_membrane(tableau, membrane);
+        let titre = self.dire_la_membrane(tableau, membrane);
         let avec = avec(ia, tableau, membrane, true);
         let passe =
             (self.ce_qui_passerait(ia, &avec)).map_or_else(String::new, |p| format!("\n\n{p}"));
@@ -216,9 +216,8 @@ impl GlucoseApp {
     fn question_d_une_membrane(&self, ia: &Ia, membrane: &str) -> Question {
         let qui = ia.signature();
         let permis = ses_membranes(ia).iter().find(|p| p.membrane == membrane);
-        let titre = permis.map_or_else(String::new, |p| {
-            self.nommer_la_membrane(&p.tableau, membrane)
-        });
+        let titre =
+            permis.map_or_else(String::new, |p| self.dire_la_membrane(&p.tableau, membrane));
         let apprennent = "Tes autres appareils l'apprennent dès qu'ils sont en ligne.";
         let (titre, texte, premier) = match permis.is_some_and(|p| p.ecrire) {
             true => (
@@ -484,7 +483,7 @@ fn avec(ia: &Ia, tableau: &str, membrane: &str, ecrire: bool) -> Vec<Permis> {
 
 fn pas_note(ecrit: Result<(), String>) -> String {
     ecrit.err().map_or_else(String::new, |e| {
-        format!(" Le disque ne l'a pas noté ({e}) : garde Glucose ouvert jusqu'à ce que ce canevas soit relié.")
+        format!(" Le disque ne l'a pas noté ({e}) : garde Glucose ouvert jusqu'à ce que ce document soit relié.")
     })
 }
 

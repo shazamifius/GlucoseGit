@@ -73,6 +73,7 @@ pub enum Issue {
 #[derive(Debug, Clone)]
 pub struct Autorisation {
     pub demande: String,
+    /// Ce que montre sa page, et que l'on tape dans Glucose (CODE-TAPE-1).
     pub code_affiche: String,
     pub client: Client,
     defi: String,

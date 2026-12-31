@@ -164,7 +164,7 @@ fn recevoir_sans_fin(
             if let Some(code) = code_de_fermeture(liaison) {
                 let _ = ferme_par.set(code);
             }
-            Some(Err("le relais a fermé la connexion".to_string()))
+            Some(Err("le serveur a fermé la connexion".to_string()))
         } else {
             let est_texte = sorte == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE
                 || sorte == WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE;

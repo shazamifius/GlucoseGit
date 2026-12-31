@@ -7,7 +7,7 @@ part jamais. Le code est public : tout ce qui est écrit ici se vérifie.
 
 ## Le journal ne part pas sans ton accord
 
-Au premier lancement, Glucose te pose la question, une seule fois. Si tu réponds « non », le
+À sa deuxième ouverture, Glucose te pose la question, une seule fois. Si tu réponds « non », le
 journal reste sur ton appareil, et rien d'autre ne change. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
 Plus rien ne part, et ce qui était parti s'efface.
 
@@ -53,8 +53,8 @@ trouve :
   une bibliothèque qu'il emploie (`wgpu-core-25.0.0/src/device.rs`) —, jamais son message, ni un
   chemin de l'ordinateur où Glucose a été compilé (le serveur refuse un chemin qui en porte un) ;
 * quand quelque chose arrive à ton travail : une saisie qui s'est fermée sans que le document la porte, un document partagé
-  qui se rouvre et cherche les autres, puis les retrouve ou non, deux personnes d'un canevas partagé qui voient la même chose ou
-  non — le fait et l'instant, jamais un mot de ton texte, ni le code du canevas ;
+  qui se rouvre et cherche les autres, puis les retrouve ou non, deux personnes d'un document partagé qui voient la même chose ou
+  non — le fait et l'instant, jamais un mot de ton texte, ni le code du document ;
 * quand la carte graphique ne répond plus : lequel de ses quatre appels dure depuis plus de deux secondes, et l'instant ;
 * au téléphone, les instants où Glucose passe derrière une autre application et en revient ;
 * **la mémoire**, en mégaoctets, quand elle atteint un record de la session : ce que Glucose

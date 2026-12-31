@@ -1,0 +1,222 @@
+[
+ {
+  "nom": "530 — un code faux passe",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "if ecrit.as_ref() == Some(code) {",
+  "apres": "if ecrit.is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — faux, il se redit sans fin",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "if !faux {",
+  "apres": "if !faux || reponse == Reponse::Oui {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — faux deux fois, la demande attend toujours",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "        self.donner(demande, Issue::Refusee);\n        let dit",
+  "apres": "        let dit",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — se tromper tait l'adresse",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "        self.donner(demande, Issue::Refusee);\n        let dit",
+  "apres": "        self.refuser_la_demande(&e, demande);\n        let dit",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — refuser dès le code ne tait pas l'adresse",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "self.lancement.agents.acces.tues.taire(&e.client.hote);",
+  "apres": "let _ = &e.client.hote;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — la question montre le code",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "titre: titre(e),",
+  "apres": "titre: match &e.pour { Pour::Demande { code, .. } => format!(\"Code {code}\"), _ => titre(e) },",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — le champ garde les lettres",
+  "fichier": "crates/glucose-desktop/src/ui/question/chiffres.rs",
+  "avant": "champ.texte.retain(|c| c.is_ascii_digit());",
+  "apres": "champ.texte.retain(|c| c != '\\n');",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — un chiffre de plus reste",
+  "fichier": "crates/glucose-desktop/src/ui/question/chiffres.rs",
+  "avant": "champ.texte.truncate(combien);",
+  "apres": "champ.texte.truncate(combien + 1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — « Continuer » s'allume sans le code entier",
+  "fichier": "crates/glucose-desktop/src/ui/question/chiffres.rs",
+  "avant": "let complet = fin == combien;",
+  "apres": "let complet = fin <= combien;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — Entrée reste muette, le code entier",
+  "fichier": "crates/glucose-desktop/src/ui/question/chiffres.rs",
+  "avant": "self.venue_seule = false;",
+  "apres": "self.venue_seule = self.venue_seule || self.lu;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "530 — le téléphone sort son clavier de lettres",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "q.chiffres.map_or(Genre::Ligne, |_| Genre::Nombre)",
+  "apres": "q.chiffres.map_or(Genre::Ligne, |_| Genre::Ligne)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_530"
+  ]
+ }
+]

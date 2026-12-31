@@ -37,6 +37,7 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use colonnes::{en_colonnes, hauteur_de, poser, tenir_en_largeur};
 use entrees::entrees;
+pub(in crate::ui) use entrees::garde;
 use glucose_core::raccourcis::Clavier;
 use std::borrow::Cow;
 
@@ -224,6 +225,20 @@ pub enum MenuAction {
     Palette,
     /// Chercher dans le document (`Ctrl+F`, fiche 89).
     Chercher,
+    /// Dans le menu du nom (fiche 708) : la Time Machine, les réglages, l'autre interface.
+    Passe,
+    Reglages,
+    InterfaceNeuve,
+    /// Le panneau de ses tableaux ; leur liste entière, quand il ne la tient pas.
+    Tableaux,
+    TousLesTableaux,
+    /// Dans « Partager » (fiche 693) : le panneau, l'étape d'avant un code, une réponse à « Collaborer », ses réglages.
+    Partager,
+    Inviter(crate::ui::onglets::Invitation),
+    Partage(crate::ui::question::Reponse),
+    Collaborer,
+    /// La ligne de la mise à jour, là où la bande n'en a pas la place.
+    MiseAJour,
 }
 
 /// Une ligne du menu : soit une entrée, soit un filet.

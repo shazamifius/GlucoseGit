@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "🐞 505 — un dossier entre dans son miroir",
+  "fichier": "crates/glucose-core/src/store/ranger.rs",
+  "avant": "Some(porte) => Err(Refus::DansSoiMeme(porte)),",
+  "apres": "Some(_) => Ok(partent),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_505"
+  ]
+ },
+ {
+  "nom": "🐞 505 — le premier étage seul se regarde",
+  "fichier": "crates/glucose-core/src/store/ranger.rs",
+  "avant": "super::boards::atteints(boards, &[ouvre.to_string()]).contains(dest)",
+  "apres": "{ let _ = boards; *ouvre == dest }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_505"
+  ]
+ },
+ {
+  "nom": "🐞 505 — la main l'annonce quand même",
+  "fichier": "crates/glucose-core/src/store/ranger.rs",
+  "avant": "ouvre.is_some_and(|dest| self.ce_qui_se_range(b, (dossier, dest), ids).is_ok())",
+  "apres": "ouvre.is_some_and(|_| ce_qui_part(b, dossier, ids).is_ok())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_505"
+  ]
+ },
+ {
+  "nom": "🐞 505 — le fil tourne dans le dossier",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "            return redescendre(&essais, k);",
+  "apres": "            return redescendre(&essais, essais.len() - 1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_505"
+  ]
+ },
+ {
+  "nom": "🐞 505 — le miroir s'annonce comme un dépôt",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "            .filter(|dossier| self.se_rangerait(dossier))\n",
+  "apres": "            .filter(|dossier| self.se_rangerait(dossier) || true)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_505"
+  ]
+ }
+]

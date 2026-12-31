@@ -205,7 +205,7 @@ fn test_99_au_dela_du_15_la_beta_11_est_dite_surement() {
     marquer_qui_ne_lit_pas(&mut pairs, 16);
     let dit = ce_qu_il_faut_dire(&mut pairs);
     assert_eq!(dit.len(), 1, "{dit:?}");
-    assert!(dit[0].starts_with("« Portable » a une version de Glucose trop ancienne"));
+    assert!(dit[0].starts_with("« Portable » a un Glucose trop ancien"));
 }
 
 /// **Mon annonce part juste avant ma sélection**, sur le fil des curseurs : sans elle, qui reçoit

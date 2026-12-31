@@ -171,3 +171,57 @@ fn test_images_and_annotations_restack_in_their_own_layer() {
     );
     assert_eq!(store.undo_depth(), 1, "les deux couches, un seul geste");
 }
+
+/// **536 — « Au premier plan » ne s'offre que s'il se verrait** (fiche 706). Une photo sous un texte y restera quoi
+/// qu'on fasse ; sous une autre photo, elle passe devant ; à côté, rien ne change.
+#[test]
+fn bug_536_l_ordre_ne_se_voit_qu_entre_noeuds_qui_se_croisent() {
+    let mut store = Store::new("ordre");
+    let b = board_id(&store);
+    store.add_image(&b, BoardImage::new("sous", 0.0, 0.0, 100.0, 100.0));
+    store.add_image(&b, BoardImage::new("loin", 900.0, 0.0, 100.0, 100.0));
+    store.add_annotation(&b, Annotation::text("t", -20.0, -20.0, "par-dessus"));
+    store.clear_selection();
+    let verrait = |s: &Store| {
+        [StackMove::Front, StackMove::Back].map(|mv| s.l_ordre_se_verrait(&board_id(s), mv))
+    };
+    assert_eq!(verrait(&store), [false, false], "rien de choisi");
+    select(&mut store, &["sous"]);
+    assert_eq!(verrait(&store), [false, false], "seul un texte la couvre");
+    store.add_image(&b, BoardImage::new("dessus", 50.0, 0.0, 100.0, 100.0));
+    select(&mut store, &["sous"]);
+    store.set_selected_annotation_ids(Vec::new());
+    assert_eq!(verrait(&store), [true, false], "une photo la couvre");
+    store.move_selection_in_stack(&b, StackMove::Front);
+    assert_eq!(verrait(&store), [false, true], "elle est passée devant");
+    select(&mut store, &["sous", "dessus"]);
+    assert_eq!(
+        verrait(&store),
+        [false, false],
+        "tout ce qui se croise est choisi"
+    );
+}
+
+/// Un texte et une membrane se croisent toujours, et l'ordre n'y change rien ; un post-it et une flèche sont de la même
+/// couche.
+#[test]
+fn bug_536_chaque_sorte_a_sa_couche() {
+    let mut store = Store::new("ordre");
+    let b = board_id(&store);
+    store.add_annotation(&b, Annotation::text("t", 10.0, 10.0, "dedans"));
+    store.add_annotation(&b, Annotation::membrane("m", 0.0, 0.0, 500.0, 500.0));
+    store.add_annotation(&b, Annotation::sticky("p", 20.0, 20.0, "un papier"));
+    let choisir = |s: &mut Store, id: &str| {
+        s.clear_selection();
+        s.set_selected_annotation_ids(vec![id.into()]);
+    };
+    for id in ["t", "m", "p"] {
+        choisir(&mut store, id);
+        for mv in [StackMove::Front, StackMove::Back] {
+            assert!(!store.l_ordre_se_verrait(&b, mv), "{id} {mv:?}");
+        }
+    }
+    store.add_annotation(&b, Annotation::arrow("f", 0.0, 0.0, 50.0, 50.0));
+    choisir(&mut store, "p");
+    assert!(store.l_ordre_se_verrait(&b, StackMove::Front));
+}

@@ -182,8 +182,8 @@
  {
   "nom": "197 — le double-clic ne libère pas",
   "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "if rang != 2 || !cote {",
-  "apres": "if rang != 99 || !cote {",
+  "avant": "if rang == 2 && cote =>",
+  "apres": "if rang == 99 && cote =>",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -202,8 +202,8 @@
  {
   "nom": "197 — un simple clic libère",
   "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "if rang != 2 || !cote {",
-  "apres": "if !cote {",
+  "avant": "if rang == 2 && cote =>",
+  "apres": "if cote =>",
   "cmd": [
    "bash",
    "outils/borne.sh",

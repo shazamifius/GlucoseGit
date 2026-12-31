@@ -486,3 +486,37 @@ fn test_ranger_2_un_geste_ou_rien_defait_ce_qui_precede_un_refus() {
         "les deux défaits d'un coup"
     );
 }
+
+/// **🐞 505 : un dossier n'entre ni dans son miroir, ni dans ce qu'il contient**, à n'importe quelle profondeur ; et rien n'a bougé.
+/// Un autre dossier, lui, entre dans le miroir.
+#[test]
+fn bug_505_un_dossier_ne_se_range_pas_dans_son_miroir() {
+    let (mut store, board, dedans) = scene();
+    let miroir = store.try_mirror_folder(&board, "archive", -3000.0, 0.0);
+    let miroir = miroir.expect("un miroir");
+    let refus = Err(Refus::DansSoiMeme("archive".into()));
+    assert!(!store.se_range_dans(&board, &miroir, &["archive"]));
+    let rangement = store.ranger_dans_un_dossier(&board, &miroir, &["n", "archive"]);
+    assert_eq!(rangement, refus);
+
+    // Un dossier au fond de l'archive, et son miroir remonté à côté d'elle : le même tour, deux étages plus bas.
+    store.create_folder(&dedans, CanvasFolder::new("fond", "fond", ""));
+    let fond = store.try_mirror_folder(&dedans, "fond", 0.0, 900.0);
+    let fond = fond.expect("un miroir");
+    let mut monte = store.board(&dedans).and_then(|b| b.dossier(&fond).cloned());
+    if let (Some(f), Some(b)) = (monte.take(), store.active_board_mut()) {
+        b.folders.push(f);
+    }
+    assert_eq!(
+        store.ranger_dans_un_dossier(&board, &fond, &["archive"]),
+        refus
+    );
+
+    // Loin : un dossier neuf prend ce qu'il couvre.
+    let mut autre = CanvasFolder::new("autre", "autre", "");
+    autre.x = 5000.0;
+    store.create_folder(&board, autre);
+    assert!(store.se_range_dans(&board, &miroir, &["autre", "n"]));
+    let rangement = store.ranger_dans_un_dossier(&board, &miroir, &["autre"]);
+    assert_eq!(rangement.map(|r| r.ranges), Ok(1));
+}

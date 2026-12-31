@@ -24,8 +24,8 @@
   {
     "nom": "PORTES-1 — la porte IA ne mène plus à la porte MCP",
     "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-    "avant": "                choix(\"La porte aux IA publiques…\", PORTE),",
-    "apres": "                choix(\"La porte aux IA publiques…\", RETOUR),",
+    "avant": "                choix(\"L'accès d'une IA…\", PORTE),",
+    "apres": "                choix(\"L'accès d'une IA…\", RETOUR),",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -90,9 +90,17 @@
   {
     "nom": "PORTES-1 — la porte humain perd « Rejoindre… »",
     "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-    "avant": "                (\"Partager ce canevas\".into(), PARTAGER),\n                (\"Rejoindre…\".into(), REJOINDRE),\n",
-    "apres": "                (\"Partager ce canevas\".into(), PARTAGER),\n",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "rejoindre_1"]
+    "avant": "                (\"Partager ce document\".into(), PARTAGER),\n                (\"Rejoindre…\".into(), REJOINDRE),\n",
+    "apres": "                (\"Partager ce document\".into(), PARTAGER),\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "rejoindre_1"
+    ]
   },
   {
     "nom": "PORTES-1 — Sécurité ne mène plus à l'accord des programmes",

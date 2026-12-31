@@ -114,7 +114,7 @@ impl GlucoseApp {
         self.de_sa_main(|app| app.store.add_annotation(&tableau, carte));
         self.store.poser_chez(avant);
         self.ui.show_toast_a_lire(
-            "Le nœud où tu écrivais vient d'être supprimé par quelqu'un d'autre. Ton texte continue ici, dans une carte neuve.",
+            "Quelqu'un d'autre vient de supprimer le bloc où tu écrivais. Ton texte continue ici, dans un bloc neuf.",
         );
         if tableau == self.store.project.active_board_id {
             self.store.select_annotation(id.clone(), false);
@@ -144,7 +144,7 @@ impl GlucoseApp {
     fn proposer_de_copier(&mut self, texte: String) {
         let (titre, pourquoi) = match self.store.lecteur() {
             true => (
-                "Ce canevas ne se modifie plus",
+                "Ce document ne se modifie plus",
                 "Ton code n'y fait plus que regarder",
             ),
             false => (
@@ -152,6 +152,11 @@ impl GlucoseApp {
                 "Le rideau où tu écrivais a été retiré",
             ),
         };
+        self.rendre_les_mots((titre, pourquoi), texte);
+    }
+
+    /// **Ces mots n'ont plus où aller** : ils restent à l'écran, à copier, avec la raison.
+    pub(crate) fn rendre_les_mots(&mut self, (titre, pourquoi): (&str, &str), texte: String) {
         let question = Question {
             titre: titre.into(),
             texte: format!(

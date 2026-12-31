@@ -316,7 +316,7 @@ fn rejoint_354_le_canevas_d_avant_se_rejoint_d_une_touche() {
     assert!(question.texte.contains(CODE_GARDE), "{}", question.texte);
     app.ui.question = None;
     app.adopter_un_document_vierge();
-    assert_eq!(app.seul().1[0].0, "Partager ce canevas");
+    assert_eq!(app.seul().1[0].0, "Partager ce document");
 }
 
 /// 🐞 270 — **remplacé depuis l'explorateur, un autre document n'entre pas** : ni au lancement, ni

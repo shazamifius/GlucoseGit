@@ -125,7 +125,8 @@ fn lire(
     loop {
         tient(app, ecran);
         let p = placee(app);
-        for (ligne, _) in &p.texte {
+        // La coupure tombe où elle veut : ce qui l'annonce n'est pas du texte à lire.
+        for (ligne, _) in p.texte.iter().filter(|(l, _)| !l.starts_with("… touche")) {
             lu.push_str(ligne);
             lu.push(' ');
         }
@@ -167,7 +168,6 @@ fn lire_1_autoriser_attend_qu_on_ait_lu() {
             let annuler = format!("s'annule par {}+Z.", glucose_core::raccourcis::COMMANDE);
             for phrase in [
                 "meta.ai : Glucose a vérifié",
-                "même code ?",
                 "part chez meta.ai",
                 annuler.as_str(),
             ] {

@@ -401,7 +401,7 @@ impl GlucoseApp {
             endroit,
             provenance,
         };
-        self.faire_entrer("Nœuds copiés".into(), Contenu::Lot(Box::new(lot)));
+        self.faire_entrer("Blocs copiés".into(), Contenu::Lot(Box::new(lot)));
     }
 
     /// **Pose ce lot**, avec ce qu'on a répondu de ses domaines.
@@ -532,7 +532,7 @@ impl GlucoseApp {
 fn dire_la_copie(compte: usize, coupe: bool, prise: Prise) -> String {
     let verbe = if coupe { "coupé" } else { "copié" };
     let s = if compte > 1 { "s" } else { "" };
-    let dit = format!("{compte} nœud{s} {verbe}{s}");
+    let dit = format!("{compte} bloc{s} {verbe}{s}");
     match prise {
         Prise::Entiere => dit,
         Prise::SansTexte => format!(
@@ -556,9 +556,9 @@ fn hexa(octets: &[u8; 32]) -> String {
 /// Une copie dit ce qu'elle a pris, et où elle se colle s'il en manque.
 #[test]
 fn presse_android_une_copie_sans_son_texte_le_dit() {
-    assert_eq!(dire_la_copie(1, false, Prise::Entiere), "1 nœud copié");
-    assert_eq!(dire_la_copie(3, true, Prise::Entiere), "3 nœuds coupés");
+    assert_eq!(dire_la_copie(1, false, Prise::Entiere), "1 bloc copié");
+    assert_eq!(dire_la_copie(3, true, Prise::Entiere), "3 blocs coupés");
     let dit = dire_la_copie(3, false, Prise::SansTexte);
-    assert!(dit.starts_with("3 nœuds copiés : à coller dans Glucose."));
+    assert!(dit.starts_with("3 blocs copiés : à coller dans Glucose."));
     assert!(dit.contains("trop long"));
 }

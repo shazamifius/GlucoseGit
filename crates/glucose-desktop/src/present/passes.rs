@@ -12,8 +12,8 @@
 //! deux copies. Une seule définition : ce que les épreuves composent est ce que l'écran reçoit.
 
 use super::{
-    couches, fleches_gpu, fond_gpu, formes_gpu, lisere_gpu, lueurs_gpu, membranes_gpu, scene_gpu,
-    zones_gpu,
+    couches, essais_gpu, fleches_gpu, fond_gpu, formes_gpu, lisere_gpu, lueurs_gpu, lumiere_gpu,
+    membranes_gpu, scene_gpu, zones_gpu,
 };
 use crate::renderer::Confie;
 
@@ -26,6 +26,10 @@ pub const SANS_RELIRE: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Col
 pub struct Passes {
     fond: fond_gpu::FondGpu,
     lueurs: lueurs_gpu::Lueurs,
+    /// Les lumières des essais (fiche 715), juste après elles.
+    essais: essais_gpu::EssaisGpu,
+    /// La lumière de loin, qui prend la place des lueurs à mesure qu'on recule (fiche 675).
+    lumiere: lumiere_gpu::LumiereGpu,
     /// Le corps des zones d'un gabarit (PRESET-1).
     zones: zones_gpu::Zones,
     /// Le rectangle de la vue sur la minimap, en filets (CHROME-1) : les mêmes rectangles unis
@@ -46,6 +50,8 @@ impl Passes {
         Self {
             fond: fond_gpu::FondGpu::nouveau(peripherique, format),
             lueurs: lueurs_gpu::Lueurs::nouvelles(peripherique, format),
+            essais: essais_gpu::EssaisGpu::nouveaux(format),
+            lumiere: lumiere_gpu::LumiereGpu::nouvelle(peripherique, format),
             zones: zones_gpu::Zones::nouvelles(peripherique, format),
             cadre: zones_gpu::Zones::nouvelles(peripherique, format),
             guides: zones_gpu::Zones::nouvelles(peripherique, format),
@@ -63,9 +69,15 @@ impl Passes {
         ecran: (f32, f32),
         confie: &Confie,
     ) {
-        self.fond.preparer(file, ecran, confie.fond);
+        self.fond
+            .preparer(file, ecran, (confie.fond, &confie.points_effaces));
+        let parole = (self.lumiere).preparer((peripherique, file), ecran, &confie.lumiere);
+        self.lueurs.eteindre(parole);
+        (self.lueurs).sous_la_lampe(confie.lumieres.iter().find_map(|l| l.lampe()));
         self.lueurs
             .preparer(peripherique, file, ecran, &confie.lueurs);
+        self.essais
+            .preparer((peripherique, file), ecran, &confie.lumieres);
         self.zones
             .preparer(peripherique, file, ecran, &confie.zones);
         self.cadre
@@ -104,6 +116,8 @@ impl Passes {
         couches::Temps {
             fond: &self.fond,
             lueurs: &self.lueurs,
+            essais: &self.essais,
+            lumiere: &self.lumiere,
             zones: &self.zones,
             cadre: &self.cadre,
             guides: &self.guides,

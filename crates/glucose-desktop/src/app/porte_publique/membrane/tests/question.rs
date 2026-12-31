@@ -43,8 +43,15 @@ pub(super) fn d_avant(ecrire: bool) -> Accord {
     })
 }
 
-/// Une IA demande la porte, et la question se pose. Rend sa demande.
+/// Une IA demande la porte, et la question se pose, le code de sa page déjà tapé. Rend sa demande.
 pub(super) fn demander_la_porte(porte: &mut Porte, client: Client) -> String {
+    let demande = arriver_a_la_porte(porte, client);
+    passer_le_code(&mut porte.app);
+    demande
+}
+
+/// Une IA demande la porte : la question du code est à l'écran.
+pub(super) fn arriver_a_la_porte(porte: &mut Porte, client: Client) -> String {
     let params = Json::objet([
         ("response_type", Json::from("code")),
         ("client_id", Json::from(client.id.as_str())),
@@ -134,11 +141,10 @@ fn acces_560_rien_ne_s_autorise_par_accident() {
     assert_eq!(posee(&porte.app).eteintes, [AUTORISER], "le clavier");
     assert_eq!(issue(&porte, &demande), Issue::Attente);
 
-    // La première réponse choisie au clavier (🐞 433), puis Entrée tenue : elle va de la question à la liste, et en revient.
+    // Entrée encore tenue après le code : elle va de la question à la liste, et en revient.
     let mut porte = ouverte("acces-560-tenue", vec![]);
     let demande = demander_la_porte(&mut porte, meta());
     let avant = membranes(&porte.app);
-    frapper(&mut porte.app, NamedKey::Tab);
     let mut choisie = false;
     for _ in 0..30 {
         frapper(&mut porte.app, NamedKey::Enter);
@@ -364,7 +370,7 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
         .is_some_and(|ou| ou.nommes().len() == 1 && ou.couvre(document.as_deref())));
     assert!(garde.portee().ecrire);
     let dit = tout.appeler("glucose_lire", &Json::objet([]));
-    assert!(dit.contains("Canvas Principal"), "tout le document : {dit}");
+    assert!(dit.contains("Tableau 1"), "tout le document : {dit}");
 
     let mut une = poser();
     repondre(&mut une.app, OU);
@@ -375,7 +381,7 @@ fn acces_560_sa_reponse_a_un_acces_d_avant_se_garde() {
     assert!(matches!(garde.droits, Droits::Membrane(_)), "{garde:?}");
     let dit = une.appeler("glucose_lire", &Json::objet([]));
     assert!(
-        dit.contains("musique") && !dit.contains("Canvas Principal"),
+        dit.contains("musique") && !dit.contains("Tableau 1"),
         "sa membrane : {dit}"
     );
     assert!(!dit.contains(enclos::SECRET), "{dit}");

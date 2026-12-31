@@ -6,9 +6,17 @@
 //! onze lignes là où la fiche 05 en admet six cents. La coupure tombe là où la question change —
 //! ici *de quoi la carte est vêtue*, là-bas *comment son texte se pose*.
 
+use super::contour::Bord;
+use super::encre::{fonds_du, Couleurs, Fonds};
+use super::poses::Poses;
 use super::{CardLayout, TextCard};
+use crate::renderer::pass::Pass;
+use crate::renderer::sens::SensDesTextes;
+use crate::renderer::{PaintKit, TextEditSession};
 use crate::theme::Theme;
+use glucose_core::couleur::Rgb;
 use glucose_core::membrane_forme::{Arrondi, Membrane};
+use glucose_core::types::{Annotation, Contour, Tour};
 use tiny_skia::PixmapMut;
 
 /// **PAPIER-1 — le papier d'un texte** (fiche 105) : le gris sombre et neutre des blocs, partout
@@ -20,9 +28,78 @@ use tiny_skia::PixmapMut;
 /// un texte devait changer le halo autour du bloc, *« PAS son background ! »*. Une membrane se lit
 /// maintenant autour de ses blocs, et le papier ne dépend plus de ce qu'il y a dessous : la
 /// texture d'un texte ne se refait plus quand une membrane change de couleur.
-pub(crate) fn papier(theme: &Theme) -> (u8, u8, u8) {
+pub(crate) fn papier(theme: &Theme) -> Papier<'static> {
     let c = theme.card_paper.to_color_u8();
-    (c.red(), c.green(), c.blue())
+    Papier {
+        couleur: (c.red(), c.green(), c.blue()),
+        nu: theme.texte_nu,
+        fonds: fonds_du(theme),
+        poses: None,
+    }
+}
+
+/// **Le papier des textes du tableau** : le même, et ceux qui le gardent parce qu'ils ont quelque chose sous eux (fiche 676).
+pub(crate) fn papier_du(kit: PaintKit<'_>) -> Papier<'_> {
+    Papier {
+        poses: Some(&kit.defilement.poses),
+        ..papier(kit.theme)
+    }
+}
+
+/// **Le papier que ce thème donne aux textes**, et s'ils le portent au repos (« Texte nu », fiche 670).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Papier<'a> {
+    couleur: Rgb,
+    nu: bool,
+    fonds: Fonds,
+    poses: Option<&'a Poses>,
+}
+
+impl Papier<'_> {
+    /// Ce qu'un texte peint sous lui : rien, s'il est nu. **Celui qu'on écrit garde toujours son papier** : la frappe ne repeint
+    /// que ses lignes, sur un fond opaque, et l'on écrit mieux sur une feuille.
+    pub(crate) fn sous(self, ecrit: bool) -> Option<Rgb> {
+        (ecrit || !self.nu).then_some(self.couleur)
+    }
+
+    /// Ce que ce nœud-ci peint sous lui, pendant cette saisie ([`Self::du`]).
+    pub(crate) fn de(self, ann: &Annotation, edition: Option<&TextEditSession>) -> Option<Rgb> {
+        self.du((ann.id(), ann.tour()), edition)
+    }
+
+    /// Le même, d'un nœud dont on tient le nom et le tour. **Un contour choisi l'emporte sur « Texte nu »** (CONTOUR-1) : rond, carré
+    /// ou pointillé, il a son papier ; nu, il ne l'a que le temps de l'écrire. Pour les autres : **posé sur une photo, un post-it ou un
+    /// autre texte, il garde son papier** : nu, il ne s'y lirait pas.
+    pub(crate) fn du(
+        self,
+        (id, tour): (&str, Tour),
+        edition: Option<&TextEditSession>,
+    ) -> Option<Rgb> {
+        let ecrit = edition.is_some_and(|e| e.ann_id == id);
+        match tour.contour {
+            Contour::Nu => ecrit.then_some(self.couleur),
+            _ if !tour.choisi => self.sous(ecrit || self.poses.is_some_and(|p| p.contient(id))),
+            Contour::Rond | Contour::Carre | Contour::Pointille => Some(self.couleur),
+        }
+    }
+
+    /// **Les couleurs de ce nœud-ci**. « Texte nu » allumé, celle qu'on lui a choisie est son encre, même le temps de l'écrire ou
+    /// posé sur une photo : on écrit au stylo qu'on a pris. Sans halo, celui qui a son papier la montre à son trait.
+    pub(crate) fn couleurs(self, sens: &SensDesTextes, ann: &Annotation) -> Couleurs {
+        let tour = ann.tour();
+        let nu = match tour.choisi {
+            false => self.nu,
+            true => tour.contour == Contour::Nu,
+        };
+        let choisie = || sens.encre(ann, self.fonds);
+        let encre = nu.then(choisie).flatten();
+        let couleur = (!nu && !tour.halo).then(choisie).flatten();
+        Couleurs {
+            teinte: encre.unwrap_or_else(|| sens.teinte(ann)),
+            encre,
+            bord: Bord { tour, couleur },
+        }
+    }
 }
 
 /// **Le papier de la carte** (LUEUR-1, LUEUR-3, PAPIER-1).
@@ -55,28 +132,49 @@ pub(crate) fn papier(theme: &Theme) -> (u8, u8, u8) {
 /// uniforme. Et une loi évaluée pixel par pixel donne le même pixel quel que soit le morceau
 /// de carte qu'on peint : c'est ce qui manquait pour ne refaire que les lignes qu'une frappe
 /// change.
+///
+/// Puis le trait de son contour, s'il en a un ([`super::contour`]).
 pub(super) fn draw_card_papier(
+    ctx: &Pass,
     pixmap: &mut PixmapMut,
     at: (f32, f32),
     layout: &CardLayout,
     card: &TextCard,
 ) {
-    let papier = papier_de_la_carte(at, layout, card);
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
     let (pixels, _) = pixmap.data_mut().as_chunks_mut::<4>();
-    glucose_core::membrane_forme::peindre(&papier, pixels, largeur, hauteur);
+    for forme in habit_de_la_carte((ctx, ctx.scale.draws_detail()), at, layout, card) {
+        glucose_core::membrane_forme::peindre(&forme, pixels, largeur, hauteur);
+    }
 }
 
-/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur.
-pub(super) fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &TextCard) -> Membrane {
-    Membrane::plein(layout.forme(at), voile_de_la_carte(card), 1.0)
+/// **Tout ce qui habille la carte**, du dessous vers le dessus : son papier, puis son trait. De loin (`detail` faux), le pointillé
+/// se fond en un trait plus pâle.
+pub(super) fn habit_de_la_carte(
+    (ctx, detail): (&Pass, bool),
+    at: (f32, f32),
+    layout: &CardLayout,
+    card: &TextCard,
+) -> impl Iterator<Item = Membrane> {
+    let trait_ = super::contour::trait_de_la_carte((ctx, detail), at, layout, card);
+    let papier = papier_de_la_carte(at, layout, card);
+    papier.into_iter().chain(trait_.map(|t| t.membrane()))
+}
+
+/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur ; rien, si elle est nue.
+fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &TextCard) -> Option<Membrane> {
+    Some(Membrane::plein(
+        layout.forme(at),
+        voile_de_la_carte(card)?,
+        1.0,
+    ))
 }
 
 /// **La couleur du papier**, de 0 à 1 par canal, opaque. Le canevas la peint, le dessin vectoriel
 /// la pose.
-pub(super) fn voile_de_la_carte(card: &TextCard) -> [f32; 3] {
-    let (r, g, b) = card.fond;
-    [r, g, b].map(|c| f32::from(c) / 255.0)
+pub(super) fn voile_de_la_carte(card: &TextCard) -> Option<[f32; 3]> {
+    let (r, g, b) = card.fond?;
+    Some([r, g, b].map(|c| f32::from(c) / 255.0))
 }
 
 impl CardLayout {

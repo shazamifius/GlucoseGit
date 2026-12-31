@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::decision::Part;
 use tiny_skia::{Color, Paint, Rect, Transform};
 
 /// Peint un rectangle opaque sur les lignes `haut..bas`, sur toute la largeur.
@@ -8,6 +9,10 @@ fn bande(haut: u32, bas: u32, gris: u8) -> impl FnMut(&mut PixmapMut) {
         peinture.set_color(Color::from_rgba8(gris, gris, gris, 255));
         let rect = Rect::from_ltrb(0.0, haut as f32, p.width() as f32, bas as f32).expect("rect");
         p.fill_rect(rect, &peinture, Transform::identity(), None);
+        // Un bord, comme en a tout ce qui se montre : sans lui, le bas serait un fond uni.
+        peinture.set_color(Color::from_rgba8(1, 1, 1, 255));
+        let bord = Rect::from_ltrb(0.0, bas as f32 - 1.0, p.width() as f32, bas as f32);
+        p.fill_rect(bord.expect("rect"), &peinture, Transform::identity(), None);
     }
 }
 
@@ -16,7 +21,7 @@ fn bande(haut: u32, bas: u32, gris: u8) -> impl FnMut(&mut PixmapMut) {
 fn test_rien_d_ecrit_ne_pose_rien() {
     let mut d = Decision::default();
     assert!(d.peindre((40, 30), None, |_| {}).is_none());
-    assert!(d.pixels(&cle(d.generation)).is_none());
+    assert!(d.pixels(&d.cle()).is_none());
 }
 
 /// **La tranche est exactement ce qui porte de l'encre** : posée à sa première ligne, haute de
@@ -33,6 +38,7 @@ fn test_la_tranche_est_ce_qui_porte_de_l_encre() {
     let pixels = d
         .pixels(posee.cle.nom().expect("un nom"))
         .expect("les pixels de cette clé");
+    let pixels = pixels.vue();
     assert_eq!((pixels.width(), pixels.height()), (40, 10));
     assert_eq!(pixels.pixel(5, 5).map(|p| p.red()), Some(200));
 }
@@ -61,6 +67,18 @@ fn test_la_cle_ne_change_que_si_les_pixels_changent() {
         "l'ancienne clé ne répond plus"
     );
     assert!(d.pixels(autre.nom().expect("un nom")).is_some());
+}
+
+/// **Une feuille qui glisse sans changer ne renvoie rien** (fiche 724) : elle garde sa clé, seule sa place change.
+#[test]
+fn reprise_724_une_feuille_qui_glisse_ne_repart_pas() {
+    let mut d = Decision::default();
+    let la = d.peindre((40, 60), None, bande(10, 40, 7)).expect("posée");
+    let glisse = d.peindre((40, 60), None, bande(15, 45, 7)).expect("posée");
+    assert!(glisse.cle == la.cle, "elle repart pour avoir glissé");
+    assert_eq!(glisse.pose.y, 15.0);
+    let grande = d.peindre((40, 60), None, bande(15, 50, 7)).expect("posée");
+    assert!(grande.cle != la.cle, "d'une autre taille, elle repart");
 }
 
 /// **Ce que l'image précédente avait écrit s'efface** : une question fermée ne reste pas dans
@@ -139,7 +157,7 @@ fn peindre_le_groupe(
     app: &mut crate::app::GlucoseApp,
     taille: (u32, u32),
 ) -> Option<APoser> {
-    let montre = app.renderer.image_des_barres(&app.store, &app.ui, taille);
+    let montre = (app.renderer).image_des_barres(&app.store, &app.ui, (taille, Part::Tout));
     let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
     let main = crate::params::Pointer::NULLE_PART;
     d.peindre(taille, montre, |vue| {
@@ -245,4 +263,118 @@ fn barre_636_retiree_elle_revient() {
     d.retirer();
     let revenue = peindre_le_groupe(&mut d, &mut app, (1280, 720)).expect("elle revient");
     assert_eq!(revenue.pose, premiere.pose);
+}
+
+/// Ce que la carte montre, composé comme elle : chaque texture à sa place, l'une sur l'autre.
+fn composer(taille: (u32, u32), d: &Decision, poses: &[APoser]) -> Pixmap {
+    let mut image = Pixmap::new(taille.0, taille.1).expect("une image");
+    image.fill(tiny_skia::Color::from_rgba8(90, 140, 60, 255));
+    for a in poses {
+        let texture = d.pixels(a.cle.nom().expect("un nom")).expect("ses pixels");
+        let texture = texture.vue();
+        let echelle = |pose: f32, texture: u32| pose / texture as f32;
+        let (sx, sy) = (
+            echelle(a.pose.largeur, texture.width()),
+            echelle(a.pose.hauteur, texture.height()),
+        );
+        let place = tiny_skia::Transform::from_row(sx, 0.0, 0.0, sy, a.pose.x, a.pose.y);
+        let peinture = tiny_skia::PixmapPaint {
+            opacity: a.pose.opacite,
+            ..Default::default()
+        };
+        image.draw_pixmap(0, 0, texture, &peinture, place, None);
+    }
+    image
+}
+
+/// **Le voile posé par la carte montre ce que le processeur peignait** (fiche 708), à un niveau près : un message et une barre
+/// s'assombrissent, la question reste nette, une feuille du téléphone aussi. Et rien ne repart quand rien ne change.
+#[test]
+fn neuve_708_le_voile_de_la_carte_est_celui_du_processeur() {
+    use crate::ui::question::{Question, Reponse, Suite};
+    let taille = (400, 800);
+    for feuille in [false, true] {
+        let mut app = trois_noeuds();
+        app.ui.current_toast = Some(crate::ui::Toast::pendant_un_travail("Un message"));
+        if feuille {
+            app.basculer_l_interface();
+            app.ui.neuve.as_mut().expect("allumée").etroite = true;
+            app.ouvrir_le_menu_du_nom();
+        } else {
+            let choix = vec![("Oui".to_string(), Reponse::Oui)];
+            let question = Question {
+                titre: "Vraiment ?".into(),
+                choix,
+                ..Default::default()
+            };
+            app.ui.question = Some((question, Suite::Reglages));
+        }
+        app.ui.current_toast = Some(crate::ui::Toast::pendant_un_travail("Un message"));
+        let main = crate::params::Pointer::NULLE_PART;
+        let mut attendue = Pixmap::new(taille.0, taille.1).expect("une image");
+        attendue.fill(tiny_skia::Color::from_rgba8(90, 140, 60, 255));
+        let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
+        renderer.poser_ce_qui_attend_une_decision(&mut attendue.as_mut(), store, ui, main);
+        let mut d = Decision::default();
+        let mut poses = |d: &mut Decision| {
+            let mut poses = Vec::new();
+            let mut dessus = Pixmap::new(taille.0, taille.1).expect("une couche");
+            crate::app::peinture::poser_la_decision(
+                (&mut dessus, d),
+                &mut poses,
+                (renderer, store, ui, main),
+            );
+            poses
+        };
+        let premiere = poses(&mut d);
+        let noms: Vec<_> = premiere.iter().filter_map(|a| a.identite.nom()).collect();
+        // La feuille descend jusqu'au bord : son bas, vide, est une ligne que la carte étire.
+        let voulus = ["derriere", "voile", "decision", "decision-fond"];
+        assert_eq!(noms, voulus[..3 + usize::from(feuille)]);
+        let image = composer(taille, &d, &premiere);
+        let pire = image
+            .data()
+            .iter()
+            .zip(attendue.data())
+            .map(|(a, b)| a.abs_diff(*b))
+            .max();
+        assert!(pire <= Some(2), "feuille : {feuille}, {pire:?} niveaux");
+        let suivante = poses(&mut d);
+        let cles = |p: &[APoser]| p.iter().map(|a| a.cle.clone()).collect::<Vec<_>>();
+        assert_eq!(cles(&suivante), cles(&premiere), "rien ne repart");
+        let feuille_seule = d
+            .pixels(premiere[2].cle.nom().expect("un nom"))
+            .expect("ses pixels");
+        let hauteur = feuille_seule.vue().height();
+        assert!(hauteur < taille.1, "tout l'écran repart encore");
+        if let Some(fond) = premiere.get(3) {
+            let ligne = d.pixels(fond.cle.nom().expect("un nom")).expect("elle");
+            assert_eq!(ligne.vue().height(), 1);
+            assert_eq!(fond.pose.y + fond.pose.hauteur, taille.1 as f32);
+            assert_eq!(premiere[2].pose.y + hauteur as f32, fond.pose.y);
+        }
+        d.retirer();
+        assert!(d.le_fond().is_none());
+    }
+}
+
+/// **« Chercher », ouvert au téléphone, n'envoie que ce qui s'y lit** (fiche 724) : dessous, la feuille est vide jusqu'au bord.
+#[test]
+fn reprise_724_le_bas_vide_de_la_feuille_est_une_ligne() {
+    let (mut app, taille) = (trois_noeuds(), (1080, 2400));
+    app.basculer_l_interface();
+    app.ui.scale_factor = 2.75;
+    app.ui.neuve.as_mut().expect("allumée").etroite = true;
+    app.executer(crate::commandes::Commande::Chercher);
+    let mut d = Decision::default();
+    let mut dessus = Pixmap::new(taille.0, taille.1).expect("une couche");
+    let mut poses = Vec::new();
+    let main = crate::params::Pointer::NULLE_PART;
+    let (renderer, store, ui) = (&mut app.renderer, &app.store, &app.ui);
+    let vers = (&mut dessus, &mut d);
+    crate::app::peinture::poser_la_decision(vers, &mut poses, (renderer, store, ui, main));
+    let (_, haute) = d.posee.as_ref().expect("la feuille");
+    let fond = d.le_fond().expect("son bas").pose;
+    assert_eq!(fond.y + fond.hauteur, taille.1 as f32);
+    assert!(haute.height() * 2 < taille.1, "{} lignes", haute.height());
 }

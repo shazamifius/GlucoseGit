@@ -85,7 +85,7 @@ impl GlucoseApp {
         };
         let Some(boite) = self.lancement.agents.boite.clone() else {
             self.dire_dans_la_discussion(Message::Erreur(
-                "La porte des agents n'est pas ouverte : l'IA ne pourrait rien faire ici.".into(),
+                "L'accès des IA n'est pas ouvert : l'IA ne pourrait rien faire ici.".into(),
             ));
             return None;
         };
@@ -221,18 +221,18 @@ pub fn geste_en_mots(outil: &str, echec: Option<String>) -> String {
         "glucose_chercher" => "a cherché dans le document",
         "glucose_poser_texte" => "a posé un texte",
         "glucose_poser_membrane" => "a posé une membrane",
-        "glucose_ecrire" => "a écrit dans un nœud",
+        "glucose_ecrire" => "a écrit dans un bloc",
         "glucose_relier" => "a tendu une flèche",
-        "glucose_repondre" => "a répondu à un nœud",
+        "glucose_repondre" => "a répondu à un bloc",
         "glucose_poser_page" => "a posé une page web",
-        "glucose_deplacer" => "a déplacé un nœud",
+        "glucose_deplacer" => "a déplacé un bloc",
         "glucose_ouvrir_tableau" => "a ouvert un onglet",
         "glucose_poser_domaine" => "a posé un domaine",
-        "glucose_grouper" => "a groupé des nœuds",
+        "glucose_grouper" => "a groupé des blocs",
         "glucose_disposer" => "a rangé une membrane en colonnes",
         "glucose_mettre_en_ordre" => "a rangé une membrane",
-        "glucose_retirer" => "a retiré un nœud",
-        "glucose_dater" => "a daté un nœud",
+        "glucose_retirer" => "a retiré un bloc",
+        "glucose_dater" => "a daté un bloc",
         "glucose_noter" => "a écrit une note",
         "glucose_histoire" => "a lu l'histoire du document",
         "glucose_quoi_de_neuf" => "a lu ce qui a changé",

@@ -23,7 +23,7 @@
 
 use super::{CardLayout, TextCard};
 use crate::renderer::pass::Pass;
-use crate::renderer::richtext::{indent_of, ink_of, TextLayout};
+use crate::renderer::richtext::{indent_of, TextLayout};
 use crate::renderer::vectoriel::Vectoriel;
 use crate::typography::{forme_grise, peindre_exact};
 use glucose_core::membrane_forme::Arrondi;
@@ -71,7 +71,7 @@ pub(super) fn formes_de_loin(
             let x = gauche + indent_of(line.kind, layout.indent);
             let boite = (x, y, line.largeur * zoom, layout.line_height);
             let mesure = (line.encre, line.largeur * hauteur_monde);
-            if let Some(ligne) = forme_grise(boite, mesure, ink_of(line.kind, ctx.theme)) {
+            if let Some(ligne) = forme_grise(boite, mesure, card.encre_de(line.kind, ctx.theme)) {
                 poser(ligne);
             }
         }

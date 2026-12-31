@@ -30,8 +30,10 @@ impl Suite {
             | Suite::EmporterUnRideau(_)
             | Suite::Reparer
             | Suite::Script(_)
+            | Suite::PremierContour(_)
             | Suite::Plugin(_) => oui,
             Suite::NouveauDocument
+            | Suite::CEstMoi { .. }
             | Suite::Oublier(_)
             | Suite::OuvrirLeRecu(_)
             | Suite::Gerer(_)
@@ -43,6 +45,8 @@ impl Suite {
             | Suite::CopieMd
             | Suite::MisesAJour
             | Suite::Minicarte
+            | Suite::Essais
+            | Suite::Grain
             | Suite::Reglages
             | Suite::TexteDeloge(_)
             | Suite::Canevas

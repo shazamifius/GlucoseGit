@@ -82,7 +82,7 @@ fn tues_568_cent_demandes_apres_un_refus_une_seule_question() {
     let (texte, rangees) = la_liste(&mut porte.app);
     assert_eq!(
         (texte.as_str(), rangees.len()),
-        ("Aucune IA n'a ta porte.", 1)
+        ("Aucune IA n'a d'accès.", 1)
     );
     for n in 0..100 {
         let demande = demander_la_porte(&mut porte, deguisee(n));
@@ -97,7 +97,7 @@ fn tues_568_cent_demandes_apres_un_refus_une_seule_question() {
     let rangee = ("Laisser meta.ai redemander", "a redemandé 100 fois");
     assert_eq!(rangees[0], (rangee.0.into(), rangee.1.into()));
     assert!(
-        texte.starts_with("Aucune IA n'a ta porte.\n\n• meta.ai : n'a pas"),
+        texte.starts_with("Aucune IA n'a d'accès.\n\n• meta.ai : n'a pas"),
         "{texte}"
     );
     // Une autre adresse n'a rien fait : elle demande.

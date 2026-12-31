@@ -487,3 +487,49 @@ fn bug_214_un_texte_qui_defile_se_repeint() {
     );
     assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
 }
+
+/// **Une photo qu'on glisse sous le bord d'un texte nu le repeint en entier** (fiche 676) : son papier revient partout, pas
+/// seulement sous la photo.
+#[test]
+fn texte_nu_676_ce_qu_on_glisse_dessous_repeint_le_texte() {
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    let mut t = Annotation::text("t", 300.0, 500.0, "Un");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(400.0), Some(100.0));
+    }
+    app.store.add_annotation(&board, t);
+    let photo = glucose_core::types::BoardImage::new("p", 1200.0, 700.0, 100.0, 60.0);
+    app.store.add_image(&board, photo);
+    app.store.clear_selection();
+    app.renderer.theme.texte_nu = true;
+    let mut sonde = sonde_au_repos(&mut app);
+    app.store
+        .update_image(&board, "p", |i| (i.x, i.y) = (270.0, 550.0));
+    let zones = zones(sonder(&mut app, &mut sonde));
+    assert!(couvre(&zones, (690.0, 550.0)), "l'autre bout : {zones:?}");
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
+}
+
+/// **Un « + » qui paraît, puis s'en va, se repeint à sa place** (fiche 666), hors de la boîte du nœud choisi.
+#[test]
+fn plus_666_un_plus_salit_sa_place() {
+    let mut app = application();
+    let mut sonde = sonde_au_repos(&mut app);
+    let bord = (500.0, 600.0);
+    app.ui.plus = vec![glucose_core::plus::Plus {
+        cote: glucose_core::plus::Cote::Droite,
+        bord,
+        centre: (536.0, 600.0),
+    }];
+    assert!(
+        couvre(&zones(sonder(&mut app, &mut sonde)), (536.0, 600.0)),
+        "il paraît"
+    );
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
+    app.ui.plus.clear();
+    assert!(
+        couvre(&zones(sonder(&mut app, &mut sonde)), (536.0, 600.0)),
+        "il s'en va"
+    );
+}

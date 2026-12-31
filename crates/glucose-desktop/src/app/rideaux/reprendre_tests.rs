@@ -183,7 +183,7 @@ fn partager_4_un_autre_document_ne_dit_rien_du_rideau_d_avant() {
     assert!(app.lancement.agents.reprises.is_empty());
 }
 
-/// **Ouvert, il ne contient que des nœuds** : le dossier s'éteint et dit pourquoi, le clavier le refuse sans l'annoncer, et l'IA lit un
+/// **Ouvert, il ne contient que des blocs** : le dossier s'éteint et dit pourquoi, le clavier le refuse sans l'annoncer, et l'IA lit un
 /// refus. Repris, tout revient.
 #[test]
 fn partager_4_un_rideau_ouvert_ne_prend_pas_de_dossier() {
@@ -199,7 +199,7 @@ fn partager_4_un_rideau_ouvert_ne_prend_pas_de_dossier() {
     app.poser_le_contenant((5000.0, 0.0, 300.0, 200.0));
     assert!(app.store.active_board().unwrap().folders.is_empty());
     let dit = app.dire_les_rideaux().expect("il l'apprend");
-    assert!(dit.contains("ne contient que des nœuds"), "{dit}");
+    assert!(dit.contains("ne contient que des blocs"), "{dit}");
     repondre(&mut app, REPRENDRE);
     la_salle_numerote(&mut app);
     app.suivre_le_focus((1440, 900));

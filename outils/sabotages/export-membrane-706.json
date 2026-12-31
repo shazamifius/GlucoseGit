@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "536 — exporter une membrane oublie ses photos",
+    "fichier": "crates/glucose-core/src/store/selection.rs",
+    "avant": "b.images.retain(|i| e.contient(&i.id));",
+    "apres": "b.images.retain(|i| self.selected_image_ids.contains(&i.id));",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — exporter une membrane oublie ses textes",
+    "fichier": "crates/glucose-core/src/store/selection.rs",
+    "avant": "e.contient(a.id()) || relie",
+    "apres": "self.selected_annotation_ids.contains(a.id()) || relie",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  },
+  {
+    "nom": "536 — exporter une membrane oublie ses flèches",
+    "fichier": "crates/glucose-core/src/store/selection.rs",
+    "avant": "|| relie_deux_du_lot(a, &e)",
+    "apres": "|| false && relie_deux_du_lot(a, &e)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_536"
+    ]
+  }
+]

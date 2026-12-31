@@ -6,6 +6,7 @@ use crate::interactions::text_edit::keys::Command;
 use glucose_core::geometry::Rect;
 use glucose_core::types::Annotation;
 
+mod papier_706;
 mod raccourci_373;
 
 const ECART: f64 = 10.0;

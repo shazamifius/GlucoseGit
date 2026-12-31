@@ -19,10 +19,9 @@ const REPARTIR: Reponse = Reponse::Choix(2);
 
 /// Une ligne du registre d'ici ne se lit plus, et la salle ne l'a pas guérie.
 const ICI_ABIMEE: &str =
-    "Sur cet appareil, une partie de la liste des accès ne se lit plus : par ici, aucune IA n'entre. Tu peux reprendre \
-     celle du canevas partagé. Si tu avais repris un accès hors ligne et qu'il n'était jamais parti, il reviendrait : regarde ensuite la liste.";
+    "Sur cet appareil, une partie de la liste des accès ne se lit plus : par ici, aucune IA n'entre. Tu peux reprendre celle du document partagé. Si tu avais repris un accès hors ligne et qu'il n'était jamais parti, il reviendrait : regarde ensuite la liste.";
 const SALLE_ABIMEE: &str =
-    "Un accès de ce canevas ne se lit plus. Aucune IA n'entre, par prudence, tant que tu n'as pas changé ses codes.";
+    "Un accès de ce document ne se lit plus. Aucune IA n'entre, par prudence, tant que tu n'as pas changé ses codes.";
 
 /// **Qui répond**, tel que l'écran le dit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,23 +43,23 @@ pub(super) enum QuiRepond {
 impl QuiRepond {
     pub(super) fn dit(self) -> &'static str {
         match self {
-            QuiRepond::Fermee => "Aucune IA n'a d'accès à ce canevas : sa porte s'ouvre quand tu copies son adresse.",
-            QuiRepond::NeSaitPas => "Cet appareil ne répond pas aux IA de ce canevas.",
-            QuiRepond::Ici => "Cet appareil répond aux IA de ce canevas.",
+            QuiRepond::Fermee => "Aucune IA n'a d'accès à ce document : l'accès s'ouvre quand tu copies son adresse.",
+            QuiRepond::NeSaitPas => "Cet appareil ne répond pas aux IA de ce document.",
+            QuiRepond::Ici => "Cet appareil répond aux IA de ce document.",
             QuiRepond::UnAutre => {
-                "Un autre appareil répond aux IA de ce canevas. Celui-ci peut prendre la suite quand l'autre fermera Glucose."
+                "Un autre appareil répond aux IA de ce document. Celui-ci peut prendre la suite quand l'autre fermera Glucose."
             }
             QuiRepond::PlusPersonne => "L'appareil qui répondait s'est éteint. Les IA attendent.",
-            QuiRepond::Prise => "Une copie de ce Glucose, ailleurs, répond aux IA de ce canevas.",
-            QuiRepond::SeRelie => "La porte de ce canevas se relie…",
+            QuiRepond::Prise => "Une copie de ce Glucose, ailleurs, répond aux IA de ce document.",
+            QuiRepond::SeRelie => "L'accès des IA à ce document se relie…",
             QuiRepond::PasJoignable => {
-                "Ce canevas n'est pas joignable : les IA attendent qu'il le soit."
+                "Ce document n'est pas joignable : les IA attendent qu'il le soit."
             }
             QuiRepond::UneAutreFenetre => {
-                "Une autre fenêtre de Glucose est ouverte sur cet appareil : la porte de ce canevas s'ouvre quand il n'y en a qu'une."
+                "Une autre fenêtre de Glucose est ouverte sur cet appareil : l'accès des IA à ce document s'ouvre quand il n'y en a qu'une."
             }
             QuiRepond::RelaisDAvant => {
-                "Glucose ne sait pas encore choisir entre deux appareils pour ce canevas : sa porte s'ouvrira après une mise à jour de son serveur."
+                "Glucose ne sait pas encore choisir entre deux appareils pour ce document : l'accès des IA s'ouvrira après une mise à jour de son serveur."
             }
         }
     }
@@ -162,12 +161,12 @@ impl GlucoseApp {
         }
         let mut choix = Vec::new();
         if lecture == Lecture::IciAbimee && a_jour {
-            choix.push(("Reprendre la liste du canevas".to_string(), REPARTIR));
+            choix.push(("Reprendre la liste du document".to_string(), REPARTIR));
         }
         if qui.peut_repondre() {
             choix.push(("Répondre d'ici".into(), REPONDRE));
         }
-        choix.push(("Copier l'adresse de ce canevas".into(), COPIER));
+        choix.push(("Copier l'adresse de ce document".into(), COPIER));
         for (i, ia) in lisibles.iter().enumerate() {
             let rangee = Reponse::De(Famille::IaDuCanevas, i);
             choix.push((format!("{}…", ia.signature()), rangee));
@@ -179,7 +178,7 @@ impl GlucoseApp {
         }
         choix.push(("Fermer".into(), Reponse::Annuler));
         let question = Question {
-            titre: "La porte de ce canevas".into(),
+            titre: "L'accès des IA à ce document".into(),
             texte: sous_la_note(note, texte.join("\n\n")),
             focus: choix.len() - 1,
             choix,
@@ -263,7 +262,7 @@ impl GlucoseApp {
                 let tenu = partage.and_then(|cp| cp.lien.registre());
                 let fait = tenu.map_or(Ok(()), |mut t| t.repartir_de_la_salle());
                 let note = match fait {
-                    Ok(()) => "La liste des accès vient du canevas partagé. Regarde qui y est."
+                    Ok(()) => "La liste des accès vient du document partagé. Regarde qui y est."
                         .to_string(),
                     Err(e) => format!("Rien n'a changé : {e}."),
                 };
@@ -276,7 +275,7 @@ impl GlucoseApp {
     /// Copier l'adresse ouvre la porte : l'IA qui la reçoit doit pouvoir demander.
     pub(super) fn copier_l_adresse_du_canevas(&mut self) -> Result<String, String> {
         let adresse = self.adresse_du_canevas();
-        let adresse = adresse.ok_or("Ce canevas n'est pas joignable : rien n'est copié.")?;
+        let adresse = adresse.ok_or("Ce document n'est pas joignable : rien n'est copié.")?;
         crate::interactions::presse_papiers::ouvrir()
             .and_then(|mut a| a.ecrire(adresse))
             .map_err(|e| format!("L'adresse ne s'est pas copiée ({e})."))?;

@@ -104,6 +104,12 @@ pub fn decider(ui: &mut UiState, typo: &Typography, store: &Store, largeur: f32)
     }
 }
 
+/// **Ce que la languette repliée prend au bord gauche**, l'encoche comprise : ce qui se pose sous la bande commence après elle.
+pub fn bord_pris(ui: &UiState) -> f32 {
+    let languette = if ui.rail.actif { LANGUETTE.0 } else { 0.0 };
+    ui.marges.gauche + languette * ui.scale()
+}
+
 /// **Le rail placé**, sous la bande, au bord gauche d'une fenêtre de `largeur` × `hauteur`.
 pub fn layout_rail(ui: &UiState, typo: &Typography, (largeur, hauteur): (f32, f32)) -> RailLayout {
     let s = ui.scale();

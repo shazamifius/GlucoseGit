@@ -23,13 +23,11 @@ const PLUS_HAUT: Reponse = Reponse::Choix(31);
 const PLUS_BAS: Reponse = Reponse::Choix(32);
 
 /// Ce que retirer fait, dit au-dessus des boutons.
-const PROMESSE: &str = "À droite, la dernière visite de chacune, la plus ancienne d'abord. Une IA \
-     retirée perd sa clé à la seconde : sa prochaine demande est refusée, et elle devra te \
-     redemander la porte.";
-const PERSONNE: &str = "Aucune IA n'a ta porte.";
+const PROMESSE: &str = "À droite, la dernière visite de chacune, la plus ancienne d'abord. Une IA retirée perd sa clé à la seconde : sa prochaine demande est refusée, et elle devra te redemander un accès.";
+const PERSONNE: &str = "Aucune IA n'a d'accès.";
 /// Pourquoi aucun bouton ne retire, dans une seconde fenêtre.
 const AILLEURS: &str =
-    "Un autre Glucose ouvert tient ta porte : c'est dans sa fenêtre que ces IA se retirent.";
+    "Un autre Glucose ouvert tient l'accès des IA : c'est dans sa fenêtre que ces IA se retirent.";
 
 /// Une rangée de la liste.
 enum Rangee<'a> {
@@ -88,7 +86,7 @@ impl Rangee<'_> {
                 format!("• {} : {permis}{manque}{attend}", a.signature())
             }
             Rangee::Refusee(hote, _) => {
-                format!("• {hote} : n'a pas ta porte, et ne pose plus de question")
+                format!("• {hote} : n'a pas d'accès, et ne pose plus de question")
             }
         }
     }
@@ -213,7 +211,7 @@ impl GlucoseApp {
             choix.push((format!("↓  {} plus bas", rangees.len() - fin), PLUS_BAS));
         }
         let texte = if let Some(e) = illisible {
-            format!("On ne sait pas qui a ta porte : {e}.")
+            format!("On ne sait pas qui a un accès : {e}.")
         } else if ailleurs && !vues.is_empty() {
             let vues = vues.iter().filter_map(|r| match r {
                 Rangee::Ia(a) | Rangee::PasIci(a) => Some(*a),
@@ -250,7 +248,7 @@ impl GlucoseApp {
             (permis, false) => format!("{PROMESSE}\n\n{permis}"),
         };
         let question = Question {
-            titre: "Les IA qui ont ta porte".into(),
+            titre: "Les IA qui ont un accès".into(),
             texte: sous_la_note(note, texte),
             focus: liste.evidence(),
             choix: liste.choix,
@@ -332,12 +330,11 @@ impl GlucoseApp {
         }
         let qui = signature.map_or_else(|| "Cette IA".to_string(), |s| format!("« {s} »"));
         match ecrit {
-            Ok(()) => format!("{qui} n'a plus ta porte."),
+            Ok(()) => format!("{qui} n'a plus d'accès."),
             Err(e) if ouverte => format!(
-                "{qui} n'a plus ta porte, mais le disque ne l'a pas noté ({e}) : au prochain \
-                 lancement, elle l'aurait encore."
+                "{qui} n'a plus d'accès, mais le disque ne l'a pas noté ({e}) : au prochain lancement, elle l'aurait encore."
             ),
-            Err(e) => format!("{qui} a encore ta porte : le disque ne l'a pas retirée ({e})."),
+            Err(e) => format!("{qui} a encore son accès : le disque ne l'a pas retiré ({e})."),
         }
     }
 

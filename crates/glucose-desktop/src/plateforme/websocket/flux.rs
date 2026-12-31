@@ -241,9 +241,7 @@ impl Flux {
             let reste = DELAI.saturating_sub(debut.elapsed());
             match self.lire(reste.max(Duration::from_millis(1)))? {
                 Some(o) => recu.extend_from_slice(&o),
-                None if debut.elapsed() >= DELAI => {
-                    return Err("le relais ne répond pas à l'ouverture".into())
-                }
+                None if debut.elapsed() >= DELAI => return Err("le serveur ne répond pas".into()),
                 None => {}
             }
         }
@@ -263,7 +261,7 @@ impl Flux {
             .map_err(|e| format!("délai : {e}"))?;
         let mut tampon = vec![0u8; 64 << 10];
         match self.flux.read(&mut tampon) {
-            Ok(0) => Err("le relais a fermé la connexion".into()),
+            Ok(0) => Err("le serveur a fermé la connexion".into()),
             Ok(n) => {
                 tampon.truncate(n);
                 Ok(Some(tampon))
@@ -297,7 +295,7 @@ impl Canal for Flux {
                     }
                     Trame::Fermeture(code) => {
                         self.ferme_par = code;
-                        return Err(format!("le relais a fermé la connexion ({code:?})"));
+                        return Err(format!("le serveur a fermé la connexion ({code:?})"));
                     }
                     Trame::Pong(_) | Trame::Binaire(_) => {}
                 }

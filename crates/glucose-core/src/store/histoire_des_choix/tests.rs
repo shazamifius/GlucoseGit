@@ -156,3 +156,37 @@ fn choix_250_un_nouveau_choix_efface_ce_qu_on_pouvait_refaire() {
     choisir(&mut s, &["c"]);
     assert!(!s.refaire_un_choix());
 }
+
+/// **🐞 509 : une réponse se fait sous le choix de sa question**, sans ce qui n'est plus là ; ensuite, le choix d'à présent revient,
+/// sauf si la réponse en a fait un autre.
+#[test]
+fn bug_509_une_reponse_se_fait_sous_le_choix_de_sa_question() {
+    use crate::types::Annotation;
+    let mut s = Store::new("choix");
+    let b = s.project.active_board_id.clone();
+    for id in ["a", "b", "colle"] {
+        s.add_annotation(&b, Annotation::text(id, 0.0, 0.0, "x"));
+    }
+    let choisir = |s: &mut Store, ids: &[&str]| {
+        s.clear_selection();
+        s.set_selected_annotation_ids(ids.iter().map(ToString::to_string).collect());
+    };
+    choisir(&mut s, &["b", "a"]);
+    let alors = s.choisis();
+    choisir(&mut s, &["a", "b"]);
+    assert!(s.remettre_le_choix(&alors).is_none(), "le même");
+
+    s.remove_annotations(&b, &["b"]);
+    choisir(&mut s, &["colle"]);
+    let ecarte = s.remettre_le_choix(&alors).expect("un autre");
+    assert_eq!(s.selected_annotation_ids.to_vec(), ["a"]);
+    s.delete_selected(&b);
+    s.redonner_le_choix(&ecarte);
+    assert_eq!(s.selected_annotation_ids.to_vec(), ["colle"]);
+    assert!(s.board(&b).is_some_and(|t| t.annotation("colle").is_some()));
+
+    let ecarte = s.remettre_le_choix(&alors).expect("un autre");
+    s.add_annotation(&b, Annotation::text("neuf", 0.0, 0.0, "x"));
+    s.redonner_le_choix(&ecarte);
+    assert_eq!(s.selected_annotation_ids.to_vec(), ["neuf"]);
+}

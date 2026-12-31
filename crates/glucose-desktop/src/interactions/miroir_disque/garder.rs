@@ -8,6 +8,7 @@
 use super::Entree;
 use crate::app::GlucoseApp;
 use crate::persist::objets::Objets;
+use glucose_core::compter::compte;
 use glucose_core::store::miroir_disque::MiroirOuvert;
 use glucose_core::store::{Garde, Store};
 use std::collections::HashMap;
@@ -89,16 +90,20 @@ impl GlucoseApp {
 /// la dernière lecture ne se compte pas parmi les gardées.
 fn dire_la_garde(garde: &Garde, absentes: usize, annuler: &str) -> String {
     let mut m = format!(
-        "« {} » : {} photo(s) dans le document",
-        garde.nom, garde.photos
+        "« {} » : {} dans le document",
+        garde.nom,
+        compte(garde.photos, "photo")
     );
     if absentes > 0 {
-        m.push_str(&format!(" ; {absentes} introuvable(s) sur le disque"));
+        m.push_str(&format!(
+            " ; {} sur le disque",
+            compte(absentes, "introuvable")
+        ));
     }
     if garde.sous_dossiers > 0 {
         m.push_str(&format!(
-            " ; {} sous-dossier(s) restent sur le disque",
-            garde.sous_dossiers
+            " ; sur le disque seulement : {}",
+            compte(garde.sous_dossiers, "sous-dossier")
         ));
     }
     m + &format!(" — {annuler} pour le relier au disque")

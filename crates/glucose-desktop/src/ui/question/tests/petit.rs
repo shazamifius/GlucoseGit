@@ -135,6 +135,12 @@ fn lire_1_toutes_les_reponses_se_trouvent() {
             loop {
                 let p = placer(&q, &typo, ecran, 2.0);
                 tout_tient(&p, ecran);
+                // Debout, les réponses laissent au texte deux lignes, et celle qui dit qu'il continue.
+                let entier = p.suite.is_none() && !p.cache;
+                assert!(
+                    ecran.0 > ecran.1 || entier || p.texte.len() >= 3,
+                    "{ecran:?}"
+                );
                 let sortie = p.boutons.iter().any(|(_, _, r)| *r == Reponse::Annuler);
                 assert!(sortie || ecran.1 < 400.0, "« Refuser » reste : {ecran:?}");
                 vues.extend(p.boutons.iter().map(|(_, _, r)| *r));

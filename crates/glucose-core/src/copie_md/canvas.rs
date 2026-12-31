@@ -10,16 +10,17 @@
 //! * une flèche entre deux de ces nœuds : une arête, son texte en `label` ; à double sens, une
 //!   pointe à chaque bout. Une flèche vers ce que la copie n'a pas (un point libre) se tait ;
 //! * ce que la norme ne dit pas — un post-it plutôt qu'un texte, la relation d'une flèche, les domaines,
-//!   les dates — tient dans une clé à nous, `glucose` ([`a_nous`]) : les autres l'ignorent,
+//!   les dates, sa réserve (579) — tient dans une clé à nous, `glucose` ([`a_nous`]) : les autres l'ignorent,
 //!   [`crate::persist::json_canvas`] la relit ;
 //! * une photo copiée : un nœud `file` vers son fichier (un coffre Obsidian l'affiche).
 //!
 //! La spécification veut des entiers pour les positions : on arrondit. Un groupe n'y contient ses
 //! nœuds que par la géométrie — c'est déjà vrai d'une membrane de Glucose à l'œil.
 
+use crate::encodage::base64_ecrire;
 use crate::geometry::Rect;
 use crate::store::lignee_de;
-use crate::types::{Annotation, Board, Domain, DomainAssignment, TemporalAnchor};
+use crate::types::{Annotation, Board, Domain, DomainAssignment, Inconnu, Reserve, TemporalAnchor};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -49,6 +50,7 @@ fn a_nous(
     mut dits: Vec<String>,
     domaines: &[DomainAssignment],
     date: Option<&TemporalAnchor>,
+    reserve: &Reserve,
     catalogue: &[Domain],
 ) -> String {
     let nom = |d: &DomainAssignment| {
@@ -71,10 +73,26 @@ fn a_nous(
             d.start, d.end
         ));
     }
+    if !reserve.est_vide() {
+        dits.push(la_reserve(reserve));
+    }
     match dits.is_empty() {
         true => String::new(),
         false => format!(",\"glucose\":{{{}}}", dits.join(",")),
     }
+}
+
+/// **Sa réserve, entière** (579) : son contour, et ce qu'un autre programme y a écrit. Une valeur est des octets : en base64.
+fn la_reserve(reserve: &Reserve) -> String {
+    let dire = |c: &Inconnu| {
+        let (nom, valeur) = (chaine(&c.nom), base64_ecrire(&c.valeur));
+        format!(
+            "{{\"nom\":{nom},\"tient\":{},\"valeur\":\"{valeur}\"}}",
+            c.garde
+        )
+    };
+    let champs: Vec<String> = reserve.champs().iter().map(dire).collect();
+    format!("\"reserve\":[{}]", champs.join(","))
 }
 
 /// Les champs communs d'un nœud : identifiant, sorte, boîte en entiers.
@@ -114,7 +132,10 @@ fn le_noeud(
     titres: &HashMap<&str, String>,
     catalogue: &[Domain],
 ) -> Option<String> {
-    let plus = |dits| a_nous(dits, a.domains(), a.temporal_anchor(), catalogue);
+    let plus = |dits| {
+        let date = a.temporal_anchor();
+        a_nous(dits, a.domains(), date, a.reserve(), catalogue)
+    };
     if let Annotation::Membrane { .. } = a {
         let mut n = noeud(a, "group")?;
         let titre = titres.get(a.id()).map(String::as_str).unwrap_or("");
@@ -178,7 +199,14 @@ fn l_arete(
         .as_ref()
         .map(|p| format!("\"relation\":\"{}\"", p.as_str()));
     let dits = relation.into_iter().collect();
-    Some(e + &a_nous(dits, a.domains(), a.temporal_anchor(), catalogue) + "}")
+    let plus = a_nous(
+        dits,
+        a.domains(),
+        a.temporal_anchor(),
+        a.reserve(),
+        catalogue,
+    );
+    Some(e + &plus + "}")
 }
 
 /// **La carte d'un tableau** : ses groupes d'abord (dessous), puis ses textes, ses photos, ses flèches.
@@ -211,7 +239,7 @@ pub fn du_tableau(
         if let Some(chemin) = places.get(&img.id) {
             let n = boite(&img.id, "file", img.rect());
             let date = img.temporal_anchor.as_ref();
-            let plus = a_nous(Vec::new(), &img.domains, date, catalogue);
+            let plus = a_nous(Vec::new(), &img.domains, date, &img.reserve, catalogue);
             let chemin = chaine(&chemin.join("/"));
             noeuds.push(format!("{n},\"file\":{chemin}{plus}}}"));
             montres.insert(img.id.as_str());

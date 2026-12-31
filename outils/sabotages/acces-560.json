@@ -160,9 +160,9 @@
  },
  {
   "nom": "ACCES-5 — Refuser laisse l'IA attendre",
-  "fichier": "crates/glucose-desktop/src/app/porte_publique/acces.rs",
-  "avant": "self.donner(demande, Issue::Refusee);",
-  "apres": "self.donner(demande, Issue::Attente);",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/code.rs",
+  "avant": "self.donner(demande, Issue::Refusee);\n        self.lancement",
+  "apres": "self.donner(demande, Issue::Attente);\n        self.lancement",
   "cmd": [
    "cargo",
    "test",

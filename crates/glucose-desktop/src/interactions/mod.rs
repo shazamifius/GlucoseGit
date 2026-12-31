@@ -5,6 +5,7 @@
 //! possible, testable sans fenêtre (fiche 05 § 7.1).
 
 mod aimant;
+mod allumer;
 pub mod ancrage;
 pub(crate) mod ancre;
 pub mod arrow_edit;
@@ -32,6 +33,7 @@ mod etirer;
 pub mod fenetre;
 pub mod fleche_en_double;
 mod fleche_fait_entrer;
+pub mod fleche_touchee;
 pub mod frise;
 pub mod gabarit;
 pub(crate) mod geste_de_photo;
@@ -43,6 +45,7 @@ pub(crate) mod ligne;
 pub mod links;
 pub mod miroir_disque;
 pub mod mouse;
+mod neuve;
 mod noeud_voisin;
 pub mod nom_du_bouton;
 pub mod onglets;
@@ -58,6 +61,7 @@ pub mod pave;
 pub mod pick;
 pub mod pincement;
 pub mod placement;
+mod plus;
 pub mod presse_papiers;
 pub mod question;
 pub(crate) mod quoi_de_neuf;

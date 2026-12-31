@@ -7,7 +7,7 @@
 use super::etabli::Etabli;
 use super::{partir, pose, Args};
 use crate::agents::json::Json;
-use crate::interactions::repondre::poser_une_reponse;
+use crate::interactions::repondre::{poser_un_texte_relie, Ou};
 use glucose_core::types::Annotation;
 
 impl Etabli<'_> {
@@ -24,11 +24,11 @@ impl Etabli<'_> {
         let boite = self
             .store
             .geste_d_agent(|s| {
-                poser_une_reponse(
+                poser_un_texte_relie(
                     s,
                     (board, cible),
                     (&id, &fleche),
-                    ((largeur, hauteur), avant),
+                    ((largeur, hauteur), avant.map_or(Ou::Libre, Ou::Ici)),
                     |s, b| {
                         partir::un_texte(s, board, Annotation::text(&id, b.left, b.top, texte), b)
                     },

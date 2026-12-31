@@ -312,7 +312,7 @@ pub fn inventaire(lot: &Project) -> Inventaire {
 }
 
 /// Une flèche dont les deux bouts sont emportés : elle relie deux nœuds du lot.
-fn relie_deux_du_lot(a: &Annotation, e: &Emport) -> bool {
+pub(super) fn relie_deux_du_lot(a: &Annotation, e: &Emport) -> bool {
     let Annotation::Arrow {
         source_id: Some(s),
         target_id: Some(t),

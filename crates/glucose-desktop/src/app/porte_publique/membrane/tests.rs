@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 mod canevas;
+mod code;
 mod document;
 #[cfg(unix)]
 mod fermee;
@@ -424,4 +425,22 @@ fn acces_559_le_rideau_d_un_autre_la_refuse_sans_nom() {
         assert!(!reste, "{outil} : rien ne reste à dire");
     }
     assert_eq!(porte.app.store.project.boards, avant);
+}
+
+/// Tape ce code dans la question du code, comme au clavier, et continue.
+pub(super) fn taper(app: &mut GlucoseApp, code: &str) {
+    question::ecrire(app, code);
+    crate::interactions::question::tests::repondre(app, crate::ui::question::Reponse::Oui);
+}
+
+/// Le code de la page d'une IA qui vient de demander, s'il est demandé : la question d'accord suit.
+fn passer_le_code(app: &mut GlucoseApp) {
+    use crate::app::porte_publique::acces::{Etape, Pour};
+    let Some((_, crate::ui::question::Suite::AccordPublic(e))) = &app.ui.question else {
+        return;
+    };
+    if let (Etape::Code { .. }, Pour::Demande { code, .. }) = (&e.etape, &e.pour) {
+        let code = code.clone();
+        taper(app, &code);
+    }
 }

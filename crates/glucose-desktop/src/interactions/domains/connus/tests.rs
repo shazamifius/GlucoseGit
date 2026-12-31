@@ -219,7 +219,7 @@ fn un_nom_pris_dans_un_autre_fichier_est_refuse_et_demande() {
     let toast = app.ui.current_toast.as_ref().expect("la question");
     assert!(toast.message.contains("Python") && toast.message.contains("précise"));
     assert!(
-        toast.message.contains("1 nœud(s), 1 fichier(s)"),
+        toast.message.contains("1 bloc, 1 fichier"),
         "{}",
         toast.message
     );

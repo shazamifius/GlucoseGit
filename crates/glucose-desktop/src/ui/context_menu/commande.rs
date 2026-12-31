@@ -82,13 +82,33 @@ impl MenuAction {
             MenuAction::Enregistrer => Commande::Enregistrer,
             MenuAction::EnregistrerSous => Commande::EnregistrerSous,
             MenuAction::Exporter => Commande::Exporter,
+            M::Passe | M::Reglages | M::InterfaceNeuve => return self.du_nom(),
+            M::Collaborer | M::Palette | M::Chercher => return self.du_nom(),
+            M::RenommerOnglet | M::SupprimerOnglet | M::AllerALOnglet(_) => return None,
+            M::MiseAJour | M::RetirerLeCoude => return None,
+            M::Tableaux | M::TousLesTableaux | M::Partager => return None,
+            M::Inviter(_) | M::Partage(_) => return None,
+        })
+    }
+
+    /// Celles que seul le menu du nom porte (fiche 708).
+    fn du_nom(self) -> Option<Commande> {
+        Some(match self {
+            MenuAction::Passe => Commande::TimeMachine,
+            MenuAction::Reglages => Commande::Reglages,
+            MenuAction::Collaborer => Commande::Collaborer,
             MenuAction::Palette => Commande::Palette,
             MenuAction::Chercher => Commande::Chercher,
-            MenuAction::RenommerOnglet
-            | MenuAction::SupprimerOnglet
-            | MenuAction::AllerALOnglet(_)
-            | MenuAction::RetirerLeCoude => return None,
+            _ => Commande::InterfaceNeuve,
         })
+    }
+
+    /// Parmi celles qui ne sont pas une commande : changerait-elle le document ? Devant le passé, elle se retire.
+    pub(super) fn change_le_document(self) -> bool {
+        use MenuAction as M;
+        let regarde = matches!(self, M::AllerALOnglet(_) | M::Tableaux | M::TousLesTableaux);
+        let partage = matches!(self, M::Partager | M::Inviter(_) | M::Partage(_));
+        !regarde && !partage && self != M::MiseAJour
     }
 
     /// Celles qui changent l'image choisie, ou ce qu'elle montre.

@@ -9,11 +9,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 
 /// Ce que Glucose en dit : qui lit, et ce qu'il lira. Vrai aussi d'un site interne, que l'entreprise a signé elle-même.
 const TEXTE: &str =
-    "Cette connexion n'est reconnue que par un certificat ajouté à cet ordinateur, sans doute par \
-     ton entreprise ou ton école. C'est ce qu'il faut à une machine pour ouvrir tes connexions et \
-     les lire. Si tu acceptes, celui qui l'a ajouté pourra lire ce que Glucose échange : \
-     ce que les IA lisent et écrivent dans ton document, et leurs clés. Tes canevas partagés \
-     restent chiffrés : il ne les lit pas.";
+    "Cette connexion n'est reconnue que par un certificat ajouté à cet ordinateur, sans doute par ton entreprise ou ton école. C'est ce qu'il faut à une machine pour ouvrir tes connexions et les lire. Si tu acceptes, celui qui l'a ajouté pourra lire ce que Glucose échange : ce que les IA lisent et écrivent dans ton document, et leurs clés. Tes documents partagés restent chiffrés : il ne les lit pas.";
 
 /// **Sa ligne dans « Réglages »**, et son bouton ; rien là où aucun mandataire n'a rien demandé.
 pub(super) fn dans_les_reglages(choix: &mut Vec<(String, Reponse)>) -> &'static str {

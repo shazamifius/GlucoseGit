@@ -69,6 +69,7 @@ impl GlucoseApp {
             || carte.is_some_and(dans)
             || rail.is_some_and(|r| dans(r.languette) || r.panneau.is_some_and(dans))
             || self.un_tiroir_sous((x, y))
+            || self.la_neuve_est_sous(self.mouse_pos)
     }
 }
 

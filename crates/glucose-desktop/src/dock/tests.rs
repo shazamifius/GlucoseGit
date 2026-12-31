@@ -1204,7 +1204,7 @@ fn test_tiroir_2_un_panneau_a_la_hauteur_de_ce_qu_il_montre() {
     let plein = preset::hauteur_naturelle() + GRIP_HEIGHT;
     assert!(
         mb.height < plein - 50.0,
-        "le Mood board fait {} pixels",
+        "le Planche d'images fait {} pixels",
         mb.height
     );
     // La Time Machine sans jalon.

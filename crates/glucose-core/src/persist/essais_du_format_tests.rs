@@ -21,6 +21,8 @@ const PNG: &[u8] = &[
 /// Le document d'essai de ce schéma : ce qui le demande, et rien de plus récent.
 fn essai(schema: u16) -> (Project, AssetStore) {
     let mut p = Project::new(format!("Essai au schéma {schema}"));
+    // Le nom d'un document né avant la fiche 725 : il le garde.
+    p.boards[0].name = "Canvas Principal".into();
     (p.created_at, p.updated_at) = (0, 0);
     let b = &mut p.boards[0];
     (b.created_at, b.updated_at) = (0, 0);

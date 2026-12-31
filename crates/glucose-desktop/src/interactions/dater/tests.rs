@@ -67,7 +67,7 @@ fn test_date_1_maj_t_une_plage_tapee_puis_entree() {
     let mut app = application();
     maj_t(&mut app);
     let (q, suite) = app.ui.question.as_ref().expect("la question");
-    assert_eq!(q.titre, "Dater ces 2 nœuds");
+    assert_eq!(q.titre, "Dater ces 2 blocs");
     assert!(matches!(suite, Suite::Dater { .. }));
     taper(&mut app, "1789-1799");
     entree(&mut app);

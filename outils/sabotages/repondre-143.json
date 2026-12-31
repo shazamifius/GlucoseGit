@@ -21,8 +21,8 @@
   {
     "nom": "MCP-REPONDRE — la flèche sans « réponse »",
     "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-    "avant": "texte: Some(\"réponse\"),",
-    "apres": "texte: None,",
+    "avant": "_ => (id, cible, Some(\"réponse\")),",
+    "apres": "_ => (id, cible, None),",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -40,8 +40,8 @@
   {
     "nom": "MCP-REPONDRE — la flèche à l'envers",
     "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-    "avant": "            source: id,\n            cible,\n",
-    "apres": "            source: cible,\n            cible: id,\n",
+    "avant": "_ => (id, cible, Some(\"réponse\")),",
+    "apres": "_ => (cible, id, Some(\"réponse\")),",
     "cmd": [
       "bash",
       "outils/borne.sh",

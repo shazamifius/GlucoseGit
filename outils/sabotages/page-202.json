@@ -202,8 +202,8 @@
  {
   "nom": "202 — une image sans extension ne s'essaie pas",
   "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
-  "avant": "let annoncees = sources::images_annoncees(&html);\n    let recu",
-  "apres": "let annoncees: Vec<Candidat> = sources::candidats(&sources::images_de_la_page(&html));\n    let recu",
+  "avant": "let annoncees = sources::images_annoncees(&html);\n    let annoncee",
+  "apres": "let annoncees: Vec<Candidat> = sources::candidats(&sources::images_de_la_page(&html));\n    let annoncee",
   "cmd": [
    "bash",
    "outils/borne.sh",

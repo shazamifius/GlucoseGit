@@ -1,0 +1,377 @@
+[
+  {
+    "nom": "714 : un mot allumé ne pâlit rien",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "            PALI\n        }\n    }\n}",
+    "apres": "            1.0\n        }\n    }\n}",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : une flèche ne suit pas ce qu'elle relie",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "        temps.min(domaine).min(if palie { PALI } else { 1.0 })",
+    "apres": "        temps.min(domaine).min(if palie { 1.0 } else { 1.0 })",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : le mot écrit sur la flèche ne compte pas",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "        let palie = sans(&propre) && bouts",
+    "apres": "        let palie = !propre.id.is_empty() && bouts",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : deux allumages ont le même numéro",
+    "fichier": "crates/glucose-core/src/store/allumer.rs",
+    "avant": "Allumes::nouveaux(prochaine_version(), n)",
+    "apres": "Allumes::nouveaux(self.version, n)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : ce qui répond à peu près s'allume",
+    "fichier": "crates/glucose-core/src/recherche/index.rs",
+    "avant": "        self.exacts(&mots, &self.places_exactes(&mots))\n    }",
+    "apres": "        self.chercher(requete)\n    }",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : la rangée compte l'à-peu-près",
+    "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+    "avant": "    let exacts = etat.trouves.iter().take_while(|t| !t.a_peu_pres());",
+    "apres": "    let exacts = etat.trouves.iter();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : un seul résultat s'allume",
+    "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+    "avant": ".filter(|n| *n > 1)",
+    "apres": ".filter(|n| *n > 0)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : Maj+Entrée ne fait rien",
+    "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
+    "avant": "        if matches!(touche, Key::Named(NamedKey::Enter)) && arriere {",
+    "apres": "        if matches!(touche, Key::Named(NamedKey::Enter)) && arriere && etat.tenue {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : F3 repart du deuxième",
+    "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+    "avant": "            let dernier = etat.trouves.len().saturating_sub(1);",
+    "apres": "            let dernier = 0;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : le mot ne suit pas le document",
+    "fichier": "crates/glucose-desktop/src/interactions/allumer.rs",
+    "avant": "        if a.pour == Some(version) {",
+    "apres": "        if a.pour.is_some() && version > 0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : un autre document garde le mot",
+    "fichier": "crates/glucose-desktop/src/interactions/allumer.rs",
+    "avant": "        if a.document != self.store.identite {",
+    "apres": "        if a.document.is_empty() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : éteindre laisse le document pâle",
+    "fichier": "crates/glucose-desktop/src/interactions/allumer.rs",
+    "avant": "        self.store.allumer(None);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : Échap lâche le choix d'abord",
+    "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+    "avant": "        if self.eteindre_le_mot() {\n            return;\n        }\n",
+    "apres": "        self.eteindre_le_mot();\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : un rond ne mène nulle part",
+    "fichier": "crates/glucose-desktop/src/interactions/allumer.rs",
+    "avant": "                self.voler_vers_le_noeud(&id);\n                true",
+    "apres": "                !id.is_empty()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : la main traverse les ronds",
+    "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+    "avant": "            || self.click_l_allumage(pointer)\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : la lueur garde sa famille",
+    "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+    "avant": "    if store.est_allume(ann.id()) {\n        let encre",
+    "apres": "    if store.est_allume(\"\") {\n        let encre",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : le premier et le dernier rond se touchent",
+    "fichier": "crates/glucose-desktop/src/ui/allumes.rs",
+    "avant": "        if premier.milieu() + longueur - dernier.milieu() >= pas {",
+    "apres": "        if premier.milieu() + longueur - dernier.milieu() >= 0.0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : les ronds ne se fondent pas",
+    "fichier": "crates/glucose-desktop/src/ui/allumes.rs",
+    "avant": "a.milieu() - avant.milieu() < pas",
+    "apres": "a.milieu() - avant.milieu() < 0.0",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : un rond mène au plus loin",
+    "fichier": "crates/glucose-desktop/src/ui/allumes.rs",
+    "avant": "autre.proche.0 < self.proche.0",
+    "apres": "autre.proche.0 > self.proche.0",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : un nœud qu'on voit a son rond",
+    "fichier": "crates/glucose-desktop/src/ui/allumes.rs",
+    "avant": "        if x2 > vg && x1 < vd && y2 > vh && y1 < vb {",
+    "apres": "        if x2 > vd && x1 < vg && y2 > vh && y1 < vb {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : la gauche et la droite s'échangent",
+    "fichier": "crates/glucose-desktop/src/ui/allumes.rs",
+    "avant": "        (true, true, _) => l + y,\n        (true, false, _) =>",
+    "apres": "        (true, false, _) => l + y,\n        (true, true, _) =>",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : le lot des photos oublie le mot",
+    "fichier": "crates/glucose-desktop/src/renderer/voies/lot.rs",
+    "avant": "            && f.allumes == store.allumes().map(|a| a.numero())\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "voies::lot"
+    ]
+  },
+  {
+    "nom": "714 : les tuiles prêtes ne savent pas que le mot a changé",
+    "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+    "avant": "            l.allumes.map(|a| a.numero()),",
+    "apres": "            l.allumes.map(|_| 0),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : la tuile garde la lueur de sa famille",
+    "fichier": "crates/glucose-desktop/src/renderer/composants/monde/releve.rs",
+    "avant": "    let eclat = eclat.allume(lecture.store.est_allume(ann.id()));\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  },
+  {
+    "nom": "714 : l'image du processeur ne luit pas",
+    "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+    "avant": ".allume(store.est_allume(ann.id()));",
+    "apres": ".allume(false);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "allume_714"
+    ]
+  }
+]

@@ -56,7 +56,7 @@ fn relais_choisi(choisi: Option<&str>) -> Result<String, String> {
     match sur && !racine.contains(['?', '#']) {
         true => Ok(racine.to_string()),
         false => Err(format!(
-            "le relais choisi par GLUCOSE_RELAIS, « {racine} », n'est pas une adresse https:// : rien ne part"
+            "le serveur choisi par GLUCOSE_RELAIS, « {racine} », n'est pas une adresse https:// : rien ne part"
         )),
     }
 }

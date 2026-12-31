@@ -48,14 +48,19 @@ impl Store {
     }
 
     /// **APPLIQUE-1 : la sélection se grouperait-elle ?** L'une de ses racines au moins a une boîte
-    /// — ce que [`Self::grouper`] demande, par la même loi ([`boite_du_groupe`]) : la palette et le
-    /// menu n'offrent « Grouper » que là où il fait quelque chose.
+    /// — ce que [`Self::grouper`] demande : la palette, le menu et la barre d'action n'offrent
+    /// « Grouper » que là où il fait quelque chose.
+    ///
+    /// Sans remonter les ancêtres : un nœud choisi qui a une boîte est une racine, ou il est sous
+    /// une membrane choisie, qui en a une. La barre le demande à chaque image, et une remontée par
+    /// nœud choisi coûterait mille parcours du tableau pour mille photos (fiche 666).
     pub fn peut_grouper_la_selection(&self) -> bool {
-        let actif = &self.project.active_board_id;
-        let Some(board) = self.project.boards.iter().find(|b| &b.id == actif) else {
+        let Some(board) = self.active_board() else {
             return false;
         };
-        boite_du_groupe(board, &racines(board, &self.choisis_a_grouper())).is_some()
+        (board.images.iter()).any(|i| self.selected_image_ids.contains(&i.id))
+            || (board.annotations.iter())
+                .any(|a| a.rect().is_some() && self.selected_annotation_ids.contains(a.id()))
     }
 
     /// Ce que l'humain a choisi, nœuds et images : ce que `Ctrl+G` groupe.

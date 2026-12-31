@@ -61,9 +61,48 @@ fn test_double_les_memes_bouts_posent_la_question_sans_rien_ecrire() {
     let mut app = app();
     tracer(&mut app, (20.0, 20.0), (620.0, 20.0));
     assert_eq!(question(&app), Some(DEJA_RELIES));
-    assert!(app.ui.current_toast.is_none(), "pas de « Flèche ajoutée »");
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(!dit.contains("Flèche"), "rien n'est ajouté : {dit}");
     assert_eq!(fleches(&app), 1, "la seconde attend la réponse");
     assert!(!app.store.can_undo(), "rien dans l'histoire");
+}
+
+/// **La flèche dit le geste qu'elle attend tant qu'elle est en main, et ce qu'elle a relié une fois lâchée** (🐞 567).
+#[test]
+fn fleche_567_elle_dit_son_geste_puis_ce_qu_elle_relie() {
+    const CONSIGNE: &str = "Glisse d'un texte à l'autre";
+    let mut app = app();
+    let dit = |app: &mut GlucoseApp| {
+        app.une_image_sans_fenetre((1200, 800));
+        app.ui.toast_message().map(str::to_string)
+    };
+    app.ui.current_toast = None;
+    assert_eq!(dit(&mut app), None, "aucun outil");
+    app.ui.active_tool = ActiveTool::Arrow;
+    assert_eq!(dit(&mut app).as_deref(), Some(CONSIGNE));
+    // Elle reste, et la main passe à travers.
+    let pose = (app.ui).pose_du_message((1200.0, 800.0), &app.store, &app.renderer.typography);
+    let (x, y, l, h) = pose.expect("la consigne").pilule;
+    let appui = Some(((x + l / 2.0, y + h / 2.0), (1200.0, 800.0)));
+    let trouve = app.ui.un_geste(appui, &app.store, &app.renderer.typography);
+    assert_eq!(trouve, None);
+    assert_eq!(dit(&mut app).as_deref(), Some(CONSIGNE));
+    app.ui.active_tool = ActiveTool::Text;
+    assert_eq!(dit(&mut app), None, "un autre outil");
+    let (sur_a, sur_c, vide) = ((20.0, 20.0), (20.0, 620.0), (2000.0, 2000.0));
+    for (de, a, attendu) in [
+        (vide, vide, "Rien de relié : glisse d'un texte à l'autre"),
+        (sur_a, sur_c, "Flèche ajoutée"),
+        (sur_a, vide, "Flèche posée, un bout dans le vide"),
+        (vide, (2000.0, 2600.0), "Flèche posée, sans rien relier"),
+    ] {
+        tracer(&mut app, de, a);
+        assert_eq!(app.ui.toast_message(), Some(attendu));
+    }
+    // Rien de posé : l'outil reste en main, et redit son geste dès que ce message est passé.
+    tracer(&mut app, vide, vide);
+    app.ui.current_toast = None;
+    assert_eq!(dit(&mut app).as_deref(), Some(CONSIGNE));
 }
 
 #[test]

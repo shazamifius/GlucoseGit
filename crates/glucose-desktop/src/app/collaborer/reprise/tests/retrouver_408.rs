@@ -37,7 +37,7 @@ fn la_salle(app: &mut GlucoseApp, etat: EtatDuLien) {
 }
 
 fn refuse() -> EtatDuLien {
-    EtatDuLien::Hors("le relais refuse l'ouverture : HTTP/1.1 403 Forbidden".into())
+    EtatDuLien::Hors("le serveur refuse l'ouverture : HTTP/1.1 403 Forbidden".into())
 }
 
 fn dit(app: &GlucoseApp) -> String {

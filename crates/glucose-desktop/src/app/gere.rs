@@ -84,7 +84,7 @@ mod tests {
         ));
         let gere = jouer("partage=coupe", texte);
         assert!(
-            gere.contains("géré") && gere.contains("le canevas partagé"),
+            gere.contains("géré") && gere.contains("le document partagé"),
             "{gere}"
         );
         assert!(gere.contains("Mises à jour : actives"), "{gere}");

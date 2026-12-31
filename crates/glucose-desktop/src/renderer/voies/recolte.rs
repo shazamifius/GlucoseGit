@@ -294,6 +294,7 @@ pub(in crate::renderer) fn composants_de_texte(
     // Ce qu'on edite passe au-dessus des autres cartes : on le met de cote et on l'ajoute
     // apres, plutot que de trier une liste dont l'ordre est deja celui du modele.
     let mut en_saisie = None;
+    let papier = crate::renderer::card::papier_du(kit);
     let annotations = a_dessiner(board, pass, (edition, retard));
     for ann in annotations {
         let glucose_core::types::Annotation::Text { x, y, text, .. } = ann else {
@@ -311,7 +312,7 @@ pub(in crate::renderer) fn composants_de_texte(
             kit,
             ann.id(),
             (*x, *y, w as f32, h as f32),
-            (corps, teinte),
+            (corps, papier.couleurs(kit.sens, ann)),
             (
                 saisie,
                 crate::renderer::passages::eclaires_de(eclairages, ann.id(), teinte),

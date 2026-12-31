@@ -40,7 +40,7 @@ impl GlucoseApp {
         let screen = self.screen_frame(largeur, hauteur);
         let typo = &self.renderer.typography;
         if let Some((question, _)) = &self.ui.question {
-            let ecran = self.ui.ecran_visible((largeur, hauteur)).cotes();
+            let ecran = self.ui.ecran_de_la_question((largeur, hauteur));
             return champ_sous(&placer(question, typo, ecran, screen.scale), p.x, p.y);
         }
         // Une lecture, puis la roue, prennent toute la frappe : aucun autre champ ne la recevrait.

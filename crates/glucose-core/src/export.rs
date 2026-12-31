@@ -282,7 +282,7 @@ pub fn build_scene(project: &Project) -> ExportScene {
         project_name: project.name.clone(),
         board_name: board
             .map(|b| b.name.clone())
-            .unwrap_or_else(|| "Board".into()),
+            .unwrap_or_else(|| "Tableau".into()),
         background: SCENE_BG.into(),
         bbox,
         width: bbox.right - bbox.left,

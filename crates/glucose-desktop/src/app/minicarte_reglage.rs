@@ -23,6 +23,7 @@ const FICHIER_QUAND: &str = "quand-minicarte";
 fn mots(quand: Quand) -> (&'static str, &'static str) {
     match quand {
         Quand::Toujours => ("toujours", "toujours"),
+        Quand::ToutNeSeVoitPas => ("deborde", "quand tout ne se voit pas"),
         Quand::QuandCaBouge => ("mouvement", "quand la vue bouge"),
         Quand::Jamais => ("jamais", "jamais"),
     }
@@ -51,7 +52,7 @@ pub(crate) fn retenue(reglages: &Path) -> Taille {
 }
 
 /// Retient un choix. Un dossier de réglages vide n'écrit nulle part (🐞 281).
-fn retenir(reglages: &Path, fichier: &str, mot: &str) -> std::io::Result<()> {
+pub(super) fn retenir(reglages: &Path, fichier: &str, mot: &str) -> std::io::Result<()> {
     if reglages.as_os_str().is_empty() {
         return Err(std::io::Error::other("aucun dossier de réglages"));
     }
@@ -79,7 +80,7 @@ impl GlucoseApp {
 
     /// Quand elle se montre, en mots.
     pub(crate) fn presence_de_la_minicarte(&self) -> &'static str {
-        mots(self.ui.minicarte.presence.quand).1
+        mots(self.ui.minicarte.presence.quand()).1
     }
 
     /// L'écran où la minicarte se pose, et l'échelle de l'interface.
@@ -172,9 +173,9 @@ impl GlucoseApp {
         self.montrer_la_minicarte(Some(reponse));
     }
 
-    /// Le choix suivant : toujours, quand la vue bouge, jamais, et l'on recommence.
+    /// Le choix suivant, et l'on recommence après le dernier ([`Quand::TOUS`]).
     fn changer_la_presence(&mut self) {
-        let ici = self.ui.minicarte.presence.quand;
+        let ici = self.ui.minicarte.presence.quand();
         let rang = Quand::TOUS.iter().position(|q| *q == ici).unwrap_or(0);
         let quand = Quand::TOUS[(rang + 1) % Quand::TOUS.len()];
         self.ui.minicarte.presence = Presence::de(quand);
@@ -279,7 +280,7 @@ mod tests {
         assert!(cible(&app).is_some());
     }
 
-    /// Le même bouton fait le tour des trois choix ; le dernier revient au lancement suivant, et la
+    /// Le même bouton fait le tour des quatre choix ; le dernier revient au lancement suivant, et la
     /// fenêtre des réglages le dit.
     #[test]
     fn minicarte_575_sa_presence_se_choisit_et_revient_au_lancement() {
@@ -288,18 +289,28 @@ mod tests {
         app.retrouver_les_reglages(d.to_path_buf());
         app.montrer_la_minicarte(None);
         assert_eq!(
-            app.ui.minicarte.presence.quand,
+            app.ui.minicarte.presence.quand(),
             Quand::Toujours,
             "sur un ordinateur"
         );
         for (quand, dit, tient) in [
+            (
+                Quand::ToutNeSeVoitPas,
+                "Se montre : quand tout ne se voit pas",
+                false,
+            ),
             (Quand::QuandCaBouge, "Se montre : quand la vue bouge", false),
             (Quand::Jamais, "Se montre : jamais", false),
             (Quand::Toujours, "Se montre : toujours", true),
+            (
+                Quand::ToutNeSeVoitPas,
+                "Se montre : quand tout ne se voit pas",
+                false,
+            ),
             (Quand::QuandCaBouge, "Se montre : quand la vue bouge", false),
         ] {
             app.repondre_a_la_minicarte(QUAND);
-            assert_eq!(app.ui.minicarte.presence.quand, quand);
+            assert_eq!(app.ui.minicarte.presence.quand(), quand);
             let (q, _) = app.ui.question.as_ref().expect("la fenêtre reste");
             assert_eq!(q.choix[3].0, dit);
             assert_eq!(q.choix[q.focus].1, QUAND, "Entrée la redonne");
@@ -310,7 +321,7 @@ mod tests {
         }
         let mut autre = GlucoseApp::new();
         autre.retrouver_les_reglages(d.to_path_buf());
-        assert_eq!(autre.ui.minicarte.presence.quand, Quand::QuandCaBouge);
+        assert_eq!(autre.ui.minicarte.presence.quand(), Quand::QuandCaBouge);
         autre.montrer_les_reglages();
         let (q, _) = autre.ui.question.as_ref().expect("les réglages");
         assert!(
@@ -319,7 +330,7 @@ mod tests {
             q.texte
         );
         std::fs::write(d.join(FICHIER_QUAND), "parfois").unwrap();
-        assert_eq!(presence_retenue(&d).quand, Quand::d_origine(false));
+        assert_eq!(presence_retenue(&d).quand(), Quand::Toujours);
     }
 
     /// **Partie, elle ne prend plus le doigt, et les barres ne sautent pas** ; tenue, elle reste.

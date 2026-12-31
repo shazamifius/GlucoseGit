@@ -276,3 +276,34 @@ fn champs_209_un_champ_montre_s_ecrit_dans_sa_rangee() {
         .count();
     assert!(nom > 5, "le nom du champ s'écrit au début de sa rangée");
 }
+
+/// **536 — une description trop longue dit qu'elle continue** (fiche 706) : le compte s'écrit à droite de la dernière
+/// ligne montrée, dans la bande. Une suite de plus ne change que lui.
+#[test]
+fn bug_536_une_description_coupee_porte_son_compte() {
+    use glucose_core::store::storyboard::Texte;
+    let mut store = document();
+    let board = store.project.active_board_id.clone();
+    let case = crate::epreuve::les_cases(&store, &board)[0].clone();
+    let bas = case.y + case.height;
+    let mut ecrire = |mots: usize| {
+        let texte = "pluie ".repeat(mots);
+        store.ecrire_dans_la_case(&board, &case.id, Texte::Description, texte.trim());
+        rendre(&store)
+    };
+    // Soixante mots font déjà plus que les deux lignes de sa bande ; trois cents, bien plus.
+    let ecart = changes(&ecrire(60), &ecrire(300));
+    // Ses chiffres se tiennent contre le bord droit ; le texte s'arrête bien avant.
+    let contre_le_bord = |&(x, _): &(f64, f64)| x > case.x + case.width - 44.0;
+    assert!(ecart.iter().any(contre_le_bord), "coupé sans le dire");
+    let au_compte = |&(x, y): &(f64, f64)| {
+        x > case.x + case.width / 2.0
+            && x <= case.x + case.width
+            && y > bas
+            && y <= bas + DESCRIPTION
+    };
+    assert!(
+        ecart.iter().all(au_compte),
+        "autre chose que le compte a changé"
+    );
+}

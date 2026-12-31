@@ -15,12 +15,11 @@
 //! (`0 4px 6px`) — l'ombre est portée nette, au même décalage — et le halo coloré de la
 //! pilule (`0 0 18px`). Un flou est une passe de rastérisation à part entière.
 //!
-//! # STICKY-FIT-1 — un pense-bête est un papier de taille fixe
+//! # STICKY-FIT-2 — un papier qui grandit pendant qu'on écrit, et garde la taille qu'une main lui donne
 //!
-//! À l'inverse de la carte (TEXT-FIT-1), le pense-bête se tire librement dans les deux
-//! sens : c'est un post-it, l'utilisateur choisit le papier. Son texte reflue à sa largeur
-//! (WRAP-1) et **se coupe** en bas quand il ne tient plus — jamais de débordement, jamais
-//! de hauteur qui bouge toute seule. Le choix est nommé pour ne pas être un mélange silencieux.
+//! Il se tire librement dans les deux sens. Son texte reflue à sa largeur (WRAP-1). Pendant qu'on
+//! écrit, il s'allonge vers le bas : on ne tape jamais dans le noir (536, fiche 706). Tiré plus petit
+//! que son texte, il s'arrête là, et dit combien de lignes restent cachées ([`serre`]).
 
 use super::handles::draw_resize_handles;
 use super::pass::{Pass, SELECTION_RING};
@@ -55,6 +54,7 @@ const PILL_FONT: f32 = 13.0;
 /// Le fond de la pilule : la couleur de l'opérateur à `0x20` — `${color}20` dans la référence.
 const PILL_FILL_ALPHA: u8 = 0x20;
 
+pub(crate) mod serre;
 pub(in crate::renderer) mod svg;
 
 /// Mise en page d'un pense-bête. **En unités monde tant que `scaled` n'a pas été appelée.**
@@ -101,7 +101,7 @@ pub(super) fn draw_sticky(
     pixmap: &mut PixmapMut,
     ann: &Annotation,
     selected: bool,
-    (editing, presence): (Option<&TextEditSession>, f32),
+    (editing, presence, premiere): (Option<&TextEditSession>, f32, usize),
 ) {
     let Annotation::Sticky {
         x,
@@ -140,7 +140,8 @@ pub(super) fn draw_sticky(
                 ),
                 presence,
                 text: editing.map(|e| e.buffer.as_str()).unwrap_or(text.as_str()),
-                world_width: w as f32,
+                monde: (w as f32, h as f32),
+                premiere,
                 // La phase se **lit** (BLINK-1), elle ne se recalcule pas dans le dessin.
                 cursor: editing
                     .filter(|s| s.curseur_visible)
@@ -169,8 +170,10 @@ struct Paper<'a> {
     /// Sa présence (ESTOMPE-1) : son ombre la suit.
     presence: f32,
     text: &'a str,
-    /// La largeur du papier en unités monde : le reflux se calcule avant la mise à l'échelle.
-    world_width: f32,
+    /// La taille du papier en unités monde : le reflux se calcule avant la mise à l'échelle.
+    monde: (f32, f32),
+    /// La première ligne qu'on lui a demandée, s'il défile ([`serre`]).
+    premiere: usize,
     /// Position du curseur d'édition à dessiner, si la session clignote « allumé ».
     cursor: Option<usize>,
     /// Ce qui est sélectionné dans la saisie — vide hors d'elle (fiche 188).
@@ -205,19 +208,24 @@ fn draw_paper(
     }
 
     // Le reflux se calcule en unités monde, avant la mise à l'échelle (WRAP-1).
-    let mise = sticky_text_layout(ctx.typography, paper.text, paper.world_width);
+    let mise = sticky_text_layout(ctx.typography, paper.text, paper.monde.0);
+    let texte = (paper.text, mise.line_count());
+    let serre = serre::papier_de(paper.monde, texte, paper.premiere).scaled(ctx.scale);
+    let montrees = serre.fenetre.premiere..serre.fenetre.premiere + serre.fenetre.visibles;
     // SCALE-2 — sous le seuil, une lettre ne se lit plus : le gris de chaque ligne (GRIS-1).
     if !ctx.scale.draws_detail() {
-        let lines: Vec<(usize, usize)> = mise.lines.iter().map(|l| (l.start, l.end)).collect();
+        let lines: Vec<(usize, usize)> = (mise.lines[montrees].iter())
+            .map(|l| (l.start, l.end))
+            .collect();
         draw_paper_gris(ctx, pixmap, at, layout, (paper, &lines));
         return;
     }
-    draw_paper_text(ctx, pixmap, at, layout, paper, &mise);
+    draw_paper_text(ctx, pixmap, at, layout, paper, (&mise, montrees));
+    crate::renderer::card::signe::poser(ctx, pixmap, at, &serre, paper.ink);
 }
 
 /// **GRIS-1 — de loin, le gris de chaque ligne du papier** (fiche 95) : la loi des nœuds de texte
-/// ([`crate::typography::forme_grise`]), sur les lignes que le papier montre — celles qui
-/// tiennent au-dessus de sa marge du bas (STICKY-FIT-1).
+/// ([`crate::typography::forme_grise`]), sur les lignes que le papier montre.
 fn draw_paper_gris(
     ctx: &Pass,
     pixmap: &mut PixmapMut,
@@ -229,12 +237,8 @@ fn draw_paper_gris(
     if zoom <= 0.0 {
         return;
     }
-    let floor = at.1 + layout.height - layout.pad;
     let mut y = at.1 + layout.pad;
     for &(start, end) in lines {
-        if y + layout.line_height > floor + 1e-3 {
-            break;
-        }
         let lettres = crate::typography::signes::signes(&paper.text[start..end])
             .map(|(_, c)| (c, Some(Face::Regular)));
         let (largeur, encre) = ctx.typography.gris(lettres, STICKY_FONT);
@@ -373,19 +377,13 @@ pub(crate) fn sticky_text_layout(typography: &Typography, content: &str, width: 
     )
 }
 
-/// Ses lignes visuelles, en tranches d'octets de `content`.
-fn sticky_lines(typography: &Typography, content: &str, width: f32) -> Vec<(usize, usize)> {
-    let mise = sticky_text_layout(typography, content, width);
-    mise.lines.iter().map(|l| (l.start, l.end)).collect()
-}
-
 fn draw_paper_text(
     ctx: &Pass,
     pixmap: &mut PixmapMut,
     at: (f32, f32),
     layout: &StickyLayout,
     paper: &Paper<'_>,
-    mise: &TextLayout,
+    (mise, montrees): (&TextLayout, std::ops::Range<usize>),
 ) {
     let encre = Ink {
         text: paper.ink,
@@ -393,16 +391,20 @@ fn draw_paper_text(
         link: paper.ink,
         eclat: paper.ink,
         erreur: ctx.theme.danger,
+        en_code: paper.ink,
         code: crate::theme::EncresDuCode::unies(paper.ink),
     };
-    // STICKY-FIT-1 : le papier est fixe, une ligne qui ne tient plus n'est pas dessinée.
-    let floor = at.1 + layout.height - layout.pad;
     let gauche = at.0 + layout.pad;
     let mut cur_y = at.1 + layout.pad;
-    let mut cursor_drawn = false;
+    // La première ligne qui tient le curseur, cherchée dans toutes : cachée, elle ne le prête pas à une autre.
+    let du_curseur = paper.cursor.and_then(|i| {
+        (mise.lines.iter())
+            .position(|l| i >= l.start && i <= l.end)
+            .or(mise.lines.len().checked_sub(1))
+    });
     for (num, line) in mise.lines.iter().enumerate() {
-        if cur_y + layout.line_height > floor + 1e-3 {
-            break;
+        if !montrees.contains(&num) {
+            continue;
         }
         // Le surlignage passe sous le texte (fiche 188), comme dans un nœud de texte.
         let corps = (layout.font, layout.line_height);
@@ -425,11 +427,7 @@ fn draw_paper_text(
             paper.text,
         );
         let (start, end) = (line.start, line.end);
-        let last = num + 1 == mise.lines.len();
-        if let Some(idx) = paper
-            .cursor
-            .filter(|&i| !cursor_drawn && i >= start && (i <= end || last))
-        {
+        if let Some(idx) = paper.cursor.filter(|_| du_curseur == Some(num)) {
             let (prefix_w, _) = ctx.typography.measure_text(
                 &paper.text[start..idx.clamp(start, end)],
                 layout.font,
@@ -442,7 +440,6 @@ fn draw_paper_text(
                 ctx.scale,
                 paper.ink,
             );
-            cursor_drawn = true;
         }
         cur_y += layout.line_height;
     }
@@ -517,7 +514,7 @@ mod tests {
         let note = Annotation::sticky("n", 0.0, 0.0, "");
         let peindre = |choisi: bool| {
             let mut p = tiny_skia::Pixmap::new(300, 300).expect("pixmap");
-            draw_sticky(&ctx, &mut p.as_mut(), &note, choisi, (None, 1.0));
+            draw_sticky(&ctx, &mut p.as_mut(), &note, choisi, (None, 1.0, 0));
             p
         };
         let (avec, sans) = (peindre(true), peindre(false));
@@ -574,7 +571,13 @@ mod tests {
                 curseur_visible: false,
             };
             let mut p = tiny_skia::Pixmap::new(300, 200).expect("pixmap");
-            draw_sticky(&ctx, &mut p.as_mut(), &note, false, (Some(&session), 1.0));
+            draw_sticky(
+                &ctx,
+                &mut p.as_mut(),
+                &note,
+                false,
+                (Some(&session), 1.0, 0),
+            );
             p
         };
         let (avec, sans) = (

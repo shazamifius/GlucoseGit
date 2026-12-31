@@ -51,7 +51,7 @@ pub fn du_noeud(projet: &Project, nom: &str) -> String {
     if let Some(reste) = nom.strip_prefix("le ") {
         return format!("du {reste}");
     }
-    "d'un nœud, retiré depuis".into()
+    "de ce qui a été retiré depuis".into()
 }
 
 /// Le nœud que cette édition retire, dit de même : il n'est plus dans le document, elle seule le porte encore.

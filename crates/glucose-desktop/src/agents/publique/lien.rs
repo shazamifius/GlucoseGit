@@ -221,12 +221,12 @@ fn servir(
     let mut pouls = Battement::default();
     loop {
         if signaux.arrete() {
-            return "porte fermée".into();
+            return "accès fermé".into();
         }
         if let Err(e) = rendre(canal.as_mut(), &reponses, &partage.guichet) {
             return e;
         }
-        if let Err(e) = pouls.battre(canal.as_mut(), false, "le relais ne répond plus") {
+        if let Err(e) = pouls.battre(canal.as_mut(), false, "le serveur ne répond plus") {
             return e;
         }
         match canal.recevoir(ECOUTE) {

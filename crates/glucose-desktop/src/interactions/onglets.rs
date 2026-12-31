@@ -200,12 +200,15 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// Un board de plus, nommé d'après le nombre d'onglets — comme Glucose Tauri.
+    /// Un tableau de plus : son rang parmi les onglets, ou le premier nombre libre après lui.
     ///
     /// Sans message : l'onglet neuf paraît et s'allume, et un toast ne dirait rien que l'œil
     /// ne voie déjà.
     pub(crate) fn ajouter_un_onglet(&mut self) {
-        let name = format!("Board {}", self.store.onglets().count() + 1);
+        let rang = self.store.onglets().count() + 1;
+        let pris = |nom: &String| self.store.onglets().any(|(_, n, _)| n == nom);
+        let mut noms = (rang..).map(glucose_core::types::Board::nom_d_office);
+        let name = noms.find(|nom| !pris(nom)).unwrap_or_default();
         let id = self.store.add_board(name);
         self.store.set_active_board_id(id);
         self.sonder();

@@ -79,6 +79,34 @@ fn test_ranger_2_un_dossier_glisse_ne_se_vise_pas() {
     assert_eq!(app.glisser.depot, None);
 }
 
+/// **🐞 505 : au-dessus de son propre miroir, un dossier n'annonce rien**, et lâché là, il reste sur le tableau : dedans, il
+/// s'ouvrirait lui-même.
+#[test]
+fn bug_505_un_dossier_au_dessus_de_son_miroir_n_annonce_rien() {
+    let mut app = app();
+    un_dossier_a_droite(&mut app);
+    let ici = app.store.project.active_board_id.clone();
+    let miroir = app.store.try_mirror_folder(&ici, "d", 900.0, -75.0);
+    let miroir = miroir.expect("un miroir");
+    app.store.clear_selection();
+    render(&mut app);
+    let sur_le_miroir = |app: &mut GlucoseApp| {
+        let (sx, sy) = app.store.viewport().vers_l_ecran((1000.0, 0.0));
+        app.handle_item_drag_move(sx, sy);
+    };
+    app.store.selected_folder_ids = vec!["d".to_string()].into();
+    app.init_item_drag(400.0, 0.0);
+    sur_le_miroir(&mut app);
+    assert_eq!(app.glisser.depot, None);
+    app.abandonner_le_glisser();
+    // L'envers : la photo, elle, y entrerait.
+    app.store.set_selected_image_ids(vec!["I1".into()]);
+    app.store.selected_folder_ids = Vec::new().into();
+    app.init_item_drag(0.0, 0.0);
+    sur_le_miroir(&mut app);
+    assert_eq!(app.glisser.depot, Some(miroir));
+}
+
 /// **`Échap` pendant le glisser** : plus de dossier visé, rien de rangé.
 #[test]
 fn test_ranger_2_echap_n_y_range_rien() {

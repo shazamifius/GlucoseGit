@@ -100,6 +100,8 @@ fn en_pixels(n: f64) -> Precision {
         introuvable: false,
         eclats: Vec::new(),
         rails: Vec::new(),
+        groupe: None,
+        dessous: false,
         tuile: None,
     }
 }

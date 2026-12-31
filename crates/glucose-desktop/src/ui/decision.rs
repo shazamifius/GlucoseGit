@@ -15,9 +15,48 @@ use crate::params::Pointer;
 use crate::theme::Theme;
 use crate::typography::Typography;
 use glucose_core::store::Store;
-use tiny_skia::PixmapMut;
+use tiny_skia::{Color, PixmapMut, Rect};
+
+/// **La part du groupe qu'on dessine** (fiche 708) : tout, voile compris ; ou, quand la carte pose le voile, ce qu'il assombrit, puis
+/// ce qui passe devant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    Tout,
+    Derriere,
+    Devant,
+}
+
+/// Ce qui est devant le voile.
+#[derive(Clone, Copy, PartialEq)]
+enum Devant {
+    Question,
+    /// Une feuille de l'interface neuve, au téléphone ; à la souris, un panneau n'assombrit rien.
+    Feuille,
+}
 
 impl UiState {
+    fn devant(&self) -> Option<Devant> {
+        if self.question.is_some() {
+            return Some(Devant::Question);
+        }
+        let menu = self.onglets.menu.as_ref();
+        let feuille = self.context_menu_at.is_some() && self.neuve_etroite();
+        (feuille && super::neuve::panneau::est_un_panneau(menu)).then_some(Devant::Feuille)
+    }
+
+    /// **Combien l'écran s'assombrit** derrière ce qui attend, de 0 à 1 ; rien si rien ne l'assombrit.
+    pub fn voile(&self) -> Option<f32> {
+        self.devant().map(|d| match d {
+            Devant::Question => question::VOILE,
+            Devant::Feuille => super::neuve::panneau_dessin::VOILE,
+        })
+    }
+
+    /// Quelque chose de ce groupe est-il derrière le voile ?
+    pub fn attend_derriere_le_voile(&self, store: &Store) -> bool {
+        store.compte_de_la_selection() > 0 || !self.rien_que_des_barres_derriere()
+    }
+
     /// **Y a-t-il quelque chose qui attend une décision ?** — la réunion des conditions de
     /// chaque dessin de ce groupe : une sélection (la barre d'action, et les options de flèche
     /// qui se posent sur elle), l'éditeur d'ancres, un message, un menu, une question, la roue —
@@ -34,13 +73,18 @@ impl UiState {
 
     /// Rien de ce groupe ne se montre, hors les barres d'une sélection.
     fn rien_que_des_barres(&self) -> bool {
+        self.devant().is_none() && self.rien_que_des_barres_derriere()
+    }
+
+    /// Rien d'autre qu'elles derrière le voile, s'il y en a un.
+    fn rien_que_des_barres_derriere(&self) -> bool {
+        let devant = self.devant();
         let autre = self.frise.is_some()
             || self.zen
             || self.ancrage.is_some()
             || self.current_toast.is_some()
-            || self.context_menu_at.is_some()
-            || self.coller.is_some()
-            || self.question.is_some()
+            || self.context_menu_at.is_some() && devant != Some(Devant::Feuille)
+            || self.coller.is_some() && devant.is_none()
             || self.roue.is_some()
             || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit);
         !autre
@@ -52,10 +96,13 @@ impl UiState {
         &self,
         store: &Store,
         (typo, theme): (&Typography, &Theme),
-        ecran: (f32, f32),
+        (ecran, part): ((f32, f32), Part),
     ) -> Option<ImageDesBarres> {
-        self.rien_que_des_barres()
-            .then(|| (Barres::placer(store, self, typo, ecran), theme.clone()))
+        let seules = match part {
+            Part::Derriere => self.rien_que_des_barres_derriere(),
+            _ => self.rien_que_des_barres(),
+        };
+        seules.then(|| (Barres::placer(store, self, typo, ecran), theme.clone()))
     }
 
     /// **Le document dont la sélection porte des barres** ; aucun devant le passé, où elles ne se montrent pas.
@@ -85,8 +132,11 @@ impl Barres {
             return None;
         }
         let (visible, scale) = (ui.ecran_visible(ecran), ui.scale_factor);
-        let action =
+        let mut action =
             action_bar::layout_action_bar(store, typo, (visible, scale), ui.origine_du_groupe);
+        if let Some(barre) = &mut action {
+            barre.dire_l_arme(crate::interactions::geste_de_photo::arme(store, ui));
+        }
         let mut barres = Self {
             action,
             fleches: None,
@@ -170,6 +220,84 @@ pub fn poser_les_reponses_attendues(
     (typo, theme): (&Typography, &Theme),
     pointer: Pointer,
 ) {
+    poser_une_part(pixmap, (store, ui), (typo, theme), pointer, Part::Tout);
+}
+
+/// Le même groupe, ou une part de lui ([`Part`]).
+pub fn poser_une_part(
+    pixmap: &mut PixmapMut,
+    (store, ui): (&Store, &UiState),
+    kit: (&Typography, &Theme),
+    pointer: Pointer,
+    part: Part,
+) {
+    if part != Part::Devant {
+        poser_derriere(pixmap, (store, ui), kit, pointer);
+    }
+    if part == Part::Derriere {
+        return;
+    }
+    if let Some(voile) = ui.voile().filter(|_| part == Part::Tout) {
+        voiler(pixmap, voile);
+    }
+    let devant = ui.devant();
+    if devant == Some(Devant::Feuille) {
+        poser_le_menu(pixmap, (store, ui), kit, pointer);
+    }
+    if let Some((q, _)) = &ui.question {
+        let ecran = (pixmap.width() as f32, pixmap.height() as f32);
+        let ecran = ui.ecran_de_la_question(ecran);
+        let placee = question::placer(q, kit.0, ecran, ui.scale_factor);
+        let ou = (pointer.x, pointer.y);
+        question::dessiner(pixmap, &placee, kit, ou, ui.scale_factor);
+    }
+    // « Coller » vise un champ, celui d'une question compris : il passe devant elle.
+    if devant.is_some() {
+        poser_coller(pixmap, (store, ui), kit, pointer);
+    }
+}
+
+/// Ce qui est derrière attend la réponse.
+fn voiler(pixmap: &mut PixmapMut, voile: f32) {
+    let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
+    let noir = Color::from_rgba(0.0, 0.0, 0.0, voile).unwrap_or(Color::BLACK);
+    if let Some(tout) = Rect::from_xywh(0.0, 0.0, w, h) {
+        crate::renderer::scale::fill_crisp(pixmap, tout, noir);
+    }
+}
+
+/// « Coller », au point où le doigt a tenu.
+fn poser_coller(
+    pixmap: &mut PixmapMut,
+    (store, ui): (&Store, &UiState),
+    kit: (&Typography, &Theme),
+    pointer: Pointer,
+) {
+    if let Some((at, _)) = &ui.coller {
+        let ouvert = (*at, Some(&super::onglets::MenuDesOnglets::Champ), true);
+        dessiner_le_menu(pixmap, (ui, store), kit, ouvert, pointer);
+    }
+}
+
+/// Le menu ouvert.
+fn poser_le_menu(
+    pixmap: &mut PixmapMut,
+    (store, ui): (&Store, &UiState),
+    kit: (&Typography, &Theme),
+    pointer: Pointer,
+) {
+    if let Some(at) = ui.context_menu_at {
+        let ouvert = (at, ui.onglets.menu.as_ref(), ui.menu_au_doigt);
+        dessiner_le_menu(pixmap, (ui, store), kit, ouvert, pointer);
+    }
+}
+
+fn poser_derriere(
+    pixmap: &mut PixmapMut,
+    (store, ui): (&Store, &UiState),
+    (typo, theme): (&Typography, &Theme),
+    pointer: Pointer,
+) {
     let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
     let visible = ui.ecran_visible((w, h));
     super::arret::dessiner(pixmap, store, ui, (typo, theme));
@@ -181,19 +309,11 @@ pub fn poser_les_reponses_attendues(
         let main = (pointer.x, pointer.y);
         super::zen::dessiner(pixmap, ui, (typo, theme), ((w, h), main));
     }
-    if let Some(at) = ui.context_menu_at {
-        let ouvert = (at, ui.onglets.menu.as_ref(), ui.menu_au_doigt);
-        dessiner_le_menu(pixmap, (ui, store), (typo, theme), ouvert, pointer);
+    if ui.devant() != Some(Devant::Feuille) {
+        poser_le_menu(pixmap, (store, ui), (typo, theme), pointer);
     }
-    if let Some((q, _)) = &ui.question {
-        let placee = question::placer(q, typo, visible.cotes(), ui.scale_factor);
-        let ou = (pointer.x, pointer.y);
-        question::dessiner(pixmap, &placee, (typo, theme), ou, ui.scale_factor);
-    }
-    // « Coller » vise un champ, celui d'une question compris : il passe devant elle.
-    if let Some((at, _)) = &ui.coller {
-        let ouvert = (*at, Some(&super::onglets::MenuDesOnglets::Champ), true);
-        dessiner_le_menu(pixmap, (ui, store), (typo, theme), ouvert, pointer);
+    if ui.devant().is_none() {
+        poser_coller(pixmap, (store, ui), (typo, theme), pointer);
     }
 }
 
@@ -206,6 +326,10 @@ fn dessiner_le_menu(
     pointer: Pointer,
 ) {
     let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
+    if let Some(p) = super::neuve::panneau::placer(store, ui, lequel, (w, h)) {
+        let main = ((pointer.x, pointer.y), ui.scale());
+        return super::neuve::panneau_dessin::dessiner(pixmap, &p, (typo, theme), main);
+    }
     let Some(menu) = context_menu::layout_context_menu(
         store,
         (typo, ui),

@@ -158,7 +158,7 @@ fn dire_le_moteur_tombe(tombe: &crate::present::echelle::Tombe) -> String {
 /// **La boîte noire** (fiche 45) : ce qui se passe, écrit au fil de l'eau ; et comment la session
 /// d'avant a fini, rendu au lancement. Puis la boîte noire qui voyage (fiche 54) : avec son accord,
 /// les sessions closes partent.
-fn ouvrir_la_boite_noire(
+pub(crate) fn ouvrir_la_boite_noire(
     app: &mut GlucoseApp,
     dossier: &Path,
 ) -> Option<crate::boite_noire::bilan::Bilan> {
@@ -175,6 +175,7 @@ fn ouvrir_la_boite_noire(
         .map(|b| b.chemin().to_path_buf());
     app.lancement.telemetrie =
         crate::telemetrie::Telemetrie::habiter(dossier.to_path_buf(), session);
+    app.lancement.deja_ouvert = precedente.is_some();
     precedente
 }
 

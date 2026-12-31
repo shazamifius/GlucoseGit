@@ -4,6 +4,7 @@ pub(crate) mod accueil;
 pub mod agents;
 mod arbre;
 mod attentes;
+mod c_est_moi;
 #[cfg(target_os = "linux")]
 mod certificats_reglage;
 pub mod collaborer;
@@ -14,18 +15,24 @@ mod demandes;
 mod discussion;
 mod disposition;
 mod ecran;
+mod essais_reglage;
 mod evenements;
 pub(crate) mod fenetre;
+pub(crate) mod feuille;
 mod fin;
 pub mod focus;
 mod gere;
 pub(crate) mod geste_retour;
+mod grain_reglage;
+mod interface_reglage;
 pub mod lancement;
+mod lumiere_reglage;
 mod memoire;
 mod minicarte_reglage;
 mod mises_a_jour_reglage;
 mod moteur_reglage;
 mod mouvement;
+pub(crate) mod non_lus;
 mod peinture;
 pub mod plugins;
 pub mod porte_publique;
@@ -38,6 +45,7 @@ pub mod reveil;
 mod rideaux;
 pub mod scenario;
 mod terrain;
+mod texte_nu_reglage;
 pub(crate) mod touches;
 mod vie;
 
@@ -121,6 +129,8 @@ pub struct GlucoseApp {
     image_attendue: bool,
     /// D'où vient chaque image : la main, une raison de réveil, un dépôt, ou le système.
     pub(crate) provenance: reveil::Provenance,
+    /// Ce qu'il n'a pas encore lu (LU-1) : cela ne sort pas de cet appareil.
+    pub(crate) non_lus: non_lus::NonLus,
     /// Le bouton gauche tient-il la minimap ?
     ///
     /// Tant qu'il tient, la destination du vol **suit le curseur** : c'est le voyage continu
@@ -400,6 +410,7 @@ impl GlucoseApp {
             rythme_de_l_image: crate::chronique::rythme::Mesure::default(),
             image_attendue: false,
             provenance: reveil::Provenance::default(),
+            non_lus: non_lus::NonLus::default(),
             tempo: crate::tempo::Tempo::nouveau(),
             minimap_tenue: false,
             horloge: crate::horloge::Horloge::nouvelle(),

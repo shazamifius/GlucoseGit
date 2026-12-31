@@ -921,4 +921,23 @@ mod tests {
             "le halo s'écarte de {pire} niveaux des huit copies"
         );
     }
+
+    /// **Une plume à des milliards de pixels reste loin** (fiche 406) : repliée, elle reviendrait poser sa lettre à l'écran. Le
+    /// document au hasard ne l'atteint plus depuis que le monde a un bord (fiche 409) ; les panneaux, eux, n'en ont pas.
+    #[test]
+    fn plume_406_a_des_milliards_de_pixels_rien_ne_se_pose() {
+        let typo = Typography::new();
+        let style = TextStyle {
+            size: 14.0,
+            color: Color::WHITE,
+            face: Face::Regular,
+        };
+        for loin in [4e9_f32, -4e9] {
+            for (x, y, decale) in [(loin, 0.0, (9, 0)), (0.0, loin, (0, 9))] {
+                let mut image = Pixmap::new(64, 64).expect("tampon");
+                typo.draw_text_offset(&mut image.as_mut(), "jgA", x, y, decale, style);
+                assert!(image.data().iter().all(|o| *o == 0), "{x}, {y}");
+            }
+        }
+    }
 }

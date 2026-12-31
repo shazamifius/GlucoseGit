@@ -28,6 +28,37 @@ fn test_la_selection_ne_se_groupe_que_s_il_y_a_une_boite() {
     assert!(!store.peut_grouper_la_selection());
 }
 
+/// **La réponse courte est celle de la loi entière** : pour chaque choix d'un tableau où une membrane en porte une autre, un
+/// texte et une flèche, « peut-on grouper ? » dit ce que diraient les racines et leur boîte.
+#[test]
+fn test_666_la_reponse_courte_dit_ce_que_dit_la_loi() {
+    let mut store = Store::new("g");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, Annotation::membrane("m", 0.0, 0.0, 900.0, 900.0));
+    store.add_annotation(&board, Annotation::membrane("n", 50.0, 50.0, 400.0, 400.0));
+    texte(&mut store, "a", 100.0, 100.0);
+    store.add_annotation(&board, Annotation::arrow("f", 0.0, 0.0, 10.0, 10.0));
+    store.add_image(&board, BoardImage::new("i", 2000.0, 0.0, 10.0, 10.0));
+    let noms = ["m", "n", "a", "f", "parti"];
+    for masque in 0..64u32 {
+        let choix = (0..5).filter(|k| masque & (1 << k) != 0);
+        store.set_selected_annotation_ids(choix.map(|k| noms[k].to_string()).collect());
+        let photo = if masque & 32 != 0 {
+            vec!["i".to_string()]
+        } else {
+            Vec::new()
+        };
+        store.set_selected_image_ids(photo);
+        let tableau = store.active_board().expect("le tableau");
+        let loi = boite_du_groupe(tableau, &racines(tableau, &store.choisis_a_grouper()));
+        assert_eq!(
+            store.peut_grouper_la_selection(),
+            loi.is_some(),
+            "{masque:b}"
+        );
+    }
+}
+
 #[test]
 fn test_un_agent_groupe_ce_qu_il_nomme_ou_apprend_pourquoi_pas() {
     let mut store = Store::new("g");

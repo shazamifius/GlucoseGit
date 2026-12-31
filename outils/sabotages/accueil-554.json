@@ -1,0 +1,197 @@
+[
+  {
+    "nom": "554 : une entrée déjà dans le document se pose de nouveau",
+    "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
+    "avant": "                Suite::Finis => effacer(chemin),",
+    "apres": "                Suite::Finis => livrees.extend(lire(chemin).map(|p| (chemin.clone(), p))),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : une entrée posée et jamais écrite est perdue",
+    "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
+    "avant": "                Suite::Absents => livrees.extend(lire(chemin).map(|p| (chemin.clone(), p))),",
+    "apres": "                Suite::Absents => livrees.extend(None::<(PathBuf, Partage)>),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : l'entrée d'un autre document se livre ici",
+    "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
+    "avant": "                Suite::Ailleurs => {}\n",
+    "apres": "                Suite::Ailleurs => livrees.extend(lire(chemin).map(|p| (chemin.clone(), p))),\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : une intention rejouée se pose deux fois",
+    "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
+    "avant": "            return Garde::DejaLa;\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : la même image, partagée exprès, ne se pose qu'une fois",
+    "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
+    "avant": "            anciennes[rang].1 = 0;\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : un champ perd ses tabulations",
+    "fichier": "crates/glucose-desktop/src/plateforme/accueil.rs",
+    "avant": "entete.push_str(&format!(\"{quoi}\\t{}\\n\", echapper(champ)));",
+    "apres": "entete.push_str(&format!(\"{quoi}\\t{}\\n\", champ));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : ce qui est posé ne se marque pas",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "        if let Err(e) = accueil::marquer(&entree, &self.nom_du_document(), posees) {",
+    "apres": "        if let Err(e) = accueil::marquer(&entree, \"\", posees) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : ce qui est écrit reste à l'accueil",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "                accueil::effacer(&e.entree);",
+    "apres": "                let _ = &e.entree;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 et 562 : l'entrée s'efface avant que son image soit scellée",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "            let toutes = e.cles.iter().all(|cle| objets.est_scellee(cle));",
+    "apres": "            let toutes = e.cles.iter().all(|cle| !cle.is_empty() || objets.est_scellee(cle));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 et 562 : un nœud sans son image passe pour fini",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "            false => Suite::SansImages,",
+    "apres": "            false => Suite::Finis,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 et 562 : l'image d'un nœud ne lui est pas rendue",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "                e.sceller_des_octets(&cle, octets);",
+    "apres": "                let _ = (e, octets);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : la marque ne suit pas un document qui change de fichier",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "        crate::plateforme::accueil::suivre(avant, apres);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  },
+  {
+    "nom": "554 : le premier partage d'un document neuf ne se marque pas",
+    "fichier": "crates/glucose-desktop/src/interactions/depot_web/accueil.rs",
+    "avant": "        if let Err(e) = self.s_assurer_d_un_fichier() {\n",
+    "apres": "        if self.disque.ecriture.is_none() {\n            let e = \"aucun\";\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_554"
+    ]
+  }
+]

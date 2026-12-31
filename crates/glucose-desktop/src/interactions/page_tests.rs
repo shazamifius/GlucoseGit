@@ -145,7 +145,7 @@ fn page_202_une_page_sans_image_pose_sa_legende() {
     assert!(app.store.active_board().expect("").images.is_empty());
 }
 
-/// **Hors ligne, le lien reste, et le message dit pourquoi** — aucun geste de plus.
+/// **Hors ligne, le lien reste, et le message dit pourquoi, et que l'image se redemandera** (🐞 545) — aucun geste de plus.
 #[test]
 fn page_202_sans_reseau_le_lien_reste_et_le_dit() {
     let mut app = app();
@@ -156,7 +156,7 @@ fn page_202_sans_reseau_le_lien_reste_et_le_dit() {
     assert_eq!(textes(&app), [format!("[{ADRESSE}]({ADRESSE})")]);
     assert_eq!(app.store.undo_depth(), gestes, "aucun geste");
     let message = app.ui.toast_message().expect("un message").to_string();
-    assert!(message.contains("Page introuvable"), "{message}");
+    assert!(message.contains("la redemandera"), "{message}");
     assert!(message.contains("délai dépassé"), "{message}");
 }
 

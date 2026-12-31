@@ -234,7 +234,7 @@ impl Fil {
             let presse = self.signaux.prendre_la_presse();
             let envoye = rendre(canal.as_mut(), &reponses, &self.partage.guichet)
                 .and_then(|()| self.prendre_si_voulue(canal.as_mut(), tour))
-                .and_then(|()| pouls.battre(canal.as_mut(), presse, "le relais ne répond plus"));
+                .and_then(|()| pouls.battre(canal.as_mut(), presse, "le serveur ne répond plus"));
             if envoye.is_err() {
                 // Le relais a pu fermer en disant pourquoi : ce mot est encore à lire.
                 while let Ok(Some(_)) = canal.recevoir(ECOUTE) {}

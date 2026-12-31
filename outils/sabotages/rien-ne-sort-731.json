@@ -1,0 +1,77 @@
+[
+  {
+    "nom": "726 : un export prend les essais de l'écran",
+    "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+    "avant": "theme: self.theme_qui_sort(),",
+    "apres": "theme: self.renderer.theme.clone(),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_rien_d_allume"
+    ]
+  },
+  {
+    "nom": "726 : un preset qu'on donne emporte les essais",
+    "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+    "avant": "        self.composer(&couche, false).0",
+    "apres": "        self.composer(&couche, true).0",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_rien_d_allume"
+    ]
+  },
+  {
+    "nom": "731 : « Texte nu » sort avec l'image",
+    "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+    "avant": "theme.texte_nu = a_l_essai && ",
+    "apres": "theme.texte_nu = ",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_rien_d_allume"
+    ]
+  },
+  {
+    "nom": "731 : le papier clair sort avec l'image",
+    "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+    "avant": "if a_l_essai && self.ui.essais",
+    "apres": "if self.ui.essais",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_rien_d_allume"
+    ]
+  },
+  {
+    "nom": "731 : la lumière de loin sort avec un preset",
+    "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+    "avant": "theme.lumiere_de_loin = a_l_essai && ",
+    "apres": "theme.lumiere_de_loin = ",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_rien_d_allume"
+    ]
+  }
+]

@@ -122,7 +122,10 @@ impl GlucoseApp {
         let air = ligne.height * s;
         let plafond = f64::from(self.ui.header_height());
         let (droite, plancher) = self.ce_qui_se_voit();
-        let dy = rapprocher((haut, haut + air), (plafond, f64::from(plancher)));
+        let place = (plafond, f64::from(plancher));
+        let id_du_bloc = &session.ann_id;
+        let montrer = (self.bloc_entier(id_du_bloc, vue, place)).unwrap_or((haut, haut + air));
+        let dy = rapprocher(montrer, place);
         let dx = rapprocher((x - air, x + air), (0.0, f64::from(droite)));
         if dx != 0.0 || dy != 0.0 {
             vue.x += dx;
@@ -134,6 +137,16 @@ impl GlucoseApp {
 }
 
 impl GlucoseApp {
+    /// **Le clavier du téléphone sorti, le bloc entier se montre** (fiche 708), du haut au bas à l'écran, s'il tient dans la place qui
+    /// reste ; sa ligne seule montrait un bloc coupé en deux, sans son bord ni ses poignées. Au bureau, rien ne couvre l'écran : la
+    /// ligne suffit, et la vue bouge moins.
+    fn bloc_entier(&self, id: &str, vue: Viewport, (debut, fin): (f64, f64)) -> Option<(f64, f64)> {
+        let boite = (self.ui.marges.clavier > 0.0).then(|| self.emprise_vue(id))??;
+        let a_l_ecran = |y: f64| vue.vers_l_ecran((0.0, y)).1;
+        let (haut, bas) = (a_l_ecran(boite.top), a_l_ecran(boite.bottom()));
+        (bas - haut <= fin - debut).then_some((haut, bas))
+    }
+
     /// **Ce qui se voit du canevas, à droite et en bas** : la fenêtre, moins le clavier et les
     /// marges du système (BORD-1), et moins les barres que la sélection fait naître en bas —
     /// pendant qu'on écrit, le nœud est choisi, et la barre de couleur, la plus haute, couvre le
@@ -403,6 +416,47 @@ mod tests {
             "la ligne juste au-dessus du bas, au pixel entier près (bogue 191) : {bas} contre {plancher}"
         );
         assert!(haut >= f64::from(app.ui.header_height()));
+    }
+
+    /// **Le clavier du téléphone sorti, le bloc se montre entier** (fiche 708), juste assez : son bas touche le clavier. Trop haut
+    /// pour la place qui reste, il laisse sa ligne seule en décider ; sans clavier, rien ne change.
+    #[test]
+    fn neuve_708_le_clavier_ne_coupe_pas_le_bloc() {
+        let bas_du_bloc = |app: &GlucoseApp| {
+            let boite = app.emprise_vue("t").expect("sa boîte");
+            (
+                vue_de(app).vers_l_ecran((0.0, boite.top)).1,
+                vue_de(app).vers_l_ecran((0.0, boite.bottom())).1,
+            )
+        };
+        for (clavier, zoom, entier) in [(300.0, 1.0, true), (300.0, 20.0, false), (0.0, 1.0, false)]
+        {
+            let (_, h) = en_saisie((100.0, 0.0), vue(0.0, 0.0, 1.0)).taille_de_la_fenetre();
+            let place = f64::from(h) - clavier;
+            // Sa première ligne se voit déjà ; son bas, non.
+            let mut app = en_saisie((100.0, (place - 40.0) / zoom), vue(0.0, 0.0, zoom));
+            app.ui.marges.clavier = clavier as f32;
+            let (haut, bas) = bas_du_bloc(&app);
+            assert!(
+                haut < place && bas > place,
+                "coupé avant : {haut} à {bas}, sur {place}"
+            );
+            app.garder_la_ligne_en_vue();
+            let (_, apres) = bas_du_bloc(&app);
+            assert_eq!(
+                (0.0..1.0).contains(&(place - apres)),
+                entier,
+                "{clavier} à {zoom} : {apres} sur {place}"
+            );
+            if clavier > 0.0 && !entier {
+                // Trop haut pour la place : sa ligne, juste au-dessus du clavier.
+                let (_, bas_de_la_ligne, _) = ligne_a_l_ecran(&app, vue_de(&app));
+                assert!(
+                    (0.0..1.0).contains(&(place - bas_de_la_ligne)),
+                    "{bas_de_la_ligne} sur {place}"
+                );
+            }
+        }
     }
 
     /// **Écrire au-delà du bord droit, de près, fait glisser la vue** : le curseur garde la hauteur

@@ -34,7 +34,7 @@ impl GlucoseApp {
 
     /// **L'ombre des nœuds choisis**, la main à `prise` de leur coin ; `facteur`, l'échelle de
     /// l'écran (des pixels par point).
-    pub(super) fn ombre_des_noeuds(
+    pub(crate) fn ombre_des_noeuds(
         &self,
         board: &str,
         prise: (f64, f64),

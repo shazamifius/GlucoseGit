@@ -28,6 +28,7 @@
 
 use super::journal::{Edit, Slot};
 use super::Store;
+use crate::types::Annotation;
 
 /// Où porter la sélection dans sa pile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +80,64 @@ impl Store {
         }
         moved
     }
+}
+
+impl Store {
+    /// **Porter la sélection devant, ou derrière, se verrait-il ?** (536, fiche 706) Seulement si un nœud
+    /// de sa couche, qu'on n'a pas choisi, la croise de ce côté : une photo sous un texte y reste, et deux
+    /// nœuds qui ne se touchent pas n'ont ni devant ni derrière.
+    pub fn l_ordre_se_verrait(&self, board_id: &str, mv: StackMove) -> bool {
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return false;
+        };
+        // Une flèche n'a pas de boîte : dans le doute, elle croise.
+        let notes_se_croisent = |a: &Annotation, b: &Annotation| {
+            couche(a) == couche(b)
+                && match (a.rect(), b.rect()) {
+                    (Some(a), Some(b)) => a.overlaps(b),
+                    _ => true,
+                }
+        };
+        un_autre_croise(
+            &b.images,
+            |i| self.selected_image_ids.contains(&i.id),
+            |a, b| a.bounds().overlaps(b.bounds()),
+            mv,
+        ) || un_autre_croise(
+            &b.annotations,
+            |a| self.selected_annotation_ids.contains(a.id()),
+            notes_se_croisent,
+            mv,
+        )
+    }
+}
+
+/// **Le rang d'une annotation dans le dessin** : les membranes, puis les textes, puis les post-it et les
+/// flèches, mêlés dans l'ordre de leur liste.
+fn couche(a: &Annotation) -> u8 {
+    match a {
+        Annotation::Membrane { .. } => 0,
+        Annotation::Text { .. } => 1,
+        Annotation::Sticky { .. } | Annotation::Arrow { .. } => 2,
+    }
+}
+
+/// Un élément qu'on n'a pas choisi en croise-t-il un choisi, devant lui (`Front`) ou derrière (`Back`) ?
+fn un_autre_croise<T>(
+    list: &[T],
+    choisi: impl Fn(&T) -> bool,
+    se_croisent: impl Fn(&T, &T) -> bool,
+    mv: StackMove,
+) -> bool {
+    (list.iter().enumerate())
+        .filter(|(_, a)| choisi(a))
+        .any(|(i, a)| {
+            let autres = match mv {
+                StackMove::Front => &list[i + 1..],
+                StackMove::Back => &list[..i],
+            };
+            autres.iter().any(|b| se_croisent(a, b) && !choisi(b))
+        })
 }
 
 /// Les rangs des éléments de `list` dont l'identité est dans `wanted`, croissants.

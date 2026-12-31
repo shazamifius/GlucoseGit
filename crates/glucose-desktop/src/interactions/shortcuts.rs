@@ -227,7 +227,7 @@ impl GlucoseApp {
         // Un glisser en cours d'abord : les nœuds reviennent à leur place, et rien d'autre — ni
         // la sélection, ni le tableau (🐞 126 : sans cette branche, Échap remontait au focus de la
         // membrane, les nœuds encore dans la main).
-        if self.abandonner_le_glisser() {
+        if self.abandonner_le_glisser() || self.renoncer_au_trace_d_une_fleche() {
             return;
         }
         // Un menu ouvert est ce qu'on annule en premier : c'est le geste le plus récent, et
@@ -271,6 +271,10 @@ impl GlucoseApp {
         // Échap lâche ce qui est choisi (CHOIX-2, fiche 294 ; 🐞 64) : la sélection se défait
         // au clavier, et `Ctrl+Z` la rend.
         if self.cancel_resize() {
+            return;
+        }
+        // Un mot allumé s'éteint d'abord : ce qui est choisi reste (fiche 714).
+        if self.eteindre_le_mot() {
             return;
         }
         if self.store.compte_de_la_selection() > 0 {
@@ -451,10 +455,13 @@ impl GlucoseApp {
     /// Porte la sélection au premier ou au dernier plan de sa couche.
     ///
     /// Sans toast : le nœud passe devant, ou derrière, et cela **se voit**. Un message qui
-    /// décrit ce que l'œil vient d'enregistrer est du bruit, pas une confirmation.
+    /// décrit ce que l'œil vient d'enregistrer est du bruit, pas une confirmation. S'il ne se verrait
+    /// pas, rien ne bouge : un `Ctrl+Z` ne déferait rien qu'on ait vu (fiche 706).
     pub(crate) fn restack(&mut self, mv: StackMove) {
         let board = self.store.project.active_board_id.clone();
-        if self.store.move_selection_in_stack(&board, mv) > 0 {
+        if self.store.l_ordre_se_verrait(&board, mv)
+            && self.store.move_selection_in_stack(&board, mv) > 0
+        {
             self.sonder();
         }
     }
@@ -498,18 +505,10 @@ impl GlucoseApp {
     /// Bascule le verrou des images sélectionnées (fiche 08 § 1.3).
     pub(crate) fn toggle_lock(&mut self) {
         let board = self.store.project.active_board_id.clone();
-        let Some(locked) = self.store.toggle_lock_selection(&board) else {
+        if self.store.toggle_lock_selection(&board).is_none() {
             return;
-        };
-        // La fiche 08 § 1.3 cite le libellé de la référence, cadenas compris. Il tourne dans
-        // un navigateur, en couleur ; l'interface de Glucose est monochrome et écrite en Inter
-        // (FONT-1), les émojis ne servant qu'au contenu (EMOJI-2). Le mot suffit — et
-        // c'est le cadre rouge qui dit la chose à l'œil, pas le toast.
-        self.ui.show_toast(if locked {
-            "Images verrouillées"
-        } else {
-            "Images déverrouillées"
-        });
+        }
+        // Rien à annoncer : le cadre rouge et le bouton « Verrouillé » le disent (fiche 676).
         self.sonder();
     }
 
@@ -545,7 +544,7 @@ impl GlucoseApp {
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let ecran = glucose_core::membrane_focus::ScreenSize {
             width: f64::from(largeur),
-            height: f64::from(hauteur),
+            height: f64::from(hauteur - crate::ui::neuve::rangee::prise_au_bas(&self.ui)),
         };
         let bandeau = f64::from(self.ui.header_height());
         if la_selection {

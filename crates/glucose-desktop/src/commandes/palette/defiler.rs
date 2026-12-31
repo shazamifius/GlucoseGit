@@ -58,6 +58,13 @@ impl GlucoseApp {
         let Some(mut etat) = self.etat_de_la_palette() else {
             return false;
         };
+        if matches!(touche, Key::Named(NamedKey::Enter)) && arriere {
+            let allume = chercher::a_allumer(&etat).is_some();
+            if allume {
+                self.repondre_a_la_question(Some(chercher::TOUS_LES_ALLUMER));
+            }
+            return allume;
+        }
         let pas: isize = match touche {
             Key::Named(NamedKey::ArrowDown) => 1,
             Key::Named(NamedKey::ArrowUp) => -1,
@@ -98,18 +105,21 @@ impl GlucoseApp {
         else {
             return;
         };
-        let ecran = self.ui.ecran_visible(self.taille_de_la_fenetre()).cotes();
+        let ecran = self.ui.ecran_de_la_question(self.taille_de_la_fenetre());
         let echelle = self.ui.scale_factor;
         let total = self.total_de_la_palette(avant);
         // Sous son titre entier, celui qu'elle porte ou non : la place ne dépend pas de ce qu'elle a déjà choisi, et rien ne tremble.
         let titre = avant.but.titre();
         let places = tiennent(q, titre, &self.renderer.typography, ecran, echelle);
-        // La liste des documents finit par « Annuler » ; « plus haut » et « plus bas » prennent chacune une place.
-        let libres = places.saturating_sub(usize::from(avant.but == But::Ouvrir));
+        // La liste des documents finit par « Annuler », une recherche par « Allumer les 25 », puis par les fonctions qu'elle nomme
+        // (fiche 666) ; « plus haut » et « plus bas » prennent chacune une place.
+        let finit = avant.but == But::Ouvrir || chercher::a_allumer(avant).is_some();
+        let libres = places.saturating_sub(usize::from(finit) + avant.fonctions.len());
         // Dans une recherche, les noms des membranes prennent aussi la leur.
         let (toutes, la_plus_haute) = match avant.but {
             But::Chercher => (
-                chercher::rails::page(&avant.trouves, 0, libres) >= total,
+                (libres > 0 || total == 0)
+                    && chercher::rails::page(&avant.trouves, 0, libres) >= total,
                 chercher::rails::la_plus_haute(&avant.trouves),
             ),
             _ => (total <= libres, 1),
@@ -219,7 +229,7 @@ pub(super) mod tests {
             app.ui.marges.clavier = clavier;
             app.suivre_la_palette();
             let (q, _) = app.ui.question.as_ref().unwrap();
-            let ecran = app.ui.ecran_visible(app.taille_de_la_fenetre()).cotes();
+            let ecran = app.ui.ecran_de_la_question(app.taille_de_la_fenetre());
             let typo = &app.renderer.typography;
             let p = crate::ui::question::placer(q, typo, ecran, app.ui.scale_factor);
             assert_eq!(p.boutons.len(), q.choix.len(), "aucune cachée");
@@ -297,7 +307,7 @@ pub(super) mod tests {
                     assert!(vues > 0);
                     serrees += usize::from(app.etat_de_la_palette().unwrap().serree);
                     let (q, _) = app.ui.question.as_ref().unwrap();
-                    let ecran = app.ui.ecran_visible((w, h)).cotes();
+                    let ecran = app.ui.ecran_de_la_question((w, h));
                     let typo = &app.renderer.typography;
                     let p = crate::ui::question::placer(q, typo, ecran, app.ui.scale_factor);
                     use crate::ui::question::Reponse;
