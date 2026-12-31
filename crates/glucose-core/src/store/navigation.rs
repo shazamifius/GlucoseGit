@@ -291,8 +291,14 @@ impl Store {
     pub fn lentilles(&self) -> crate::lentille::Lentilles<'_> {
         crate::lentille::Lentilles {
             periode: self.temporal_filter,
-            domaine: self.domaine_regarde.as_deref(),
+            domaine: (self.domaine_regarde.as_deref()).map(|id| self.domaine_et_membranes(id)),
         }
+    }
+
+    fn domaine_et_membranes<'a>(&'a self, id: &'a str) -> crate::lentille::Domaine<'a> {
+        let mut gardee = self.donnes.borrow_mut();
+        let donne = gardee.pour(&self.project.boards, self.version, id);
+        crate::lentille::Domaine { id, donne }
     }
 
     /// **La présence de ce nœud à l'écran** (ESTOMPE-1, LENTILLE-1) : entière, ou estompée si une

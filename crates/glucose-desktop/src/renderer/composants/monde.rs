@@ -454,7 +454,7 @@ fn repere_de(
         theme: kit.theme.empreinte(),
         sens: kit.sens.revision(),
         poses: kit.defilement.poses.revision(),
-        lentilles: (l.periode, l.domaine.map(str::to_string)),
+        lentilles: (l.periode, l.domaine.map(|d| d.id.to_string())),
         eclairages: eclairages.to_vec(),
         designees: designees.to_vec(),
         volants,

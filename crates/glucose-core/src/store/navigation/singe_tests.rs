@@ -167,7 +167,7 @@ fn test_les_lentilles_et_la_presence() {
         .domains_mut()
         .extend(dans_le_domaine("eau"));
     s.set_domaine_regarde(Some("eau".to_string()));
-    assert_eq!(s.lentilles().domaine, Some("eau"));
+    assert_eq!(s.lentilles().domaine.map(|d| d.id), Some("eau"));
     let board = s.project.boards[0].clone();
     let (dedans, dehors) = (&board.annotations[0], &board.annotations[1]);
     assert_eq!(s.presence(dedans.regard()), 1.0);

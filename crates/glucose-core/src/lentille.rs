@@ -11,27 +11,99 @@
 //!   pleinement), en ligne droite. C'est une demande du 9/11 sur les membranes — *l'opacité dit
 //!   l'appartenance* : un sujet qui entre pile dans sa matière est opaque, un sujet qui en dérive
 //!   plus transparent. Aucun seuil : Tauri ne comptait un domaine qu'au-delà d'un poids de 0,1.
+//! * **Un domaine posé sur une membrane vaut pour tout ce qu'elle contient** (DOM-6, 🐞 544), ici comme
+//!   dans ce qu'une IA lit : un nœud qui ne le porte pas prend le poids que lui donne sa membrane, la
+//!   plus proche d'abord ([`Donne`]).
 //! * **Deux lentilles se combinent par le minimum** — le « et » de la logique floue. Un nœud que
 //!   les deux écartent reste à [`ESTOMPE`] ; leur produit l'aurait mis à 1,4 % : caché.
 //! * **Une relation** — une flèche — suit ce qui lui appartient en propre (sa date, le domaine
 //!   regardé si elle le porte), sinon ce qu'elle relie : le moins présent de ses deux bouts
 //!   (ESTOMPE-2). Un bout libre ne retire rien.
 
+use crate::membrane_space::meres_d_abord;
 use crate::timeline::{self, TemporalFilter, ESTOMPE};
-use crate::types::{Annotation, BoardImage, DomainAssignment, TemporalAnchor};
+use crate::types::{Annotation, Board, BoardImage, DomainAssignment, Id, TemporalAnchor};
+use std::collections::HashMap;
+use std::sync::Arc;
 
 /// **Les lentilles posées** : la période que la frise garde, le domaine regardé.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Lentilles<'a> {
     pub periode: Option<TemporalFilter>,
-    pub domaine: Option<&'a str>,
+    pub domaine: Option<Domaine<'a>>,
 }
 
-/// **Ce qu'un nœud montre aux lentilles** : sa date et ses domaines.
+/// **Le domaine regardé**, et ce que les membranes en donnent.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Domaine<'a> {
+    pub id: &'a str,
+    pub donne: Arc<Donne>,
+}
+
+/// **Ce que chaque membrane donne d'un domaine à ce qu'elle contient** (DOM-6) : le poids qu'elle porte,
+/// sinon celui que lui donne la sienne. Celles qui n'en donnent rien n'y sont pas.
+pub type Donne = HashMap<Id, f64>;
+
+/// Ce que les membranes donnent du domaine regardé, gardé d'une image à l'autre tant que ni lui ni le
+/// document ne changent.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Gardee {
+    version: u64,
+    de: Id,
+    donne: Arc<Donne>,
+}
+
+impl Gardee {
+    /// Ce que les membranes de ces tableaux donnent de ce domaine, à cette version du document.
+    pub(crate) fn pour(&mut self, boards: &[Board], version: u64, domaine: &str) -> Arc<Donne> {
+        if (self.version, self.de.as_str()) != (version, domaine) {
+            *self = Self {
+                version,
+                de: domaine.to_string(),
+                donne: Arc::new(ce_que_les_membranes_donnent(boards, domaine)),
+            };
+        }
+        Arc::clone(&self.donne)
+    }
+}
+
+/// Chaque membrane après la sienne : ce que celle-ci donne est déjà su.
+fn ce_que_les_membranes_donnent(boards: &[Board], domaine: &str) -> Donne {
+    let mut donne = Donne::new();
+    for board in boards {
+        let membranes: Vec<&Annotation> = (board.annotations.iter())
+            .filter(|a| matches!(a, Annotation::Membrane { .. }))
+            .collect();
+        let rang: HashMap<&str, usize> = (membranes.iter().enumerate())
+            .map(|(i, m)| (m.id(), i))
+            .collect();
+        let meres: Vec<Option<usize>> = (membranes.iter())
+            .map(|m| rang.get(m.membrane_id()?).copied())
+            .collect();
+        for m in meres_d_abord(&meres).into_iter().map(|i| membranes[i]) {
+            let herite = || donne.get(m.membrane_id()?).copied();
+            if let Some(poids) = porte(m.domains(), domaine).or_else(herite) {
+                donne.insert(m.id().to_string(), poids);
+            }
+        }
+    }
+    donne
+}
+
+/// Le poids que ces assignations donnent à ce domaine, si elles le portent.
+fn porte(domaines: &[DomainAssignment], domaine: &str) -> Option<f64> {
+    (domaines.iter())
+        .filter(|a| a.domain_id == domaine)
+        .map(|a| a.weight)
+        .reduce(f64::max)
+}
+
+/// **Ce qu'un nœud montre aux lentilles** : sa date, ses domaines, et la membrane dont il en hérite.
 #[derive(Debug, Clone, Copy)]
 pub struct Regard<'a> {
     pub date: Option<&'a TemporalAnchor>,
     pub domaines: &'a [DomainAssignment],
+    pub membrane: Option<&'a str>,
 }
 
 impl Annotation {
@@ -40,6 +112,7 @@ impl Annotation {
         Regard {
             date: self.temporal_anchor(),
             domaines: self.domains(),
+            membrane: self.membrane_id(),
         }
     }
 }
@@ -50,21 +123,21 @@ impl BoardImage {
         Regard {
             date: self.temporal_anchor.as_ref(),
             domaines: &self.domains,
+            membrane: self.membrane_id.as_deref(),
         }
     }
 }
 
-/// **La présence de ces domaines sous le domaine regardé** : entière sans lentille ; sinon de
-/// [`ESTOMPE`] à 1, selon le poids qu'ils lui donnent.
-pub fn dans_un_domaine(domaines: &[DomainAssignment], regarde: Option<&str>) -> f32 {
+/// **La présence de ce nœud sous le domaine regardé** : entière sans lentille ; sinon de [`ESTOMPE`] à
+/// 1, selon le poids qu'il lui donne — le sien s'il le porte, sinon celui que sa membrane lui donne.
+pub fn dans_un_domaine(n: Regard<'_>, regarde: Option<&Domaine<'_>>) -> f32 {
     let Some(regarde) = regarde else {
         return 1.0;
     };
-    let poids = domaines
-        .iter()
-        .filter(|a| a.domain_id == regarde)
-        .map(|a| a.weight)
-        .fold(0.0, f64::max)
+    let herite = || regarde.donne.get(n.membrane?).copied();
+    let poids = porte(n.domaines, regarde.id)
+        .or_else(herite)
+        .unwrap_or(0.0)
         .clamp(0.0, 1.0) as f32;
     ESTOMPE + (1.0 - ESTOMPE) * poids
 }
@@ -72,7 +145,8 @@ pub fn dans_un_domaine(domaines: &[DomainAssignment], regarde: Option<&str>) -> 
 impl Lentilles<'_> {
     /// **La présence de ce nœud** : le minimum de ce que chaque lentille lui laisse.
     pub fn presence(&self, n: Regard<'_>) -> f32 {
-        timeline::presence(n.date, self.periode).min(dans_un_domaine(n.domaines, self.domaine))
+        let domaine = dans_un_domaine(n, self.domaine.as_ref());
+        timeline::presence(n.date, self.periode).min(domaine)
     }
 
     /// **La présence d'une relation** : pour chaque lentille, ce qui lui appartient en propre,
@@ -87,14 +161,12 @@ impl Lentilles<'_> {
             bouts.map(|b| b.and_then(|b| b.date)),
             self.periode,
         );
-        let domaine = match self.domaine {
+        let domaine = match &self.domaine {
             None => 1.0,
-            Some(d) if propre.domaines.iter().any(|a| a.domain_id == d) => {
-                dans_un_domaine(propre.domaines, Some(d))
-            }
+            Some(d) if porte(propre.domaines, d.id).is_some() => dans_un_domaine(propre, Some(d)),
             Some(d) => bouts
                 .iter()
-                .map(|b| b.map_or(1.0, |b| dans_un_domaine(b.domaines, Some(d))))
+                .map(|b| b.map_or(1.0, |b| dans_un_domaine(b, Some(d))))
                 .fold(1.0, f32::min),
         };
         temps.min(domaine)

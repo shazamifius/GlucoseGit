@@ -256,6 +256,9 @@ pub struct Store {
     /// § 10) : le dessin et le clic le lisent à chaque image.
     groupe: std::cell::RefCell<groupe::CadreGarde>,
 
+    /// Ce que les membranes donnent du domaine regardé (🐞 544) : chaque nœud dessiné le demande.
+    donnes: std::cell::RefCell<crate::lentille::Gardee>,
+
     /// Le glisser en cours, s'il y en a un : ce qu'il emporte et d'où chaque chose part
     /// (GLISSER-1).
     glisser: Option<glisser::Glisser>,
@@ -308,6 +311,7 @@ impl Store {
             revient: false,
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),
+            donnes: std::cell::RefCell::default(),
             glisser: None,
             poussees: poussees::Poussees::default(),
             arretees: None,
