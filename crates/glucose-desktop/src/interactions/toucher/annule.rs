@@ -59,9 +59,6 @@ impl GlucoseApp {
         self.au_relache = None;
         self.text_drag = None;
         self.ui.appui_dans_la_fenetre = None;
-        if let Some((question, _)) = &mut self.ui.question {
-            question.sous_le_doigt = None;
-        }
         // Ce qu'on tirait dans l'interface.
         self.ui.onglets.tenu = None;
         self.ui.bande_tenue = false;

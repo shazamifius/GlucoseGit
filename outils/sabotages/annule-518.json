@@ -75,21 +75,6 @@
   ]
  },
  {
-  "nom": "518 — la réponse pressée reste pressée",
-  "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
-  "avant": "            question.sous_le_doigt = None;\n",
-  "apres": "            let _ = question;\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_518"
-  ]
- },
- {
   "nom": "518 — deux doigts annulés annulent",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/annule.rs",
   "avant": "        self.toucher.bref = None;\n",

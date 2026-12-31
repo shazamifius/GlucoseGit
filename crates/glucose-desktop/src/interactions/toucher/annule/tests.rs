@@ -80,11 +80,18 @@ fn bug_518_un_geste_annule_ne_fait_rien() {
                 Some(id) => app.store.select_annotation(id.into(), false),
                 None => {}
             }
+            // Les poignées se lisent dans l'index, et l'index se fait en dessinant.
+            crate::interactions::resize::tests::render_frame(&mut app);
             app
         };
         let mut app = prete();
         let avant = etat(&app);
         jouer(&mut app, depart);
+        assert_eq!(
+            app.resize_session.is_some(),
+            quoi == "tirer un coin",
+            "{quoi} : le coin se tire, il ne glisse pas la photo"
+        );
         doigt(&mut app, 1, Ended, (0.0, 0.0));
         assert_ne!(etat(&app), avant, "{quoi}, levé, change le document");
         for (comment, fin) in annules {
@@ -189,6 +196,8 @@ fn bug_518_la_bande_du_haut_n_est_pas_le_canevas() {
         doigt(&mut app, 2, Ended, ici);
         assert_eq!(app.ui.active_tool, outil, "à {ici:?}");
         assert_eq!(app.dock_manager.droite, tiroirs, "à {ici:?}");
+        // Le nom de Glucose ouvre les réglages, et leur question prendrait tout ce qui suit.
+        assert!(app.ui.question.is_none(), "à {ici:?}");
     }
     assert_eq!(etat(&app), avant);
     assert!(!app.store.selected_image_ids.contains(&"a".to_string()));
