@@ -220,3 +220,53 @@ fn double_au_retour_range_au_meme_endroit_par_les_deux_il_n_y_est_qu_une_fois() 
     );
     assert_eq!(dedans.images[0].width, 300.0);
 }
+
+/// **L'autre le range pendant que j'y écris, sans le bouger** (🐞 577) : il est là où on l'a rangé, avec mes mots, et rien ne se pose à
+/// côté. Que le tableau existe déjà ici, ou qu'il soit né pendant mon absence.
+#[test]
+fn double_au_retour_range_la_bas_et_ecrit_ici_il_est_range_avec_mes_mots() {
+    for neuf in [false, true] {
+        let a = depart();
+        let mut l = a.clone();
+        ecrire(&mut l, "n", "mes mots");
+        l.boards[0].annotations[0].translate(7.0, 7.0);
+        l.boards[0].images[0].width = 300.0;
+        l.boards[0].folders[1].name = "Renommé".into();
+        let mut r = a.clone();
+        if neuf {
+            r.boards.push(Board::new("neuf", "Neuf"));
+        }
+        ranger(&mut r, 1 + usize::from(neuf));
+        let f = fondre(&a, &l, &r);
+        let ou = if neuf { "neuf" } else { "dedans" };
+        for id in ["n", "i", "e"] {
+            assert_eq!(lieux(&f.projet, id), [ou], "« {id} »");
+        }
+        let la = f.projet.boards.last().expect("le tableau");
+        let Annotation::Text { text, x, .. } = &la.annotations[0] else {
+            panic!("une note");
+        };
+        assert_eq!((text.as_str(), *x), ("mes mots", 100.0), "sa place");
+        assert_eq!((la.images[0].x, la.images[0].width), (100.0, 300.0));
+        assert_eq!(la.folders[0].name, "Renommé");
+        assert!(f.conflits.is_empty() && f.croises.is_empty(), "{f:?}");
+    }
+}
+
+/// L'autre l'a rangé **et** récrit : ses mots gardent la place, et les miens reviennent à l'appelant, qui les pose à côté. Rien de changé
+/// ici, rien ne part et rien ne se dit.
+#[test]
+fn double_au_retour_range_et_ecrit_la_bas_mes_mots_reviennent_a_l_appelant() {
+    let a = depart();
+    let (mut l, mut r) = (a.clone(), a.clone());
+    ecrire(&mut r, "n", "ses mots");
+    ranger(&mut r, 1);
+    let sans_moi = fondre(&a, &l, &r);
+    assert_eq!(sans_moi.projet, r);
+    assert!(sans_moi.a_envoyer.is_empty() && sans_moi.conflits.is_empty());
+    ecrire(&mut l, "n", "mes mots");
+    let f = fondre(&a, &l, &r);
+    assert_eq!(f.projet, r);
+    assert_eq!(f.croises.len(), 1, "{:?}", f.croises);
+    assert_eq!(f.croises[0].0, "n");
+}

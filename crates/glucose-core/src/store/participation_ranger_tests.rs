@@ -208,6 +208,29 @@ fn double_372_une_photo_rangee_et_remise_en_ordre_n_existe_qu_une_fois() {
     }
 }
 
+/// **La même scène sans fermer Glucose** (🐞 577) : Bob écrit dans un texte sans réseau, Alice le range ; la lettre de Bob part après.
+/// Ses mots se lisent chez les deux, une fois.
+#[test]
+fn double_577_range_par_l_une_et_ecrit_par_l_autre_sans_reseau() {
+    let (mut salle, mut alice, mut bob) = depart();
+    alice.add_annotation(T, Annotation::text("t", 0.0, 900.0, "avant"));
+    let mut d = CanvasFolder::new("d", "archive", "");
+    d.x = 3000.0;
+    alice.create_folder(T, d);
+    pareils(&mut salle, &mut alice, &mut bob, "le dossier et le texte");
+    assert!(alice.ranger_dans_un_dossier(T, "d", &["t"]).is_ok());
+    bob.ecrire_le_texte(T, "t", "avant, puis Bob");
+    finir(&mut salle, &mut alice, &mut bob);
+    for s in [&alice, &bob] {
+        let mut dits = Vec::new();
+        for b in &s.project.boards {
+            let notes = b.annotations.iter().filter_map(Annotation::own_text);
+            dits.extend(notes.map(|t| (b.id == T, t)));
+        }
+        assert_eq!(dits, [(false, "avant, puis Bob".to_string())]);
+    }
+}
+
 /// **Rien ne se perd** : Alice défait son rangement pendant que la lettre de plus voyage. Il en reste une, quelque part.
 #[test]
 fn double_372_alice_defait_pendant_ce_temps_il_en_reste_une() {

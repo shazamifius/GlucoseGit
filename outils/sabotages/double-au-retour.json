@@ -178,5 +178,65 @@
    "--",
    "double_au_retour"
   ]
+ },
+ {
+  "nom": "577 — rangé là-bas, mes mots restent dehors",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "return Some(if pas_bouge {",
+  "apres": "return Some(if pas_bouge && la.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "577 — mes mots ne partent pas",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "            f.a_envoyer.push(T::edition(la.to_string(), slot));\n",
+  "apres": "            let _ = slot;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "577 — le nœud garde la place qu'il avait ici",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "        mien.prendre_la_place_de(&siens[rang]);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
+ },
+ {
+  "nom": "577 — récrit des deux côtés, mes mots ne se disent pas",
+  "fichier": "crates/glucose-core/src/store/journal/fusion_ailleurs.rs",
+  "avant": "            siens[rang] = fondu;\n        }\n        if !pris.is_empty() {",
+  "apres": "            siens[rang] = fondu;\n        }\n        if pris.len() > 99 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "double_au_retour"
+  ]
  }
 ]
