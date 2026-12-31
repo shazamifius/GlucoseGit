@@ -103,16 +103,17 @@ fn essais_723_a_l_ecran_la_lueur_du_voisin_baisse() {
 #[test]
 fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
     // Une trace à cheval sur le bord couvre toutes les lettres.
-    la_trace_reste_dessous(("Ce qui t'attend", 120.0), (392.0, 40.0), 396);
+    la_trace_reste_dessous(("Ce qui t'attend", 120.0), (392.0, 40.0), (396, 0.4));
     // Un titre qui monte à 54, une trace à 26 du bord : elle ne tient qu'à lui. Court : plus long que sa membrane, il rapetisserait.
-    la_trace_reste_dessous(("Nuit", 2304.0), (334.0, 60.0), 344);
+    la_trace_reste_dessous(("Nuit", 2304.0), (334.0, 60.0), (344, 0.6));
 }
 
-/// Une membrane de ce titre et de cette hauteur ; la même trace près d'elle et seule ; et la ligne où l'on mesure.
+/// Une membrane de ce titre et de cette hauteur ; la même trace près d'elle et seule ; la ligne où l'on mesure, et
+/// la part de clarté qu'elle garde au plus : assez serrée pour qu'une trace posée deux fois se voie.
 fn la_trace_reste_dessous(
     (titre, hauteur): (&str, f64),
     (haut, epaisseur): (f64, f64),
-    ligne: u32,
+    (ligne, part): (u32, f64),
 ) {
     let mut app = tableau();
     let ici = app.store.project.active_board_id.clone();
@@ -147,6 +148,6 @@ fn la_trace_reste_dessous(
         let ajoute = |zone| clarte(avec, zone) - clarte(sans, zone);
         let (dessous, seule) = (ajoute((220, ligne, 30, 14)), ajoute((720, ligne, 30, 14)));
         assert!(seule > 60.0, "pleine dans le vide : {seule}");
-        assert!(dessous < 0.6 * seule, "{dessous} sous lui, {seule} seule");
+        assert!(dessous < part * seule, "{dessous} sous lui, {seule} seule");
     }
 }
