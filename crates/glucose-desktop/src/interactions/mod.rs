@@ -5,6 +5,7 @@
 //! possible, testable sans fenêtre (fiche 05 § 7.1).
 
 mod aimant;
+mod allumer;
 pub mod ancrage;
 pub(crate) mod ancre;
 pub mod arrow_edit;

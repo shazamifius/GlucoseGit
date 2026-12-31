@@ -46,6 +46,30 @@ impl IndexTenu {
     }
 }
 
+/// **La dernière rangée allume tous les résultats** (ALLUME-1) ; `Maj+Entrée` aussi.
+pub(super) const TOUS_LES_ALLUMER: Reponse = Reponse::Oui;
+
+/// **Combien de résultats s'allumeraient** : ceux qui portent les mots à la lettre, dès qu'il y en a deux —
+/// un seul, Entrée y va.
+pub(super) fn a_allumer(etat: &Etat) -> Option<usize> {
+    if etat.but != super::But::Chercher {
+        return None;
+    }
+    let exacts = etat.trouves.iter().take_while(|t| !t.a_peu_pres());
+    Some(exacts.filter(|t| s_allume(t)).count()).filter(|n| *n > 1)
+}
+
+/// La rangée elle-même.
+pub(super) fn rangee_a_allumer(etat: &Etat) -> Option<(String, Reponse)> {
+    let touche = selon_la_main("   Maj+Entrée", "");
+    a_allumer(etat).map(|n| (format!("Allumer les {n}{touche}"), TOUS_LES_ALLUMER))
+}
+
+/// Un nœud s'allume ; un tableau et un dossier, trouvés par leur nom, n'ont rien qui pâlisse.
+pub(crate) fn s_allume(t: &Trouve) -> bool {
+    matches!(t.genre, Genre::Noeud(_))
+}
+
 /// Ce que la palette dit tant qu'on n'a rien écrit.
 pub(super) const AIDE: &str = selon_la_main(
     "Textes, post-it, membranes, photos, tableaux… Entrée y va ; F3 va au suivant.",
@@ -166,7 +190,7 @@ impl GlucoseApp {
 
     /// **Un morceau de l'index**, le temps d'une image : la palette s'ouvre et s'écrit pendant qu'un grand document se lit. Vrai :
     /// il est lu.
-    pub(super) fn lire_un_morceau(&mut self) -> bool {
+    pub(crate) fn lire_un_morceau(&mut self) -> bool {
         let depart = Instant::now();
         self.avancer_l_index(|| depart.elapsed() < UN_MORCEAU)
     }

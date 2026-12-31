@@ -272,6 +272,10 @@ impl GlucoseApp {
         if self.cancel_resize() {
             return;
         }
+        // Un mot allumé s'éteint d'abord : ce qui est choisi reste (fiche 714).
+        if self.eteindre_le_mot() {
+            return;
+        }
         if self.store.compte_de_la_selection() > 0 {
             self.store.clear_selection();
             self.sonder();

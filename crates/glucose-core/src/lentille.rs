@@ -14,6 +14,8 @@
 //! * **Un domaine posé sur une membrane vaut pour tout ce qu'elle contient** (DOM-6, 🐞 544), ici comme
 //!   dans ce qu'une IA lit : un nœud qui ne le porte pas prend le poids que lui donne sa membrane, la
 //!   plus proche d'abord ([`Donne`]).
+//! * **Un mot allumé garde les nœuds qui le portent** (ALLUME-1, fiche 714) : eux entiers, les autres à
+//!   [`PALI`]. Un mot y est ou n'y est pas : rien entre les deux.
 //! * **Deux lentilles se combinent par le minimum** — le « et » de la logique floue. Un nœud que
 //!   les deux écartent reste à [`ESTOMPE`] ; leur produit l'aurait mis à 1,4 % : caché.
 //! * **Une relation** — une flèche — suit ce qui lui appartient en propre (sa date, le domaine
@@ -23,7 +25,7 @@
 use crate::membrane_space::meres_d_abord;
 use crate::timeline::{self, TemporalFilter, ESTOMPE};
 use crate::types::{Annotation, Board, BoardImage, DomainAssignment, Id, TemporalAnchor};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// **Les lentilles posées** : la période que la frise garde, le domaine regardé.
@@ -31,6 +33,48 @@ use std::sync::Arc;
 pub struct Lentilles<'a> {
     pub periode: Option<TemporalFilter>,
     pub domaine: Option<Domaine<'a>>,
+    pub allumes: Option<&'a Allumes>,
+}
+
+/// **Ce qu'un mot allumé laisse à ce qui ne le porte pas** : plus que l'[`ESTOMPE`] de la frise, parce que
+/// trois textes sur quatre cents doivent se voir au milieu des autres, et pas au milieu du vide. Un nombre
+/// de ressenti (fiche 707) : à juger à l'écran.
+pub const PALI: f32 = 0.38;
+
+/// **Les nœuds qu'un mot allume**, et leur numéro : deux allumages n'ont jamais le même, et ce qui garde
+/// une image du tableau se règle sur lui sans comparer les listes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Allumes {
+    numero: u64,
+    noeuds: HashSet<Id>,
+}
+
+impl Allumes {
+    pub(crate) fn nouveaux(numero: u64, noeuds: HashSet<Id>) -> Self {
+        Self { numero, noeuds }
+    }
+
+    pub fn numero(&self) -> u64 {
+        self.numero
+    }
+
+    /// Combien, dans tout le document.
+    pub fn nombre(&self) -> usize {
+        self.noeuds.len()
+    }
+
+    /// Ce nœud porte-t-il le mot ?
+    pub fn porte(&self, id: &str) -> bool {
+        self.noeuds.contains(id)
+    }
+
+    fn presence(&self, id: &str) -> f32 {
+        if self.porte(id) {
+            1.0
+        } else {
+            PALI
+        }
+    }
 }
 
 /// **Le domaine regardé**, et ce que les membranes en donnent.
@@ -98,9 +142,10 @@ fn porte(domaines: &[DomainAssignment], domaine: &str) -> Option<f64> {
         .reduce(f64::max)
 }
 
-/// **Ce qu'un nœud montre aux lentilles** : sa date, ses domaines, et la membrane dont il en hérite.
+/// **Ce qu'un nœud montre aux lentilles** : son nom, sa date, ses domaines, et la membrane dont il en hérite.
 #[derive(Debug, Clone, Copy)]
 pub struct Regard<'a> {
+    pub id: &'a str,
     pub date: Option<&'a TemporalAnchor>,
     pub domaines: &'a [DomainAssignment],
     pub membrane: Option<&'a str>,
@@ -110,6 +155,7 @@ impl Annotation {
     /// Ce que ce nœud montre aux lentilles.
     pub fn regard(&self) -> Regard<'_> {
         Regard {
+            id: self.id(),
             date: self.temporal_anchor(),
             domaines: self.domains(),
             membrane: self.membrane_id(),
@@ -121,6 +167,7 @@ impl BoardImage {
     /// Ce que cette photo montre aux lentilles.
     pub fn regard(&self) -> Regard<'_> {
         Regard {
+            id: &self.id,
             date: self.temporal_anchor.as_ref(),
             domaines: &self.domains,
             membrane: self.membrane_id.as_deref(),
@@ -145,7 +192,8 @@ pub fn dans_un_domaine(n: Regard<'_>, regarde: Option<&Domaine<'_>>) -> f32 {
 impl Lentilles<'_> {
     /// **La présence de ce nœud** : le minimum de ce que chaque lentille lui laisse.
     pub fn presence(&self, n: Regard<'_>) -> f32 {
-        let domaine = dans_un_domaine(n, self.domaine.as_ref());
+        let mot = self.allumes.map_or(1.0, |a| a.presence(n.id));
+        let domaine = dans_un_domaine(n, self.domaine.as_ref()).min(mot);
         timeline::presence(n.date, self.periode).min(domaine)
     }
 
@@ -169,7 +217,10 @@ impl Lentilles<'_> {
                 .map(|b| b.map_or(1.0, |b| dans_un_domaine(b, Some(d))))
                 .fold(1.0, f32::min),
         };
-        temps.min(domaine)
+        // Le mot est sur elle, ou sur tout ce qu'elle relie.
+        let sans = |b: &Regard<'_>| self.allumes.is_some_and(|a| !a.porte(b.id));
+        let palie = sans(&propre) && bouts.iter().flatten().any(sans);
+        temps.min(domaine).min(if palie { PALI } else { 1.0 })
     }
 }
 

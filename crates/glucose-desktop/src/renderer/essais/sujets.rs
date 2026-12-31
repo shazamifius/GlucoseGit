@@ -2,11 +2,12 @@
 //! au plus, chacun son côté du bord : un mélange ne se lit pas, l'œil n'en retrouve pas les deux couleurs une fois sur deux. Un
 //! texte qui ne parle nettement de rien reste presque éteint.
 //!
-//! **Un document sans domaines a quand même des sujets** : la famille de sens que l'IA de Glucose trouve à chaque texte. Une seule
-//! couleur alors, d'autant plus vive que l'IA est sûre.
+//! **Un document sans domaines a quand même des sujets** : la couleur que ce texte a déjà, choisie ou trouvée par l'IA de Glucose ;
+//! et quand elle n'est sûre de rien, celle de la membrane qui le porte. Une seule couleur alors.
 
 use super::tube::uni;
 use crate::renderer::domain::DomainTints;
+use crate::renderer::parse_hex_rgb;
 use crate::renderer::sens::SensDesTextes;
 use glucose_core::types::{Annotation, Board, DomainAssignment};
 use std::collections::HashMap;
@@ -15,13 +16,23 @@ use std::collections::HashMap;
 const SECOND: f64 = 0.3;
 /// Le plus fort d'une couleur : une page entière de textes colorés se lit des heures.
 const CALME: f64 = 0.8;
+/// Sous cette sûreté, la couleur d'une famille est presque grise : elle ne dit rien.
+const SURE: f32 = 0.3;
+/// Ce que vaut la couleur d'une membrane pour ce qu'elle porte : moins que le sujet du texte lui-même.
+const DE_LA_MEMBRANE: f32 = 0.6;
+
+/// Une membrane : ses sujets, qui valent pour ce qu'elle contient (DOM-6), sa couleur, et celle qui la porte.
+struct Porteuse<'a> {
+    sujets: &'a [DomainAssignment],
+    couleur: Option<&'a str>,
+    mere: Option<&'a str>,
+}
 
 /// Ce que les textes d'un tableau peuvent porter.
 pub(super) struct Sujets<'a> {
     teintes: &'a DomainTints,
     familles: &'a SensDesTextes,
-    /// Les sujets de chaque membrane, et la sienne : ils valent pour ce qu'elle contient (DOM-6).
-    membranes: HashMap<&'a str, (&'a [DomainAssignment], Option<&'a str>)>,
+    membranes: HashMap<&'a str, Porteuse<'a>>,
 }
 
 impl<'a> Sujets<'a> {
@@ -31,14 +42,31 @@ impl<'a> Sujets<'a> {
     ) -> Self {
         let membranes = (board.annotations_avec_rang())
             .map(|(_, a)| a)
-            .filter(|a| matches!(a, Annotation::Membrane { .. }))
-            .map(|a| (a.id(), (a.domains(), a.membrane_id())))
+            .filter_map(|a| match a {
+                Annotation::Membrane { color, .. } => Some((
+                    a.id(),
+                    Porteuse {
+                        sujets: a.domains(),
+                        couleur: color.as_deref(),
+                        mere: a.membrane_id(),
+                    },
+                )),
+                _ => None,
+            })
             .collect();
         Self {
             teintes,
             familles,
             membranes,
         }
+    }
+
+    /// Les membranes qui portent ce texte, la plus proche d'abord.
+    fn autour_de_lui<'b>(&'b self, ann: &'b Annotation) -> impl Iterator<Item = &'b Porteuse<'a>> {
+        let porteuse = |m: Option<&str>| m.and_then(|m| self.membranes.get(m));
+        // Une appartenance en boucle, dans un document abîmé, s'arrête au bout du compte.
+        std::iter::successors(porteuse(ann.membrane_id()), move |m| porteuse(m.mere))
+            .take(self.membranes.len())
     }
 
     /// Le poids de chaque sujet de ce texte : le sien, sinon celui de sa membrane, la plus proche d'abord.
@@ -52,15 +80,7 @@ impl<'a> Sujets<'a> {
             }
         };
         ajouter(ann.domains());
-        let mut dans = ann.membrane_id();
-        // Une appartenance en boucle, dans un document abîmé, s'arrête au bout du compte.
-        for _ in 0..self.membranes.len() {
-            let Some((portes, mere)) = dans.and_then(|m| self.membranes.get(m)) else {
-                break;
-            };
-            ajouter(portes);
-            dans = *mere;
-        }
+        self.autour_de_lui(ann).for_each(|m| ajouter(m.sujets));
         poids.retain(|(id, p)| *p > 0.0 && self.teintes.get(id).is_some());
         poids.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
         poids
@@ -70,7 +90,7 @@ impl<'a> Sujets<'a> {
     pub(super) fn autour(&self, ann: &Annotation) -> Option<[[f32; 4]; 4]> {
         let poids = self.poids(ann);
         let Some(&(premier, fort)) = poids.first() else {
-            return self.famille(ann);
+            return self.sa_couleur(ann);
         };
         let somme: f64 = poids.iter().map(|(_, p)| p).sum();
         // Net quand un sujet domine, pâle quand le texte se partage entre plusieurs.
@@ -83,10 +103,18 @@ impl<'a> Sujets<'a> {
         Some([a, b, a, b])
     }
 
-    /// La couleur de sa famille ; rien pour un texte dont l'IA ne dit rien.
-    fn famille(&self, ann: &Annotation) -> Option<[[f32; 4]; 4]> {
-        let couleur = self.familles.couleur_a_prendre(ann)?;
+    /// Sa couleur, si elle dit quelque chose, sinon celle de sa membrane.
+    fn sa_couleur(&self, ann: &Annotation) -> Option<[[f32; 4]; 4]> {
         let surete = self.familles.lueur(ann).1;
-        Some([uni(couleur, CALME as f32 * surete); 4])
+        let sienne = (self.familles.couleur_a_prendre(ann)).filter(|_| surete >= SURE);
+        let (couleur, part) = match sienne {
+            Some(c) => (c, surete),
+            None => {
+                let mut porteuses = self.autour_de_lui(ann);
+                let c = porteuses.find_map(|m| parse_hex_rgb(m.couleur?))?;
+                (c, DE_LA_MEMBRANE)
+            }
+        };
+        Some([uni(couleur, CALME as f32 * part); 4])
     }
 }

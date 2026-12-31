@@ -56,6 +56,8 @@ pub struct Lancement {
     pub reglages: std::path::PathBuf,
     /// Ses textes sont-ils nus (fiche 670) ? Chaque thème composé le lit.
     pub texte_nu: bool,
+    /// Éclairent-ils de loin (fiche 675) ? Lu de même.
+    pub lumiere_de_loin: bool,
     /// Qui met ce Glucose à jour, quand ce n'est pas lui (🐞 257).
     pub mis_a_jour_ailleurs: Option<Ailleurs>,
     /// La veille des mises à jour.

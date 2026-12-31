@@ -134,6 +134,8 @@ pub fn parcourir(
         );
         morceaux.into_iter().flatten().for_each(&mut recevoir);
     }
+    super::allumes::tenir(ui, store, (typo, theme), taille);
+    super::allumes::morceaux(ui).for_each(&mut recevoir);
     rail::tenir_le_rail(ui, typo, theme, taille);
     if let Some(m) = rail::morceau(ui) {
         recevoir(m);

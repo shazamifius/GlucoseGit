@@ -163,6 +163,18 @@ fn essais_715_sans_domaines_la_famille_donne_sa_couleur() {
     let lumieres = rendu(&mut app, couleurs).1;
     assert_eq!(lumieres.len(), 3, "les trois textes de l'écran");
     assert!(rendu(&mut app, Essais::default()).1.is_empty());
+    // L'IA n'est sûre de rien : la membrane donne la sienne, à ce qu'elle porte seulement.
+    app.renderer.sens_des_textes = Default::default();
+    let board = app.store.project.active_board_id.clone();
+    let mut membrane = Annotation::membrane("M", 400.0, 150.0, 400.0, 200.0);
+    if let Annotation::Membrane { color, .. } = &mut membrane {
+        *color = Some("#2a8cf9".into());
+    }
+    app.store.add_annotation(&board, membrane);
+    app.store.clear_selection();
+    let lumieres = rendu(&mut app, couleurs).1;
+    assert_eq!(lumieres.len(), 2, "le rouge, et celui de la membrane");
+    assert!(lumieres.iter().any(|l| matches!(l.loi, Loi::Tube(c) if (c[0][3] - 0.48).abs() < 1e-6)));
 }
 
 /// **La trace d'un texte effacé se voit sur la feuille**, à sa place ; celle d'un autre tableau, non ; et un texte posé dessus garde

@@ -75,6 +75,7 @@ pub mod formes_gpu;
 pub mod gpu;
 pub mod lisere_gpu;
 pub mod lueurs_gpu;
+pub mod lumiere_gpu;
 pub mod membranes_gpu;
 pub mod monde_gpu;
 pub mod moteurs;

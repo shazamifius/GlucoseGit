@@ -162,6 +162,7 @@ impl GlucoseApp {
             .storyboard
             .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);
         self.suivre_la_palette();
+        self.suivre_l_allumage();
         self.suivre_la_date();
         self.suivre_les_membranes_cherchees();
         self.renderer

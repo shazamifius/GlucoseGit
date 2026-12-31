@@ -3,13 +3,15 @@
 //! par-dessus les siennes, chacune à son rang (les lueurs avec les lueurs, les photos avec les
 //! photos, les cartes avec les cartes).
 
+use super::lumiere::hors_des_tuiles;
 use super::{lueurs_a_poser, premier_rang, Confie, Renderer};
 use crate::params::{SceneOverlay, ViewPass};
 use crate::renderer::arrow::Main;
 use crate::renderer::cadrage::Regard;
-use crate::renderer::composants::Regime;
+use crate::renderer::composants::{Pavage, Regime};
 use crate::renderer::reduites::SousVue;
 use crate::renderer::scene;
+use crate::renderer::PaintKit;
 use glucose_core::store::Store;
 
 impl Renderer {
@@ -46,13 +48,7 @@ impl Renderer {
             let lecture = (pass, overlay.designees, edition);
             let lueurs = lueurs_a_poser((store, kit), lecture, (ecran, None));
             confie.lueurs.extend(lueurs);
-            // Les traces sont dans la feuille, pas dans ce qu'une membrane minimisée montre.
-            let sans = SceneOverlay {
-                traces: &[],
-                ..overlay
-            };
-            let lumieres = crate::renderer::essais::lumieres(&sans, (store, kit), (pass, edition));
-            confie.lumieres.extend(lumieres);
+            eclairer(confie, &self.pavage, (store, kit, pass), overlay);
             let theme = (store, &self.theme);
             scene::membranes::ajouter_les_formes_des_membranes(
                 &mut confie.membranes,
@@ -92,6 +88,28 @@ impl Renderer {
             confie.confier_les_titres(titres);
         }
         self.reduites.sous_vues = sous_vues;
+    }
+}
+
+/// **Ce qui éclaire dans une sous-vue** : les essais, et la lumière de loin.
+fn eclairer(
+    confie: &mut Confie,
+    pavage: &Pavage,
+    (store, kit, pass): (&Store, PaintKit<'_>, ViewPass<'_>),
+    overlay: SceneOverlay<'_>,
+) {
+    let edition = overlay.editing;
+    // Les traces sont dans la feuille, pas dans ce qu'une membrane minimisée montre.
+    let sans = SceneOverlay {
+        traces: &[],
+        ..overlay
+    };
+    let lumieres = crate::renderer::essais::lumieres(&sans, (store, kit), (pass, edition));
+    confie.lumieres.extend(lumieres);
+    if confie.lumiere.parole > 0.0 {
+        let lecture = (overlay.designees, edition);
+        let encres = hors_des_tuiles(pavage, (store, kit, pass), lecture, None);
+        confie.lumiere.encres.extend(encres);
     }
 }
 

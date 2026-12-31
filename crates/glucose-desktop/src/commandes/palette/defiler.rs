@@ -58,6 +58,13 @@ impl GlucoseApp {
         let Some(mut etat) = self.etat_de_la_palette() else {
             return false;
         };
+        if matches!(touche, Key::Named(NamedKey::Enter)) && arriere {
+            let allume = chercher::a_allumer(&etat).is_some();
+            if allume {
+                self.repondre_a_la_question(Some(chercher::TOUS_LES_ALLUMER));
+            }
+            return allume;
+        }
         let pas: isize = match touche {
             Key::Named(NamedKey::ArrowDown) => 1,
             Key::Named(NamedKey::ArrowUp) => -1,
@@ -104,10 +111,10 @@ impl GlucoseApp {
         // Sous son titre entier, celui qu'elle porte ou non : la place ne dépend pas de ce qu'elle a déjà choisi, et rien ne tremble.
         let titre = avant.but.titre();
         let places = tiennent(q, titre, &self.renderer.typography, ecran, echelle);
-        // La liste des documents finit par « Annuler » ; « plus haut » et « plus bas » prennent chacune une place.
-        // Sous une recherche, les fonctions qu'elle nomme prennent la leur (fiche 666).
-        let en_bas = usize::from(avant.but == But::Ouvrir) + avant.fonctions.len();
-        let libres = places.saturating_sub(en_bas);
+        // La liste des documents finit par « Annuler », une recherche par « Allumer les 25 », puis par les fonctions qu'elle nomme
+        // (fiche 666) ; « plus haut » et « plus bas » prennent chacune une place.
+        let finit = avant.but == But::Ouvrir || chercher::a_allumer(avant).is_some();
+        let libres = places.saturating_sub(usize::from(finit) + avant.fonctions.len());
         // Dans une recherche, les noms des membranes prennent aussi la leur.
         let (toutes, la_plus_haute) = match avant.but {
             But::Chercher => (

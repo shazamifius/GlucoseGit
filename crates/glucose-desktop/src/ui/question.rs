@@ -40,6 +40,8 @@ mod champ;
 mod chiffres;
 mod clavier;
 mod fenetre;
+#[cfg(test)]
+pub(crate) use fenetre::rangs_montres;
 pub mod interrupteurs;
 mod lecture;
 pub mod pastilles;

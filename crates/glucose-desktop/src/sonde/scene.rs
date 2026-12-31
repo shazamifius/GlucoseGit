@@ -415,7 +415,8 @@ impl<'a> Lecteur<'a> {
             lueur: match n {
                 Noeud::Annotation(a) => {
                     let (rgb, surete) = self.sens.lueur(a);
-                    let eclat = crate::renderer::halo::Eclat::de(a, o.designees);
+                    let eclat = crate::renderer::halo::Eclat::de(a, o.designees)
+                        .allume(store.est_allume(id));
                     let presence = store.presence(a.regard());
                     Some((
                         rgb,

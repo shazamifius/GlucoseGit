@@ -1,0 +1,642 @@
+[
+ {
+  "nom": "675 — la lumière parle à la taille réelle",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/lumiere.rs",
+  "avant": "    t * t * (3.0 - 2.0 * t)\n",
+  "apres": "    (t * t * (3.0 - 2.0 * t)).max(0.05)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — elle saute au lieu de monter",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/lumiere.rs",
+  "avant": "    t * t * (3.0 - 2.0 * t)\n",
+  "apres": "    t.ceil()\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — réglage éteint, elle éclaire quand même",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/lumiere.rs",
+  "avant": "if !kit.theme.eclaire() || parole <= 0.0",
+  "apres": "if parole <= 0.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — les textes juste hors de l'écran s'oublient",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/lumiere.rs",
+  "avant": "PORTEE * pass.densite",
+  "apres": "0.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un texte qu'on glisse perd sa place",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "encre.boite = [g * e + dx, h * e + dy, d * e + dx, b * e + dy];",
+  "apres": "encre.boite = [g * e, h * e, d * e, b * e];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — une IA éclaire comme quelqu'un",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "        Some(true) => UNE_IA,\n",
+  "apres": "        Some(true) => QUELQU_UN,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — le nom suffit à faire une IA",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "a.agent && a.en_mots()",
+  "apres": "a.en_mots()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — la couleur choisie se perd",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "+ la_sienne[i] * surete) * eclat",
+  "apres": "+ (vraie(teinte[i]) + 0.0 * la_sienne[i]) * surete) * eclat",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un texte désigné ne tranche plus",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "self.entre(1.0, DESIGNEE.2 / f32::from(LUEUR_DU_BLOC))",
+  "apres": "self.entre(1.0, 1.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un papier éclaire comme des mots",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "teinte.map(|t| t * clarte * a)",
+  "apres": "teinte.map(|t| t * clarte.max(1.0) * a)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — les valeurs d'une image passent pour de la lumière",
+  "fichier": "crates/glucose-desktop/src/present/lumiere.wgsl",
+  "avant": "let clair = 1.055 * pow(max(l, vec3<f32>(1e-9)), vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055);",
+  "apres": "let clair = l;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — une ligne plus mince qu'un point n'éclaire pas",
+  "fichier": "crates/glucose-desktop/src/present/lumiere.wgsl",
+  "avant": "    let g = floor(b.xy);\n    let d = ceil(b.zw);\n",
+  "apres": "    let g = b.xy;\n    let d = b.zw;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — la marge s'oublie à la pose",
+  "fichier": "crates/glucose-desktop/src/present/lumiere.wgsl",
+  "avant": "(p + vec2<f32>(r.ecran.w)) / (r.ecran.z * r.image.xy)",
+  "apres": "p / (r.ecran.z * r.image.xy)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un carreau s'éteint trop tôt",
+  "fichier": "crates/glucose-desktop/src/present/lumiere.wgsl",
+  "avant": "if clarte < 0.5 / 255.0 / 16.0 {",
+  "apres": "if clarte < 6.0 / 255.0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — le carreau se lit à côté",
+  "fichier": "crates/glucose-desktop/src/present/lumiere.wgsl",
+  "avant": "let point = coin * 4.0 + vec2<f32>(r.ecran.w / r.ecran.z);",
+  "apres": "let point = coin * 4.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un écran dense éclaire deux fois moins large",
+  "fichier": "crates/glucose-desktop/src/present/lumiere_gpu.rs",
+  "avant": "(c + 2.0 * PORTEE * densite) / (PAS * densite)",
+  "apres": "(c + 2.0 * PORTEE * densite) / PAS",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un étage oublie ce que l'autre a déjà étalé",
+  "fichier": "crates/glucose-desktop/src/present/lumiere_gpu.rs",
+  "avant": "        etale += ajoute;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — muette, elle réserve ses images",
+  "fichier": "crates/glucose-desktop/src/present/lumiere_gpu.rs",
+  "avant": "if lumiere.parole <= 0.0 || lumiere.densite <= 0.0 || self.refusee",
+  "apres": "if lumiere.densite <= 0.0 || self.refusee",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — les lueurs restent dessous",
+  "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+  "avant": "* (1.0 - dedans) * e.reste;",
+  "apres": "* (1.0 - dedans);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — la passe n'appelle plus la lumière",
+  "fichier": "crates/glucose-desktop/src/present/couches.rs",
+  "avant": "    temps.lumiere.poser(&mut passe);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — la rangée se montre sans carte graphique",
+  "fichier": "crates/glucose-desktop/src/app/lumiere_reglage.rs",
+  "avant": "!self.lancement.sans_carte && ",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "675 — un thème neuf l'oublie",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "        theme.lumiere_de_loin = self.lancement.lumiere_de_loin;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "681 — un vieux texte s'éteint",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre/jours.rs",
+  "avant": "const PLANCHER: f32 = 0.5;",
+  "apres": "const PLANCHER: f32 = 0.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quand_681"
+  ]
+ },
+ {
+  "nom": "681 — la force ne dit plus quand",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre/jours.rs",
+  "avant": "PLANCHER + (1.0 - PLANCHER) / (1.0 + (1.0 + suivants as f32).log2())",
+  "apres": "PLANCHER + (1.0 - PLANCHER) / (1.0 + 0.0 * suivants as f32)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quand_681"
+  ]
+ },
+ {
+  "nom": "681 — le temps se compte au calendrier",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre/jours.rs",
+  "avant": "self.0.partition_point(|d| *d > t)",
+  "apres": "self.0.first().map_or(0, |d| (d - t).max(0) as usize / 86_400_000 + usize::from(*d > t))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quand_681"
+  ]
+ },
+ {
+  "nom": "681 — chaque texte est une journée",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre/jours.rs",
+  "avant": "jours.push(debut.min(t));",
+  "apres": "jours.push(t.max(debut));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quand_681"
+  ]
+ },
+ {
+  "nom": "681 — sans date, il passe pour neuf",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre/jours.rs",
+  "avant": "instant.map_or(self.0.len(), ",
+  "apres": "instant.map_or(0, ",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quand_681"
+  ]
+ },
+ {
+  "nom": "681 — un jour de plus ne change pas les tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "        if !en_cours {\n            self.jours",
+  "apres": "        if self.repere.is_none() {\n            self.jours",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quand_681"
+  ]
+ },
+ {
+  "nom": "681 — hors de sa tuile, un texte oublie son âge",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "jours: &pavage.jours,",
+  "apres": "jours: &jours::Jours::default(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "681 — la lumière naît pendant qu'on lit encore",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/lumiere.rs",
+  "avant": "const PLUS_UNE_LETTRE: f32 = 0.43;",
+  "apres": "const PLUS_UNE_LETTRE: f32 = 1.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_675"
+  ]
+ },
+ {
+  "nom": "684 — un texte coloré éclaire moins, comme s'il était vieux",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "Some(c) if c.est(couleur) => c.clarte,",
+  "apres": "Some(c) if c.est(couleur) && c.clarte > 2.0 => c.clarte,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_684"
+  ]
+ },
+ {
+  "nom": "684 — un bleu nuit éclaire quinze fois moins qu'un jaune",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/encre.rs",
+  "avant": "couleur.map(|c| vraie(c) * part)",
+  "apres": "couleur.map(vraie)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lumiere_684"
+  ]
+ }
+]

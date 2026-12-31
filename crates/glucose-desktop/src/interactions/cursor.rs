@@ -52,6 +52,11 @@ impl GlucoseApp {
         } else if self.la_neuve_est_sous(self.mouse_pos) {
             // L'outil en main ne vise rien sur ses mots (fiche 708).
             CursorIcon::Default
+        } else if (self.l_allumage_sous((self.mouse_pos.0 as f32, self.mouse_pos.1 as f32)))
+            .is_some()
+        {
+            // Ni sur les ronds d'un mot allumé (fiche 714) : un clic y mène.
+            CursorIcon::Pointer
         } else if let Some(handle) = self.hovered_handle() {
             cursor_for(handle)
         } else if self.survole_un_plus() {

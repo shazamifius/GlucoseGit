@@ -2,9 +2,11 @@
 //! monde relatives à l'origine de la tuile — chaque élément avec le rang, dans le tableau, de son
 //! nœud : l'ordre de dessin du monde est celui du tableau (fiche 305).
 
+use super::encre::{de_ces_formes, teinte_de, Choisie};
 use super::{contenu_de, passe_locale, Lecture, SANS_BORNE};
 use crate::present::formes_gpu::{Genre, Primitive};
 use crate::present::lueurs_gpu::Lueur;
+use crate::present::lumiere_gpu::Encre;
 use crate::renderer::card::vecteurs::carte_en_gris;
 use crate::renderer::halo;
 use crate::renderer::scale::WorldScale;
@@ -17,6 +19,7 @@ pub(super) struct Gris {
     pub cles_p: Vec<u32>,
     pub lueurs: Vec<Lueur>,
     pub cles_l: Vec<u32>,
+    pub encres: Vec<Encre>,
     pub boite: [f64; 4],
 }
 
@@ -32,6 +35,7 @@ pub(super) fn relever(
     let mut releve = Releve::nouveau((SANS_BORNE, SANS_BORNE));
     let mut lueurs = Vec::with_capacity(noeuds.len());
     let (mut cles_p, mut cles_l) = (Vec::new(), Vec::new());
+    let mut encres = Vec::new();
     for &(rang, ann) in noeuds {
         let Some((contenu, presence)) = contenu_de(ann, lecture) else {
             continue;
@@ -39,6 +43,7 @@ pub(super) fn relever(
         let Some(carte) = contenu.carte() else {
             continue;
         };
+        let choisie = carte.encre;
         let avant = releve.primitives.len();
         carte_en_gris(&ctx, carte, &mut releve);
         if presence < 1.0 {
@@ -47,6 +52,11 @@ pub(super) fn relever(
             }
         }
         cles_p.resize(releve.primitives.len(), rang as u32);
+        if lecture.kit.theme.eclaire() {
+            let teinte = teinte_de(ann, lecture);
+            let choisie = Choisie::de(choisie, lecture.kit.theme);
+            encres.extend(de_ces_formes(&releve.primitives[avant..], teinte, choisie));
+        }
         if let Some(l) = sa_lueur(ann, presence, (&vp, echelle), lecture) {
             lueurs.push(l);
             cles_l.push(rang as u32);
@@ -58,6 +68,7 @@ pub(super) fn relever(
         cles_p,
         lueurs,
         cles_l,
+        encres,
         boite,
     }
 }
@@ -80,7 +91,8 @@ fn sa_lueur(
         crate::renderer::card::boite_montree(mesure, ann, None, lecture.kit.defilement.murs())?;
     let papier = crate::renderer::card::papier_du(lecture.kit).de(ann, None);
     let eclat = halo::Eclat::de(ann, lecture.designees).sur(papier);
-    let (teinte, surete) = lecture.kit.sens.lueur(ann);
+    let eclat = eclat.allume(lecture.store.est_allume(ann.id()));
+    let (teinte, surete) = halo::lueur_montree(lecture.store, lecture.kit, ann);
     let alpha = halo::alpha_montre(eclat, surete, presence);
     if alpha == 0 {
         return None;

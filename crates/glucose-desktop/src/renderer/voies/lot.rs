@@ -112,6 +112,8 @@ struct Fige {
     filtre: Option<glucose_core::timeline::TemporalFilter>,
     /// Le domaine regardé, l'autre lentille (DOMAINE-1).
     domaine: Option<String>,
+    /// Le mot allumé (ALLUME-1), par son numéro.
+    allumes: Option<u64>,
 }
 
 /// **Le lot que le rendu a proposé à la carte.**
@@ -146,6 +148,7 @@ impl Lot {
             && f.echelles.contient(vp.scale)
             && f.filtre == store.temporal_filter
             && f.domaine == store.domaine_regarde
+            && f.allumes == store.allumes().map(|a| a.numero())
             && f.rangs == rangs;
         permis.then(|| LotEnPlace {
             nombre: f.nombre,
@@ -182,6 +185,7 @@ impl Lot {
             vue: (vp.x, vp.y, vp.scale),
             filtre: store.temporal_filter,
             domaine: store.domaine_regarde.clone(),
+            allumes: store.allumes().map(|a| a.numero()),
         });
         Some(self.dernier)
     }
@@ -277,6 +281,10 @@ mod tests {
             refuse(&domaine, &vp, &rangs, 7, &carte),
             "le domaine regardé a changé"
         );
+        // Un mot allumé, puis un autre (ALLUME-1).
+        let mut mot = store.clone();
+        mot.allumer(Some(Default::default()));
+        assert!(refuse(&mot, &vp, &rangs, 7, &carte), "un mot s'est allumé");
 
         let mut autre = Store::new("lot");
         autre.project.active_board_id = store.project.active_board_id.clone();

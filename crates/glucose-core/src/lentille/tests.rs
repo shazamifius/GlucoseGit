@@ -15,6 +15,7 @@ fn eau(poids: f64) -> Vec<DomainAssignment> {
 /// Un nœud sans date, de ces domaines.
 fn noeud(domaines: &[DomainAssignment]) -> Regard<'_> {
     Regard {
+        id: "n",
         date: None,
         domaines,
         membrane: None,
@@ -73,8 +74,10 @@ fn lentille_1_le_minimum_des_lentilles() {
     let l = Lentilles {
         periode: guerre,
         domaine: l_eau(),
+        allumes: None,
     };
     let ecarte = Regard {
+        id: "n",
         date: Some(&revolution),
         domaines: &[],
         membrane: None,
@@ -84,6 +87,7 @@ fn lentille_1_le_minimum_des_lentilles() {
     let dedans = eau(1.0);
     assert_eq!(l.presence(noeud(&dedans)), 1.0);
     let date_ecartee = Regard {
+        id: "n",
         date: Some(&revolution),
         domaines: &dedans,
         membrane: None,
@@ -104,6 +108,7 @@ fn lentille_1_une_relation_suit_ce_qu_elle_relie() {
     let l = Lentilles {
         periode: None,
         domaine: l_eau(),
+        allumes: None,
     };
     let (dedans, dehors, peu) = (eau(1.0), Vec::new(), eau(0.25));
     let relation = |propre: &[DomainAssignment],

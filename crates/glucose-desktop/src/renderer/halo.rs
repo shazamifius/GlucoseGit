@@ -137,6 +137,14 @@ impl Eclat {
         }
     }
 
+    /// **Le texte porte le mot allumé** : il luit comme un texte désigné, sûr ou non, nu ou non (ALLUME-1).
+    pub(crate) fn allume(self, allume: bool) -> Self {
+        Self {
+            vivacite: if allume { 1.0 } else { self.vivacite },
+            ..self
+        }
+    }
+
     /// **L'éclat d'un texte sur ce papier** : sans papier, rien ne luit derrière les mots (fiche 682). Une lumière autour de lettres
     /// claires sur du sombre gêne les yeux astigmates, et rien ne dit qu'elle aide à lire. **Désigné, il luit** : une flèche dit
     /// encore à quoi elle va se lier, et la découpe de la carte garde cette lueur-là autour des mots.
@@ -149,6 +157,11 @@ impl Eclat {
 
     fn entre(self, repos: f32, designee: f32) -> f32 {
         repos + (designee - repos) * self.vivacite
+    }
+
+    /// **Combien elle éclaire de plus qu'au repos** (fiche 675) : la désignée tranche de loin comme de près.
+    pub(crate) fn force(self) -> f32 {
+        self.entre(1.0, DESIGNEE.2 / f32::from(LUEUR_DU_BLOC))
     }
 
     /// La dilatation de la boîte avant le flou, en unités monde.
@@ -179,6 +192,21 @@ impl Eclat {
 /// appellent ([`draw_halos`], `voies::lueurs_a_poser`).
 pub(crate) fn alpha_montre(eclat: Eclat, surete: f32, presence: f32) -> u8 {
     (f32::from(eclat.alpha(surete)) * presence).round() as u8
+}
+
+/// **La couleur et la sûreté d'une lueur montrée** : celles de son texte, ou l'encre du thème pour un
+/// texte que le mot allume (ALLUME-1) — une seule couleur à la fois, qui n'est celle d'aucune famille.
+/// Le mot vit dans le document qu'on regarde : un export, qui en lit une copie, garde ses couleurs.
+pub(crate) fn lueur_montree(
+    store: &Store,
+    kit: PaintKit<'_>,
+    ann: &Annotation,
+) -> ((u8, u8, u8), f32) {
+    if store.est_allume(ann.id()) {
+        let encre = kit.theme.text_primary.to_color_u8();
+        return ((encre.red(), encre.green(), encre.blue()), 1.0);
+    }
+    kit.sens.lueur(ann)
 }
 
 /// Le profil d'un bord flouté : la gaussienne cumulée, échantillonnée au pixel.
@@ -452,7 +480,7 @@ pub fn draw_halos(
     let mut a_peindre: Vec<(HaloBox, (u8, u8, u8), u8)> = Vec::new();
     for ann in pass.visibles_de(board).annotations() {
         let papier = super::card::papier_du(kit).de(ann, edition);
-        let eclat = Eclat::de(ann, designees).sur(papier);
+        let eclat = (Eclat::de(ann, designees).sur(papier)).allume(store.est_allume(ann.id()));
         let ecran = (screen_w, screen_h, header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(boite) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
@@ -460,7 +488,7 @@ pub fn draw_halos(
             continue;
         };
         // Sa famille, ou la couleur qu'on lui a choisie (COULEUR-4) ; sa sûreté, l'opacité.
-        let (rgb, surete) = kit.sens.lueur(ann);
+        let (rgb, surete) = lueur_montree(store, kit, ann);
         let alpha = alpha_montre(eclat, surete, store.presence(ann.regard()));
         if alpha == 0 {
             continue;

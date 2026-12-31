@@ -104,7 +104,8 @@ fn rails_2_chaque_membrane_se_nomme_une_fois() {
     chercher(&mut app, "eau");
     let q = question(&app);
     assert!(q.texte.starts_with("4 résultats"), "{}", q.texte);
-    assert_eq!(q.choix.len(), 4, "un nom n'est pas une réponse");
+    assert_eq!(q.choix.len(), 5, "un nom n'est pas une réponse");
+    assert!(q.choix[4].0.starts_with("Allumer les 4"), "{:?}", q.choix);
     assert_eq!(
         noms(&app),
         [vec!["Idées"], vec!["Plugins"], vec!["À faire"], vec![]]

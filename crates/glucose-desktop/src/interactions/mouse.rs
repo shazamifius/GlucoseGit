@@ -401,6 +401,7 @@ impl GlucoseApp {
     /// L'interface : ce que le mode référence retire, et dont les clics partent avec elle.
     fn click_l_interface(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
         self.click_la_neuve(pointer, screen)
+            || self.click_l_allumage(pointer)
             || self.click_breadcrumb(pointer, screen)
             || !self.ui.au_passe && self.click_les_barres(pointer, screen)
             || self.click_frise(pointer, screen)

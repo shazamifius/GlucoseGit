@@ -193,6 +193,7 @@ impl Theme {
             card_paper: N,
             texte_nu: false,
             feuille_entiere: false,
+            lumiere_de_loin: false,
             text_selection: N,
             card_marker: N,
             link: N,
@@ -284,7 +285,13 @@ impl Theme {
         }
         self.texte_nu.hash(&mut h);
         self.feuille_entiere.hash(&mut h);
+        self.lumiere_de_loin.hash(&mut h);
         h.finish()
+    }
+
+    /// **Les textes éclairent-ils de loin ?** (fiche 675) Nus seulement : un papier couvrirait leur lumière.
+    pub fn eclaire(&self) -> bool {
+        self.texte_nu && self.lumiere_de_loin
     }
 
     /// **La couleur de ce nom** dans la table (THEME-2), ou rien.

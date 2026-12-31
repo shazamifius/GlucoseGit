@@ -54,6 +54,7 @@ impl GlucoseApp {
         }
         let fautes = theme.poser(couche);
         theme.texte_nu = self.lancement.texte_nu;
+        theme.lumiere_de_loin = self.lancement.lumiere_de_loin;
         (theme, fautes)
     }
 

@@ -99,7 +99,7 @@ mod frappe;
 pub use frappe::Memoire;
 mod monde;
 mod rendu;
-pub(in crate::renderer) use monde::{cellule_de, Pavage, Retard};
+pub(in crate::renderer) use monde::{cellule_de, hors_tuile, Pavage, Retard};
 mod passage;
 pub(crate) mod titre;
 

@@ -274,6 +274,13 @@ impl GlucoseApp {
             }
             return;
         }
+        if etat.but == But::Chercher && reponse == chercher::TOUS_LES_ALLUMER {
+            self.allumer_le_mot(&etat.filtre);
+            // `F3` va au premier.
+            let dernier = etat.trouves.len().saturating_sub(1);
+            self.ui.derniere_recherche = Some((etat.filtre.clone(), dernier));
+            return;
+        }
         if let Reponse::Choix(i) = reponse {
             if etat.but == But::Chercher {
                 self.aller_au_resultat(&etat.filtre, &etat.trouves, i);
@@ -326,6 +333,9 @@ impl GlucoseApp {
                 true => ("Annuler".into(), Reponse::Annuler),
                 false => ("Parcourir ce PC…".into(), ouvrir::PARCOURIR),
             });
+        }
+        if !etat.serree {
+            rangees.extend(chercher::rangee_a_allumer(etat));
         }
         if etat.but == But::Chercher {
             if !etat.serree {

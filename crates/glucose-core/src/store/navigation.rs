@@ -292,6 +292,7 @@ impl Store {
         crate::lentille::Lentilles {
             periode: self.temporal_filter,
             domaine: (self.domaine_regarde.as_deref()).map(|id| self.domaine_et_membranes(id)),
+            allumes: self.allumes(),
         }
     }
 

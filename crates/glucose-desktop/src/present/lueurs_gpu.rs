@@ -155,7 +155,8 @@ struct Lueur {
     carte: vec4<f32>,
 };
 
-struct Ecran { taille: vec2<f32>, _r: vec2<f32> };
+// La taille de l'ecran, et la part que la lumiere de loin a prise a chaque lueur (fiche 675).
+struct Ecran { taille: vec2<f32>, eteinte: f32, _r: f32 };
 
 @group(0) @binding(0) var<storage, read> lueurs: array<Lueur>;
 @group(0) @binding(1) var<uniform> ecran: Ecran;
@@ -182,6 +183,7 @@ fn a_l_ecran(l0: Lueur) -> Lueur {
 struct Sortie {
     @builtin(position) position: vec4<f32>,
     @location(0) @interpolate(flat) rang: u32,
+    @location(1) @interpolate(flat) reste: f32,
 };
 
 // Le quad d'une lueur : sa boite dilatee, etendue de la PORTEE du flou de chaque cote.
@@ -215,6 +217,7 @@ fn sommet(v: u32, i: u32) -> Sortie {
         1.0,
     );
     s.rang = i;
+    s.reste = 1.0 - ecran.eteinte;
     return s;
 }
 
@@ -246,7 +249,7 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
     // LUEUR-1 : l'ombre CSS est decoupee a l'interieur de sa boite -- la couverture de la
     // carte, `couverture_d_un_plein` du noyau, la retire.
     let dedans = clamp(0.5 - distance(l.carte, l.reglage.w, p), 0.0, 1.0);
-    let a = l.reglage.y * px * py * (1.0 - dedans);
+    let a = l.reglage.y * px * py * (1.0 - dedans) * e.reste;
     // Premultiplie : la meme loi que `blend_pixel` du processeur, qui ecrit
     // `(c x a + d x (255 - a)) / 255` par canal.
     return vec4<f32>(l.couleur.rgb * a, a);
@@ -267,6 +270,8 @@ pub struct Lueurs {
     capacite: usize,
     /// Combien [`Lueurs::preparer`] en a retenues pour cette image.
     posees: usize,
+    /// La part de chaque lueur que la lumière de loin a prise, de 0 à 1 (fiche 675).
+    eteinte: f32,
     /// **Le monde dans un tampon qui dure** (fiche 301) : les lueurs des tuiles, écrites une
     /// fois, et la table qui les porte à l'écran.
     reserve: Reserve,
@@ -309,6 +314,7 @@ impl Lueurs {
             liaison_monde: None,
             capacite: LUEURS_AU_DEPART,
             posees: 0,
+            eteinte: 0.0,
         }
     }
 
@@ -444,6 +450,12 @@ impl Lueurs {
         })
     }
 
+    /// **Laisse la place à la lumière de loin** (fiche 675), à la part qu'elle a prise : à 1, plus une lueur ne se dessine. À appeler
+    /// avant de les préparer.
+    pub fn eteindre(&mut self, part: f32) {
+        self.eteinte = part;
+    }
+
     /// **Écrit les lueurs dans le tampon.** À appeler avant d'ouvrir la passe : un tampon ne
     /// s'écrit pas pendant qu'on dessine.
     pub fn preparer(
@@ -475,7 +487,7 @@ impl Lueurs {
         }
         file.write_buffer(&self.tampon, 0, &octets);
         let mut cadre = Vec::with_capacity(16);
-        for v in [ecran.0, ecran.1, 0.0, 0.0] {
+        for v in [ecran.0, ecran.1, self.eteinte, 0.0] {
             cadre.extend_from_slice(&v.to_le_bytes());
         }
         file.write_buffer(&self.ecran, 0, &cadre);
@@ -521,7 +533,7 @@ impl Lueurs {
             ));
         }
         let mut cadre = Vec::with_capacity(16);
-        for v in [ecran.0, ecran.1, 0.0, 0.0] {
+        for v in [ecran.0, ecran.1, self.eteinte, 0.0] {
             cadre.extend_from_slice(&v.to_le_bytes());
         }
         file.write_buffer(&self.ecran, 0, &cadre);
@@ -533,7 +545,7 @@ impl Lueurs {
             return;
         };
         let n = self.reserve.a_dessiner();
-        if n == 0 {
+        if n == 0 || self.eteinte >= 1.0 {
             return;
         }
         passe.set_pipeline(&self.pipeline_monde);
@@ -546,7 +558,7 @@ impl Lueurs {
         let Ok(combien) = u32::try_from(self.posees) else {
             return;
         };
-        if combien == 0 {
+        if combien == 0 || self.eteinte >= 1.0 {
             return;
         }
         passe.set_pipeline(&self.pipeline);

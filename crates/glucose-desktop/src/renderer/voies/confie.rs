@@ -71,6 +71,8 @@ pub struct Confie {
     pub monde: crate::present::formes_gpu::Monde,
     /// Les lueurs de ces mêmes tuiles : elles se posent avant toutes les cartes (LUEUR-3).
     pub monde_lueurs: crate::present::lueurs_gpu::Monde,
+    /// **La lumière de loin** (fiche 675) : muette, elle ne porte rien.
+    pub lumiere: crate::present::lumiere_gpu::Lumiere,
     /// **Ce qui se prépare dans le temps qui reste, sans se poser** : la texture de chaque
     /// composant dessiné en formes, prête pour l'instant où, dézoomé, il retient dans l'écran.
     pub a_preparer: Vec<APoser>,

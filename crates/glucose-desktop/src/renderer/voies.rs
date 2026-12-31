@@ -23,6 +23,7 @@ mod confie;
 pub mod cran;
 mod fond;
 mod lot;
+mod lumiere;
 mod minimisees;
 pub(in crate::renderer) mod recolte;
 mod tenue;
@@ -334,13 +335,14 @@ pub(super) fn lueurs_a_poser(
     for ann in recolte::a_dessiner(board, pass, (edition, retard)) {
         let papier = super::card::papier_du(kit).de(ann, edition);
         let eclat = halo::Eclat::de(ann, designees).sur(papier);
+        let eclat = eclat.allume(store.est_allume(ann.id()));
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(montree) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
         else {
             continue;
         };
-        let (teinte, surete) = kit.sens.lueur(ann);
+        let (teinte, surete) = halo::lueur_montree(store, kit, ann);
         let alpha = halo::alpha_montre(eclat, surete, store.presence(ann.regard()));
         if alpha == 0 {
             continue;
@@ -478,6 +480,12 @@ impl Renderer {
             (ecran, retard),
         );
         let lumieres = essais::lumieres(overlay, (store, kit), (pass, edition));
+        let lumiere = lumiere::lumiere_a_poser(
+            &self.pavage,
+            (store, kit, pass),
+            (overlay.designees, edition),
+            (ecran, retard),
+        );
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
         let zones = premier_rang((store, kit), pass, ecran);
@@ -492,6 +500,7 @@ impl Renderer {
         Confie {
             lueurs,
             lumieres,
+            lumiere,
             zones,
             membranes,
             fleches,

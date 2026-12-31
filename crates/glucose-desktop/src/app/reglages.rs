@@ -23,6 +23,7 @@ impl GlucoseApp {
         self.ui.minicarte.presence = super::minicarte_reglage::presence_retenue(&dossier);
         self.poser_le_texte_nu(super::texte_nu_reglage::retenu(&dossier));
         self.poser_l_interface(super::interface_reglage::neuve_retenue(&dossier));
+        self.poser_la_lumiere(super::lumiere_reglage::retenue(&dossier));
         self.ui.essais = super::essais_reglage::retenus(&dossier);
         self.lancement.reglages = dossier;
         if self.ui.essais.un_seul() {

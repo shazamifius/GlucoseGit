@@ -6,7 +6,7 @@
 //! ```
 //!
 //! `vues.txt`, une vue par ligne : `nom largeur hauteur densité x y échelle choisi`, où `(x, y)` est le milieu de l'écran dans le
-//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
+//! tableau, et `choisi` un nœud, ou `-`. La fenêtre des essais elle-même se peint à la taille de chaque première vue. Un neuvième mot, `fenetre+poudre`, ne montre que cet essai, avec ce grain ; `nu` met les textes à nu, `loin` y ajoute la lumière de loin, `mot:ranger` allume les textes qui portent ce mot. Une ligne `couleur <nœud> <#rrvvbb>` colore un texte de la copie, en mémoire seulement.
 
 use glucose_core::persist::histoire;
 use glucose_core::store::Store;
@@ -29,6 +29,9 @@ struct Vue<'a> {
     echelle: f64,
     choisi: &'a str,
     seulement: Option<Essais>,
+    /// Les textes à nu, et la lumière de loin.
+    nu: (bool, bool),
+    mot: Option<&'a str>,
 }
 
 fn vue(ligne: &str) -> Option<Vue<'_>> {
@@ -42,6 +45,11 @@ fn vue(ligne: &str) -> Option<Vue<'_>> {
         echelle: n(6)?,
         choisi: m.get(7)?,
         seulement: m.get(8).map(|mots| essais_dits(mots)),
+        nu: m.get(8).map_or((false, false), |mots| {
+            let dit = |mot| mots.split('+').any(|m| m == mot);
+            (dit("nu") || dit("loin"), dit("loin"))
+        }),
+        mot: (m.get(8)).and_then(|mots| mots.split('+').find_map(|m| m.strip_prefix("mot:"))),
     })
 }
 
@@ -74,8 +82,13 @@ fn main() {
     }
     let mut store = Store::new("");
     store.load_project(projet);
+    store.journal.provenances = ouvert.provenances;
     let traces = bench::essais::traces_de(std::path::Path::new(document));
-    println!("{} traces", traces.len());
+    println!("{} traces ; les plus fortes :", traces.len());
+    for t in traces.iter().rev().take(12) {
+        let b = &t.boite;
+        println!("  {} ({:.0}, {:.0}) {:.0} x {:.0}, force {:.2}", t.tableau, b.left, b.top, b.width, b.height, t.force);
+    }
     let mut renderer = Renderer::new();
     bench::essais::lire_le_sens(&mut renderer, &store);
     let mut ui = UiState::new();
@@ -132,6 +145,9 @@ fn montrer(
         store.selected_annotation_ids.push(v.choisi.to_owned());
     }
     ui.scale_factor = v.densite;
+    if let Some(mot) = v.mot {
+        bench::essais::allumer(store, ui, mot);
+    }
     let essais = Essai::TOUS
         .into_iter()
         .map(|e| Essais::default().basculer(e));
@@ -147,6 +163,7 @@ fn montrer(
             _ => "sans",
         };
         renderer.theme = bench::essais::theme(essais.a(Essai::Papier));
+        (renderer.theme.texte_nu, renderer.theme.lumiere_de_loin) = v.nu;
         let montrees = if essais.a(Essai::Feuille) { traces } else { &[] };
         let debut = Instant::now();
         let (confie, dessous, dessus) =

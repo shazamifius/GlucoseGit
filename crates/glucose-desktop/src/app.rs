@@ -26,6 +26,7 @@ pub(crate) mod geste_retour;
 mod grain_reglage;
 mod interface_reglage;
 pub mod lancement;
+mod lumiere_reglage;
 mod memoire;
 mod minicarte_reglage;
 mod mises_a_jour_reglage;

@@ -88,6 +88,8 @@ struct MinimapKey {
     sens: u64,
     /// **La membrane où l'on est entré** (🐞 229) : une minimisée s'y montre à sa taille vraie.
     focus: Option<String>,
+    /// **Le mot allumé** (ALLUME-1), par son numéro : la carte montre où sont les siens.
+    allumes: Option<u64>,
 }
 
 /// Le mot d'accueil, posé par l'application au démarrage — pas par le constructeur.
@@ -242,6 +244,7 @@ pub(super) fn tenir_la_minimap(
         theme: theme.empreinte(),
         sens: sens.revision(),
         focus: store.focus.clone(),
+        allumes: store.allumes().map(|a| a.numero()),
     };
     if cache.as_ref().is_none_or(|c| c.key != cle) {
         let fond = fond::dessine_fond(store, (theme, sens), &mb, s);

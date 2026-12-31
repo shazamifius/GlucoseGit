@@ -378,6 +378,12 @@ impl Index {
             .collect()
     }
 
+    /// **Ce qui porte ces mots, à la lettre**, sans l'à-peu-près : ce qu'un mot allume (ALLUME-1).
+    pub fn chercher_exactement(&self, requete: &str) -> Vec<Trouve> {
+        let mots = mots_de(requete);
+        self.exacts(&mots, &self.places_exactes(&mots))
+    }
+
     /// **Ce que cette recherche trouve** : ce qui répond mot pour mot, les meilleurs d'abord (TROUVE-1) ; puis, dessous, ce qui y
     /// répond à peu près (PROCHE-2). Une recherche vide ne trouve rien.
     pub fn chercher(&self, requete: &str) -> Vec<Trouve> {

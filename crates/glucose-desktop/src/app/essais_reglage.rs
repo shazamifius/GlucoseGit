@@ -11,13 +11,13 @@ use crate::ui::question::tuiles::Image;
 use crate::ui::question::{Question, Reponse, Suite};
 use ailleurs::AILLEURS;
 #[cfg(test)]
-pub(crate) use ailleurs::{NEUVE, TEXTE_NU};
+pub(crate) use ailleurs::{LUMIERE_DE_LOIN, NEUVE, TEXTE_NU};
 use std::path::Path;
 
 /// Le fichier : un nom par ligne. Absent, tout est éteint.
 const FICHIER: &str = "essais";
 /// Après les essais, dont chacun répond son rang.
-const TOUT_ETEINDRE: Reponse = Reponse::Non;
+pub(crate) const TOUT_ETEINDRE: Reponse = Reponse::Non;
 /// La fenêtre du grain.
 pub(super) const GRAIN: Reponse = Reponse::Choix(100);
 
@@ -60,7 +60,7 @@ impl GlucoseApp {
         let theme = &self.renderer.theme;
         let mut choix = Vec::new();
         let mut interrupteurs = Vec::new();
-        for a in &AILLEURS {
+        for a in AILLEURS.iter().filter(|a| (a.la)(self)) {
             let Some(image) = vignette::d_ailleurs(a.dessin, cote, theme) else {
                 continue;
             };
@@ -117,8 +117,11 @@ impl GlucoseApp {
             return self.montrer_les_essais(Some(reponse));
         }
         if reponse == TOUT_ETEINDRE {
-            for a in AILLEURS.iter().filter(|a| (a.allume)(self)).collect::<Vec<_>>() {
-                (a.basculer)(self);
+            // Un à un : éteindre le texte nu éteint déjà la lumière de loin.
+            for a in &AILLEURS {
+                if (a.allume)(self) {
+                    (a.basculer)(self);
+                }
             }
         }
         let essais = match reponse {
@@ -171,11 +174,12 @@ mod tests {
             for allume in [true, false] {
                 app.repondre_aux_essais(reponse);
                 assert_eq!(allumes(&app)[rang], allume, "rangée {rang}");
-                assert_eq!(app.essais_allumes(), usize::from(allume));
                 let (q, _) = app.ui.question.as_ref().expect("la fenêtre reste");
                 assert_eq!(q.choix[q.focus].1, reponse, "Entrée la rebascule");
             }
         }
+        app.repondre_aux_essais(TOUT_ETEINDRE);
+        assert_eq!(app.essais_allumes(), 0);
         assert_eq!(app.store.project, avant);
     }
 
@@ -198,7 +202,7 @@ mod tests {
         app.repondre_aux_essais(Reponse::Choix(0));
         app.repondre_aux_essais(Reponse::Choix(2));
         app.repondre_aux_essais(TEXTE_NU);
-        assert_eq!(allumes(&app)[..5], [false, true, true, false, true]);
+        assert_eq!(allumes(&app)[..6], [false, true, false, true, false, true]);
 
         let mut autre = GlucoseApp::new();
         autre.retrouver_les_reglages(d.to_path_buf());
@@ -209,5 +213,20 @@ mod tests {
         assert!(allumes(&autre).iter().all(|a| !a));
         assert_eq!(retenus(&d), Essais::default());
         assert!(!autre.lancement.texte_nu, "le texte nu aussi");
+    }
+
+    /// **« Revenir à l'aspect d'hier » reste sous les yeux**, à la même place, tout en haut comme tout en bas de la liste.
+    #[test]
+    fn essais_715_de_quoi_en_revenir_ne_defile_pas() {
+        let mut app = GlucoseApp::new();
+        app.montrer_les_essais(None);
+        let (q, _) = app.ui.question.as_mut().expect("la fenêtre des essais");
+        for focus in [0, q.choix.len() - 3] {
+            q.focus = focus;
+            let montrees = crate::ui::question::rangs_montres(q, 9.0);
+            let n = q.choix.len();
+            assert!(montrees.len() < n, "tout ne tient pas : {montrees:?}");
+            assert_eq!(montrees[montrees.len() - 2..], [n - 2, n - 1]);
+        }
     }
 }

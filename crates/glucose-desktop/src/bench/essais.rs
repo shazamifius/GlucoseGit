@@ -7,6 +7,7 @@ use crate::essais::{Essais, PAPIER_CLAIR};
 use crate::renderer::Renderer;
 use crate::theme::Theme;
 use crate::ui::question::{Question, Suite};
+use crate::ui::UiState;
 use glucose_core::store::Store;
 use std::path::Path;
 
@@ -35,4 +36,16 @@ pub fn fenetre(essais: Essais) -> Option<(Question, Suite)> {
     app.ui.essais = essais;
     app.montrer_les_essais(None);
     app.ui.question.take()
+}
+
+/// **Un mot cherché, et tous les textes qui le portent allumés** (fiche 714), comme la dernière rangée de la recherche le fait.
+pub fn allumer(store: &mut Store, ui: &mut UiState, mot: &str) {
+    let mut app = GlucoseApp::new();
+    std::mem::swap(&mut app.store, store);
+    std::mem::swap(&mut app.ui, ui);
+    app.allumer_le_mot(mot);
+    // Un grand document se relit par morceaux, un par image.
+    (0..10_000).for_each(|_| app.suivre_l_allumage());
+    std::mem::swap(&mut app.store, store);
+    std::mem::swap(&mut app.ui, ui);
 }

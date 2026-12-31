@@ -12,8 +12,8 @@
 //! deux copies. Une seule définition : ce que les épreuves composent est ce que l'écran reçoit.
 
 use super::{
-    couches, essais_gpu, fleches_gpu, fond_gpu, formes_gpu, lisere_gpu, lueurs_gpu, membranes_gpu,
-    scene_gpu, zones_gpu,
+    couches, essais_gpu, fleches_gpu, fond_gpu, formes_gpu, lisere_gpu, lueurs_gpu, lumiere_gpu,
+    membranes_gpu, scene_gpu, zones_gpu,
 };
 use crate::renderer::Confie;
 
@@ -28,6 +28,8 @@ pub struct Passes {
     lueurs: lueurs_gpu::Lueurs,
     /// Les lumières des essais (fiche 715), juste après elles.
     essais: essais_gpu::EssaisGpu,
+    /// La lumière de loin, qui prend la place des lueurs à mesure qu'on recule (fiche 675).
+    lumiere: lumiere_gpu::LumiereGpu,
     /// Le corps des zones d'un gabarit (PRESET-1).
     zones: zones_gpu::Zones,
     /// Le rectangle de la vue sur la minimap, en filets (CHROME-1) : les mêmes rectangles unis
@@ -49,6 +51,7 @@ impl Passes {
             fond: fond_gpu::FondGpu::nouveau(peripherique, format),
             lueurs: lueurs_gpu::Lueurs::nouvelles(peripherique, format),
             essais: essais_gpu::EssaisGpu::nouveaux(format),
+            lumiere: lumiere_gpu::LumiereGpu::nouvelle(peripherique, format),
             zones: zones_gpu::Zones::nouvelles(peripherique, format),
             cadre: zones_gpu::Zones::nouvelles(peripherique, format),
             guides: zones_gpu::Zones::nouvelles(peripherique, format),
@@ -68,6 +71,8 @@ impl Passes {
     ) {
         self.fond
             .preparer(file, ecran, (confie.fond, &confie.points_effaces));
+        let parole = (self.lumiere).preparer((peripherique, file), ecran, &confie.lumiere);
+        self.lueurs.eteindre(parole);
         self.lueurs
             .preparer(peripherique, file, ecran, &confie.lueurs);
         self.essais
@@ -111,6 +116,7 @@ impl Passes {
             fond: &self.fond,
             lueurs: &self.lueurs,
             essais: &self.essais,
+            lumiere: &self.lumiere,
             zones: &self.zones,
             cadre: &self.cadre,
             guides: &self.guides,

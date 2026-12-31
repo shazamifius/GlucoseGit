@@ -68,6 +68,8 @@ pub(crate) enum Dessin {
     Nu,
     /// Le nom du document en haut, six mots en bas.
     Neuve,
+    /// Des textes vus de loin, qui luisent chacun de sa main.
+    DeLoin,
 }
 
 /// L'image d'un essai qui a son réglage ailleurs : l'habit de Glucose, en petit, sans aucune lumière.
@@ -75,8 +77,13 @@ pub(crate) fn d_ailleurs(dessin: Dessin, (l, h): (u32, u32), theme: &Theme) -> O
     let mut image = Pixmap::new(l, h)?;
     image.fill(theme.bg_canvas);
     let unite = l as f32 / LARGE;
+    if dessin == Dessin::DeLoin {
+        luire(&mut image, unite);
+        return Some(image);
+    }
     let mut ligne = |boite, encre| plein(&mut image, boite, 5.0, unite, encre);
     match dessin {
+        Dessin::DeLoin => {}
         Dessin::Nu => {
             for (rang, large) in [190.0, 230.0, 210.0, 120.0].into_iter().enumerate() {
                 let y = 72.0 + 28.0 * rang as f32;
@@ -139,6 +146,36 @@ pub(crate) fn de(
         );
     }
     Some(image)
+}
+
+/// Une conversation vue de loin : quelqu'un, chaud ; une IA, froide. Où est le texte, sa taille, sa lumière.
+const DE_LOIN: [([f32; 4], [f32; 3]); 5] = [
+    ([60.0, 50.0, 70.0, 22.0], CHAUD),
+    ([92.0, 96.0, 90.0, 40.0], FROID),
+    ([66.0, 160.0, 60.0, 16.0], CHAUD),
+    ([200.0, 72.0, 64.0, 18.0], CHAUD),
+    ([220.0, 118.0, 74.0, 58.0], FROID),
+];
+const CHAUD: [f32; 3] = [1.0, 0.74, 0.42];
+const FROID: [f32; 3] = [0.14, 0.18, 0.27];
+
+/// **Chaque texte n'est plus que sa lumière**, qui s'ajoute à celle des autres.
+fn luire(image: &mut Pixmap, unite: f32) {
+    let large = image.width() as usize;
+    for (rang, pixel) in image.pixels_mut().iter_mut().enumerate() {
+        let (x, y) = ((rang % large) as f32 / unite, (rang / large) as f32 / unite);
+        let mut somme = [0.0f32; 3];
+        for ([g, h, l, t], couleur) in DE_LOIN {
+            let (dx, dy) = ((g - x).max(x - g - l).max(0.0), (h - y).max(y - h - t).max(0.0));
+            let loin = dx * dx + dy * dy;
+            let recue = 0.7 * (-loin / 40.0).exp() + 0.3 * (-loin / 900.0).exp();
+            (0..3).for_each(|i| somme[i] += couleur[i] * recue);
+        }
+        let monte = |fond: u8, s: f32| (255.0 - (255.0 - f32::from(fond)) * (-1.2 * s).exp()) as u8;
+        let (r, v, b) = (pixel.red(), pixel.green(), pixel.blue());
+        let teinte = (monte(r, somme[0]), monte(v, somme[1]), monte(b, somme[2]));
+        *pixel = tiny_skia::ColorU8::from_rgba(teinte.0, teinte.1, teinte.2, 255).premultiply();
+    }
 }
 
 fn plein(image: &mut Pixmap, boite: [f32; 4], rayon: f32, unite: f32, encre: Color) {

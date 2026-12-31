@@ -133,5 +133,50 @@
       "--",
       "essais_715_autant"
     ]
+  },
+  {
+    "nom": "715 : de quoi en revenir défile avec le reste",
+    "fichier": "crates/glucose-desktop/src/ui/question/fenetre.rs",
+    "avant": "(true, true) => 2,",
+    "apres": "(true, true) => 1,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715"
+    ]
+  },
+  {
+    "nom": "715 : la membrane ne donne pas sa couleur",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/sujets.rs",
+    "avant": "let c = porteuses.find_map(|m| parse_hex_rgb(m.couleur?))?;",
+    "apres": "let c = porteuses.find_map(|m| parse_hex_rgb(m.couleur?)).filter(|_| false)?;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715"
+    ]
+  },
+  {
+    "nom": "715 : une famille dont l'IA doute donne sa couleur",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/sujets.rs",
+    "avant": ".filter(|_| surete >= SURE);",
+    "apres": ".filter(|_| surete >= SURE && false);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715"
+    ]
   }
 ]

@@ -10,9 +10,14 @@ const FICHIER: &str = "texte-nu";
 
 /// Le choix retenu ; ce qui ne se lit pas vaut éteint.
 pub(crate) fn retenu(reglages: &Path) -> bool {
+    dit_oui(reglages, FICHIER)
+}
+
+/// Ce réglage est-il retenu allumé ? Sans dossier de réglages, rien ne l'est.
+pub(super) fn dit_oui(reglages: &Path, fichier: &str) -> bool {
     let lu = match reglages.as_os_str().is_empty() {
         true => None,
-        false => std::fs::read_to_string(reglages.join(FICHIER)).ok(),
+        false => std::fs::read_to_string(reglages.join(fichier)).ok(),
     };
     lu.is_some_and(|t| t.trim() == "oui")
 }

@@ -43,14 +43,16 @@ const JOUR: u64 = 86_400;
 /// 1970), à l'horloge de l'utilisateur : hier soir est à un jour de ce matin. Sans fuseau connu,
 /// le minuit du temps universel.
 pub fn jours_entre(avant: u64, apres: u64) -> u64 {
-    let minuit = |t: u64| {
-        let ici = i64::try_from(t).ok().and_then(|s| s.checked_mul(1000));
-        let ecoulees = ici.and_then(heure_locale).map_or(t % JOUR, |h| {
-            u64::from(h.heure) * 3600 + u64::from(h.minute) * 60 + t % 60
-        });
-        t.saturating_sub(ecoulees)
-    };
     jours_ronds(minuit(apres).saturating_sub(minuit(avant)))
+}
+
+/// **Le minuit d'où part la journée de cet instant** (secondes depuis 1970), à l'horloge de l'utilisateur.
+pub fn minuit(t: u64) -> u64 {
+    let ici = i64::try_from(t).ok().and_then(|s| s.checked_mul(1000));
+    let ecoulees = ici.and_then(heure_locale).map_or(t % JOUR, |h| {
+        u64::from(h.heure) * 3600 + u64::from(h.minute) * 60 + t % 60
+    });
+    t.saturating_sub(ecoulees)
 }
 
 /// Les jours entre deux minuits : celui où l'heure change dure 23 ou 25 heures.

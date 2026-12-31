@@ -62,7 +62,7 @@ impl Essai {
             Self::Papier => ("Papier clair", "Le fond noir devient du papier."),
             Self::Couleurs => (
                 "Toutes les couleurs",
-                "Chaque texte s'éclaire de ses sujets, deux au plus.",
+                "Chaque texte prend celles de ses sujets, ou de sa membrane.",
             ),
         }
     }
