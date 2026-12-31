@@ -268,3 +268,141 @@ fn ce_noeud_10_le_bouton_ne_fait_que_ce_qu_il_a_dit() {
     app.agir_dans_le_temps(TempsIntent::RestaurerLeNoeud);
     assert_eq!(texte(&app, "a").as_deref(), Some("un"));
 }
+
+/// **Un nom resservi n'est pas le même nœud** (🐞 549) : l'IA de cette machine pose « rapport », on le retire, elle en repose un autre sous
+/// ce nom. L'ancien revient à côté, en copie ; le neuf garde ses mots, et `Ctrl+Z` ne laisse que lui.
+#[test]
+fn ce_noeud_11_l_ancien_ne_recrit_pas_celui_qui_a_pris_son_nom() {
+    let dossier = Dossier::nouveau("ce-noeud-11");
+    let mut app = GlucoseApp::new();
+    app.habiter(&dossier);
+    let b = app.store.project.active_board_id.clone();
+    let pose = |app: &mut GlucoseApp, mots: &str| {
+        let b = app.store.project.active_board_id.clone();
+        let note = Annotation::text("rapport", 0.0, 0.0, mots);
+        let geste = app.store.geste_d_agent(|s| {
+            s.add_annotation(&b, note);
+            Ok(())
+        });
+        assert!(geste.is_ok());
+        une_autre_milliseconde(app);
+    };
+    pose(&mut app, "le premier");
+    ecrire(&mut app, "rapport", "le premier, relu");
+    une_autre_milliseconde(&mut app);
+    app.store.remove_annotations(&b, &["rapport"]);
+    une_autre_milliseconde(&mut app);
+    pose(&mut app, "le second");
+    ecrire(&mut app, "rapport", "le second, relu");
+    app.store.select_annotation("rapport".into(), false);
+    app.basculer_la_machine();
+    compte(&mut app);
+    // Le second, à un état d'avant le sien : c'est bien lui, il se récrit sur place.
+    assert_eq!(propose(&mut app, 4), Some(Ok(Quoi::Contenu)));
+    let copie = Some(Ok(Quoi::Retour { copie: true }));
+    assert_eq!(propose(&mut app, 1), copie);
+    assert_eq!(propose(&mut app, 2), copie);
+    app.agir_dans_le_temps(TempsIntent::RestaurerLeNoeud);
+    let mots = |app: &GlucoseApp| -> Vec<String> {
+        let notes = app.store.project.boards[0].annotations.iter();
+        // Sans le texte de bienvenue.
+        let mots = notes.filter_map(Annotation::own_text);
+        mots.filter(|m| m.starts_with("le ")).collect()
+    };
+    assert_eq!(texte(&app, "rapport").as_deref(), Some("le second, relu"));
+    assert_eq!(mots(&app), ["le second, relu", "le premier, relu"]);
+    assert!(app.store.undo());
+    assert_eq!(mots(&app), ["le second, relu"]);
+}
+
+/// **Il prend sa place pendant qu'on regarde le passé** : l'histoire lue en entrant ne le connaît pas, et l'ancien revient à côté quand même.
+#[test]
+fn ce_noeud_12_un_nom_repris_pendant_qu_on_regarde() {
+    let dossier = Dossier::nouveau("ce-noeud-12");
+    let mut app = six_gestes(&dossier);
+    compte(&mut app);
+    assert_eq!(propose(&mut app, 1), Some(Ok(Quoi::Contenu)));
+    let b = app.store.project.active_board_id.clone();
+    une_autre_milliseconde(&mut app);
+    app.store.remove_annotations(&b, &["a"]);
+    une_autre_milliseconde(&mut app);
+    app.store
+        .add_annotation(&b, Annotation::text("a", 0.0, 0.0, "un autre"));
+    app.consigner();
+    let copie = Some(Ok(Quoi::Retour { copie: true }));
+    assert_eq!(propose(&mut app, 1), copie);
+    app.agir_dans_le_temps(TempsIntent::RestaurerLeNoeud);
+    assert_eq!(texte(&app, "a").as_deref(), Some("un autre"));
+}
+
+/// **Seul, sans IA** (🐞 549) : le dernier texte et sa flèche effacés, le document fermé puis rouvert, un texte et une flèche neufs. Rendre
+/// l'ancien ne touche pas aux neufs, et chaque nom ne sert qu'une fois.
+#[test]
+fn ce_noeud_13_rouvert_l_ancien_revient_a_cote_des_neufs() {
+    let d = crate::persist::disque::tests::dossier("ce-noeud-13");
+    let chemin = d.join("noms.glucose");
+    let mut app = crate::persist::disque::tests::application(&d);
+    app.save_to(chemin.clone());
+    let b = app.store.project.active_board_id.clone();
+    let poser_deux = |app: &mut GlucoseApp, texte_sur: &str, fleche_sur: &str, mots: &str| {
+        let (t, f) = (
+            app.store.generate_id("text"),
+            app.store.generate_id("arrow"),
+        );
+        let note = Annotation::text(&t, 0.0, 0.0, mots);
+        app.store.add_annotation(texte_sur, note);
+        let mut fleche = Annotation::arrow(&f, 0.0, 0.0, 90.0, 90.0);
+        if let Annotation::Arrow { source_id, .. } = &mut fleche {
+            *source_id = (texte_sur == fleche_sur).then(|| t.clone());
+        }
+        app.store.add_annotation(fleche_sur, fleche);
+        une_autre_milliseconde(app);
+        (t, f)
+    };
+    let (ancien, fleche) = poser_deux(&mut app, &b, &b, "l'ancien");
+    let gestes = app.store.project.boards[0].annotations.len();
+    app.store.remove_annotations(&b, &[&ancien, &fleche]);
+    app.save_to(chemin.clone());
+    assert!(app.store.project.boards[0].annotations.len() + 2 == gestes);
+    drop(app);
+
+    let mut app = crate::persist::disque::tests::application(&d);
+    let (dit, alerte) = app.ouvrir_et_dire(chemin);
+    assert!(!alerte, "{dit}");
+    let ailleurs = app.store.add_board("Ailleurs");
+    let (neuf, _) = poser_deux(&mut app, &b, &ailleurs, "le neuf");
+    app.basculer_la_machine();
+    let k = (0..=app.dock_manager.temps.gestes.len()).find(|k| {
+        app.agir_dans_le_temps(TempsIntent::Reglette(*k));
+        let passe = app.disque.voyage.as_ref().map(|v| &v.passe.project);
+        passe.is_some_and(|p| {
+            let notes = &p.boards[0].annotations;
+            notes.iter().any(|a| a.id() == ancien) && notes.iter().any(|a| a.id() == fleche)
+        })
+    });
+    let voyage = app.disque.voyage.as_ref().expect("dans le passé");
+    let (passe, histoire) = (voyage.passe.project.clone(), voyage.ouvert.clone());
+    let alors = glucose_core::store::Alors {
+        projet: &passe,
+        histoire: &histoire.gestes,
+        rang: k.expect("il est dans l'histoire"),
+        salle: false,
+    };
+    app.revenir_au_present();
+    assert!(app.store.rendre_un_noeud(alors, &ancien).is_some());
+    assert_eq!(texte(&app, &neuf).as_deref(), Some("le neuf"));
+    let notes = || app.store.project.boards.iter().flat_map(|t| &t.annotations);
+    assert!(notes().any(|a| a.own_text().as_deref() == Some("l'ancien")));
+    let mut noms: Vec<&str> = notes().map(Annotation::id).collect();
+    let combien = noms.len();
+    noms.sort_unstable();
+    noms.dedup();
+    assert_eq!(noms.len(), combien, "un nom, un nœud : {noms:?}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// Le geste s'écrit, et le suivant aura un autre instant : une épreuve va plus vite qu'une main ou qu'une IA.
+fn une_autre_milliseconde(app: &mut GlucoseApp) {
+    app.consigner();
+    std::thread::sleep(std::time::Duration::from_millis(2));
+}

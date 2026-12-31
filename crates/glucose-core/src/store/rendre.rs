@@ -13,6 +13,9 @@
 //! * Ce qui s'est écrit dans un rideau personnel n'a jamais été lu que par soi. Rendu à un nœud qui en est sorti, tous le
 //!   liraient : [`Rendu::pour_tous`] le dit, et l'interface le montre avant le clic.
 //!
+//! **Un nom peut avoir servi deux fois** : une IA de cette machine choisit les siens, et repose « rapport » après qu'on l'a retiré. Celui
+//! d'alors n'est pas celui d'aujourd'hui : il revient à côté, en copie, et ne récrit pas le neuf (🐞 549).
+//!
 //! C'est un geste comme un autre : il passe par les mêmes portes que la main, `Ctrl+Z` le défait, l'histoire le garde.
 
 use super::journal::par_propriete::Meler;
@@ -20,6 +23,7 @@ use super::journal::reserve::{tenir_la_reserve, Reserviste};
 use super::journal::reste_ici::{reste, tableaux_d_ici};
 use super::Store;
 use crate::membrane_reduite::reduit_son_contenu;
+use crate::persist::histoire::ouvrir::Repere;
 use crate::types::{Annotation, Board, BoardImage, CanvasFolder, DomainAssignment, Id, Project};
 
 /// Ce que rendre ce nœud ferait.
@@ -31,6 +35,19 @@ pub enum Quoi {
     Place,
     /// Il n'est plus là : il revient où il était. `copie` : sous un nom neuf.
     Retour { copie: bool },
+}
+
+/// **L'état d'où un nœud revient**, et ce qu'il faut en savoir.
+#[derive(Clone, Copy)]
+pub struct Alors<'a> {
+    pub projet: &'a Project,
+    /// L'histoire, telle qu'on l'a lue, et combien de ses gestes mènent à cet état : qui est né après n'y était pas, même si son nom
+    /// y était.
+    pub histoire: &'a [Repere],
+    pub rang: usize,
+    /// D'autres lisent ce document, ou le liront dès que le réseau reviendra. Le document seul ne le sait pas encore quand il vient
+    /// de se rouvrir.
+    pub salle: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,23 +109,15 @@ struct Plan {
 }
 
 impl Store {
-    /// **Ce que rendre ce nœud à l'état `passe` ferait**, sans rien faire : le bouton le dit avant le clic.
-    ///
-    /// `salle` : d'autres lisent ce document, ou le liront dès que le réseau reviendra. Le document seul ne le sait pas encore
-    /// quand il vient de se rouvrir.
-    pub fn ce_que_rendrait(
-        &self,
-        passe: &Project,
-        id: &str,
-        salle: bool,
-    ) -> Result<Rendu, RienARendre> {
-        self.planifier(passe, id, salle).map(|p| p.rendu)
+    /// **Ce que rendre ce nœud à l'état `alors` ferait**, sans rien faire : le bouton le dit avant le clic.
+    pub fn ce_que_rendrait(&self, alors: Alors, id: &str) -> Result<Rendu, RienARendre> {
+        self.planifier(alors, id).map(|p| p.rendu)
     }
 
-    /// **Rend ce nœud à l'état `passe`, en un geste.** Rend le tableau où il est et le nom qu'il porte ; `None` si rien ne
+    /// **Rend ce nœud à l'état `alors`, en un geste.** Rend le tableau où il est et le nom qu'il porte ; `None` si rien ne
     /// s'est fait — rien à rendre, ou pas le droit d'y écrire. Dans un geste déjà ouvert, il en fait partie.
-    pub fn rendre_un_noeud(&mut self, passe: &Project, id: &str, salle: bool) -> Option<(Id, Id)> {
-        let plan = self.planifier(passe, id, salle).ok()?;
+    pub fn rendre_un_noeud(&mut self, alors: Alors, id: &str) -> Option<(Id, Id)> {
+        let plan = self.planifier(alors, id).ok()?;
         if self.refuse_un_geste_sur(&plan.tableau) {
             return None;
         }
@@ -135,21 +144,31 @@ impl Store {
         true
     }
 
-    fn planifier(&self, passe: &Project, id: &str, salle: bool) -> Result<Plan, RienARendre> {
-        let salle = salle || self.participant.is_some();
+    fn planifier(&self, d_alors: Alors, id: &str) -> Result<Plan, RienARendre> {
+        let passe = d_alors.projet;
+        let salle = d_alors.salle || self.participant.is_some();
         let (avant, alors) = trouver(passe, id).ok_or(RienARendre::PasLa)?;
-        let (tableau, quoi, neuf, chez, fleches) = match trouver(&self.project, id) {
-            Some((b, la)) => {
-                let (neuf, quoi) = self.rendu_sur_place(b, alors, la)?;
+        let sur_place = trouver(&self.project, id).map(|(b, la)| {
+            let rendu = self.rendu_sur_place(b, (alors, la), d_alors);
+            let recrirait = matches!(rendu, Ok((_, Quoi::Contenu)) | Err(RienARendre::PasLa));
+            let un_autre = recrirait && self.ne_depuis(&b.id, id, d_alors);
+            (b, rendu, un_autre)
+        });
+        let un_autre = sur_place.as_ref().is_some_and(|(_, _, autre)| *autre);
+        let (tableau, quoi, neuf, chez, fleches) = match sur_place {
+            Some((b, rendu, false)) => {
+                let (neuf, quoi) = rendu?;
                 (b.id.clone(), quoi, neuf, None, Vec::new())
             }
-            None => {
+            _ => {
                 let b = self.la_ou_il_etait(&avant.id)?;
-                let neuf = self.revenu(b, alors)?;
-                let fleches = fleches_revenues(avant, b, id);
+                let neuf = self.revenu(b, alors, d_alors)?;
+                let fleches = self.fleches_revenues((avant, b), id, d_alors);
                 let chez = (alors.membrane())
                     .filter(|m| b.annotation(m).is_some() && reduit_son_contenu(b, m));
-                let quoi = Quoi::Retour { copie: salle };
+                let quoi = Quoi::Retour {
+                    copie: salle || un_autre,
+                };
                 (b.id.clone(), quoi, neuf, chez.map(str::to_string), fleches)
             }
         };
@@ -167,6 +186,21 @@ impl Store {
         })
     }
 
+    /// **Le nœud qui porte ce nom est né après cet état** : dans l'un des gestes qui l'ont suivi — l'histoire date sa naissance à
+    /// l'instant même du geste —, ou depuis qu'on l'a lue. Une saisie seule s'écrit plus tard qu'elle n'a commencé, et son nom ne
+    /// sert jamais deux fois. Deux gestes peuvent tenir dans la même milliseconde : s'il est aussi né à l'instant d'un geste d'avant,
+    /// il était là.
+    fn ne_depuis(&self, tableau: &str, id: &str, alors: Alors) -> bool {
+        let dit = |t: &str| self.journal.provenances.get(t)?.get(id)?.ne;
+        let rang = alors.rang.min(alors.histoire.len());
+        let (avant, suite) = alors.histoire.split_at(rang);
+        let lue = alors.histoire.last();
+        dit(tableau).is_some_and(|ne| {
+            let nait = |gestes: &[Repere]| gestes.iter().any(|g| g.instant == ne);
+            (nait(suite) && !nait(avant)) || lue.is_some_and(|g| g.instant < ne)
+        })
+    }
+
     /// Le tableau d'alors, sous le nom qu'il porte aujourd'hui.
     fn la_ou_il_etait(&self, tableau: &str) -> Result<&Board, RienARendre> {
         let renomme = || self.board(&self.nom_d_aujourd_hui(tableau)?);
@@ -177,8 +211,8 @@ impl Store {
     fn rendu_sur_place(
         &self,
         b: &Board,
-        alors: Noeud,
-        la: Noeud,
+        (alors, la): (Noeud, Noeud),
+        d_alors: Alors,
     ) -> Result<(Neuf, Quoi), RienARendre> {
         match (alors, la) {
             (Noeud::Image(alors), Noeud::Image(la)) => {
@@ -202,7 +236,7 @@ impl Store {
                     dit.translate(la.x() - alors.x(), la.y() - alors.y());
                     dit.set_membrane_id(la.membrane_id().map(str::to_string));
                 }
-                tenir_ses_bouts(&mut dit, (alors, la), b);
+                tenir_ses_bouts(&mut dit, (alors, la), b, &|n| self.tient(b, n, d_alors));
                 rendre_la_reserve(&mut dit, alors, la);
                 let mut deplace = la.meler(alors, &sa_place);
                 rester_a_ses_noeuds(&mut deplace, la);
@@ -217,53 +251,85 @@ impl Store {
         }
     }
 
+    /// Ce nœud est sur ce tableau, et c'est toujours celui d'alors : rien ne s'attache à un autre qui aurait pris son nom.
+    fn tient(&self, b: &Board, id: &str, alors: Alors) -> bool {
+        place(b, id).is_some() && !self.ne_depuis(&b.id, id, alors)
+    }
+
     /// Le nœud effacé, tel qu'il peut revenir sur ce tableau.
-    fn revenu(&self, b: &Board, alors: Noeud) -> Result<Neuf, RienARendre> {
-        let existe = |id: &Id| trouver(&self.project, id).is_some();
-        let connu =
-            |d: &DomainAssignment| self.project.domains.iter().any(|la| la.id == d.domain_id);
+    fn revenu(&self, b: &Board, alors: Noeud, d_alors: Alors) -> Result<Neuf, RienARendre> {
         match alors {
             Noeud::Image(i) => {
                 let mut i = i.clone();
                 (i.membrane_id, i.slot_id) = (None, None);
-                i.mirror_of = i.mirror_of.filter(existe);
-                i.domains.retain(connu);
+                self.tenir_ses_liens(&mut i.mirror_of, &mut i.domains, d_alors);
                 Ok(Neuf::Image(Box::new(i)))
             }
             Noeud::Note(a) => {
-                let mut a = a.clone();
-                a.set_membrane_id(None);
-                if let Annotation::Membrane { curtains, .. } = &mut a {
-                    curtains.clear();
+                let mut bouts = bouts(a).into_iter().flatten();
+                if !bouts.all(|n| self.tient(b, n, d_alors)) {
+                    return Err(RienARendre::BoutParti);
                 }
-                match &mut a {
-                    Annotation::Text {
-                        mirror_of, domains, ..
-                    }
-                    | Annotation::Sticky {
-                        mirror_of, domains, ..
-                    }
-                    | Annotation::Membrane {
-                        mirror_of, domains, ..
-                    }
-                    | Annotation::Arrow {
-                        mirror_of, domains, ..
-                    } => {
-                        *mirror_of = mirror_of.take().filter(existe);
-                        domains.retain(connu);
-                    }
-                }
-                let tient = bouts(&a)
-                    .into_iter()
-                    .flatten()
-                    .all(|n| place(b, n).is_some());
-                tient
-                    .then(|| Neuf::Note(Box::new(a)))
-                    .ok_or(RienARendre::BoutParti)
+                Ok(Neuf::Note(Box::new(self.note_revenue(a, d_alors))))
             }
             // Ce qu'il ouvrait est parti avec lui : seul, il n'ouvrirait rien.
             Noeud::Dossier(_) => Err(RienARendre::TableauParti),
         }
+    }
+
+    /// Cette note sans ce qui n'est plus vrai : sa membrane, ses rideaux, et ses liens vers ce qui n'est plus là.
+    fn note_revenue(&self, a: &Annotation, d_alors: Alors) -> Annotation {
+        let mut a = a.clone();
+        a.set_membrane_id(None);
+        if let Annotation::Membrane { curtains, .. } = &mut a {
+            curtains.clear();
+        }
+        match &mut a {
+            Annotation::Text {
+                mirror_of, domains, ..
+            }
+            | Annotation::Sticky {
+                mirror_of, domains, ..
+            }
+            | Annotation::Membrane {
+                mirror_of, domains, ..
+            }
+            | Annotation::Arrow {
+                mirror_of, domains, ..
+            } => self.tenir_ses_liens(mirror_of, domains, d_alors),
+        }
+        a
+    }
+
+    fn tenir_ses_liens(
+        &self,
+        miroir: &mut Option<Id>,
+        domaines: &mut Vec<DomainAssignment>,
+        d_alors: Alors,
+    ) {
+        let la = |id: &Id| {
+            trouver(&self.project, id).is_some_and(|(b, _)| !self.ne_depuis(&b.id, id, d_alors))
+        };
+        *miroir = miroir.take().filter(la);
+        domaines.retain(|d| self.project.domains.iter().any(|la| la.id == d.domain_id));
+    }
+
+    /// **Les flèches qu'il avait alors**, et que ce tableau n'a plus, si leur autre bout y est.
+    fn fleches_revenues(
+        &self,
+        (avant, b): (&Board, &Board),
+        id: &str,
+        d_alors: Alors,
+    ) -> Vec<Annotation> {
+        (avant.annotations.iter())
+            .filter(|a| !self.tient(b, a.id(), d_alors))
+            .filter(|a| {
+                let bouts: Vec<&Id> = bouts(a).into_iter().flatten().collect();
+                bouts.iter().any(|n| *n == id)
+                    && (bouts.into_iter()).all(|n| n == id || self.tient(b, n, d_alors))
+            })
+            .map(|a| self.note_revenue(a, d_alors))
+            .collect()
     }
 
     fn recrire(&mut self, tableau: &str, id: &str, neuf: Neuf) {
@@ -331,9 +397,9 @@ impl Store {
         nom
     }
 
-    /// Son nom d'alors — que le compteur ne redonnera pas —, ou un neuf.
+    /// Son nom d'alors — que le compteur ne redonnera pas —, ou un neuf : pour une copie, et si un autre le porte, où qu'il soit.
     fn nom_de_retour(&mut self, ancien: &str, copie: bool) -> Id {
-        if copie {
+        if copie || self.id_exists(ancien) {
             let sorte = ancien.split('-').next().unwrap_or("noeud").to_string();
             return self.generate_id(&sorte);
         }
@@ -458,9 +524,14 @@ fn place(b: &Board, id: &str) -> Option<(f64, f64)> {
 }
 
 /// **Les bouts d'une flèche sont ce qu'elle dit** : ils reviennent, là où sont leurs nœuds aujourd'hui. Celui dont le nœud n'est
-/// plus sur ce tableau reste comme il est.
-fn tenir_ses_bouts(dit: &mut Annotation, (alors, la): (&Annotation, &Annotation), b: &Board) {
-    let [depart, arrivee] = bouts(dit).map(|n| n.is_some_and(|n| place(b, n).is_none()));
+/// plus sur ce tableau (`tient`) reste comme il est.
+fn tenir_ses_bouts(
+    dit: &mut Annotation,
+    (alors, la): (&Annotation, &Annotation),
+    b: &Board,
+    tient: &dyn Fn(&str) -> bool,
+) {
+    let [depart, arrivee] = bouts(dit).map(|n| n.is_some_and(|n| !tient(n)));
     if depart {
         *dit = dit.meler(la, &|c| {
             matches!(c, "source_id" | "source_block_id" | "source_text_sel")
@@ -512,23 +583,6 @@ fn rester_a_ses_noeuds(deplace: &mut Annotation, la: &Annotation) {
         "x2" | "y2" => arrivee,
         _ => false,
     });
-}
-
-/// **Les flèches qu'il avait alors**, et que ce tableau n'a plus, si leur autre bout y est.
-fn fleches_revenues(avant: &Board, b: &Board, id: &str) -> Vec<Annotation> {
-    let tient = |n: &Id| n == id || place(b, n).is_some();
-    (avant.annotations.iter())
-        .filter(|a| b.annotation(a.id()).is_none())
-        .filter(|a| {
-            let bouts: Vec<&Id> = bouts(a).into_iter().flatten().collect();
-            bouts.iter().any(|n| *n == id) && bouts.into_iter().all(tient)
-        })
-        .map(|a| {
-            let mut f = a.clone();
-            f.set_membrane_id(None);
-            f
-        })
-        .collect()
 }
 
 #[cfg(test)]

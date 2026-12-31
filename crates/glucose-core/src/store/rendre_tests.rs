@@ -41,14 +41,24 @@ impl Banc {
     }
 
     fn rendre(&mut self, passe: &Project, id: &str) -> Result<Rendu, RienARendre> {
-        let dit = self.s.ce_que_rendrait(passe, id, false);
-        let fait = self.s.rendre_un_noeud(passe, id, false);
+        let dit = self.s.ce_que_rendrait(de(passe, false), id);
+        let fait = self.s.rendre_un_noeud(de(passe, false), id);
         assert_eq!(
             fait.is_some(),
             dit.is_ok(),
             "ce qui se dit se fait : {dit:?}"
         );
         dit
+    }
+}
+
+/// Cet état, sans rien savoir de ce qui l'a suivi.
+fn de(projet: &Project, salle: bool) -> Alors<'_> {
+    Alors {
+        projet,
+        histoire: &[],
+        rang: 0,
+        salle,
     }
 }
 
@@ -325,9 +335,9 @@ fn rendre_10_partage_il_revient_en_copie() {
     let passe = b.passe();
     let main = b.main.clone();
     b.s.remove_annotations(&main, &["text-1"]);
-    let rendu = b.s.ce_que_rendrait(&passe, "text-1", true).unwrap();
+    let rendu = b.s.ce_que_rendrait(de(&passe, true), "text-1").unwrap();
     assert_eq!(rendu.quoi, Quoi::Retour { copie: true });
-    let (_, nom) = b.s.rendre_un_noeud(&passe, "text-1", true).unwrap();
+    let (_, nom) = b.s.rendre_un_noeud(de(&passe, true), "text-1").unwrap();
     assert_ne!(nom, "text-1");
     assert_eq!(b.texte(&nom), "text-1 au départ");
     let fleches: Vec<_> = (b.s.board(&main).unwrap().annotations.iter())
@@ -358,7 +368,10 @@ fn rendre_12_ce_qui_n_etait_que_pour_soi_se_dit() {
     b.s.add_annotation(&ferme, Annotation::text("t", 0.0, 0.0, "secret"));
     let passe = b.passe();
     b.s.ecrire_le_texte(&ferme, "t", "propre");
-    let dit = |b: &Banc| b.s.ce_que_rendrait(&passe, "t", true).expect("à rendre");
+    let dit = |b: &Banc| {
+        b.s.ce_que_rendrait(de(&passe, true), "t")
+            .expect("à rendre")
+    };
     assert_eq!(dit(&b), CONTENU, "fermé, il ne part pas");
 
     let ouvert = b.s.ouvrir_mon_rideau(&ferme).expect("ouvert");
@@ -370,14 +383,14 @@ fn rendre_12_ce_qui_n_etait_que_pour_soi_se_dit() {
     b.s.remove_annotations(&ouvert, &["t"]);
     let retour = Quoi::Retour { copie: true };
     assert_eq!(dit(&b), pour_tous(retour));
-    let (tableau, nom) = b.s.rendre_un_noeud(&passe, "t", true).expect("rendu");
+    let (tableau, nom) = b.s.rendre_un_noeud(de(&passe, true), "t").expect("rendu");
     assert_eq!(tableau, ouvert, "sous le nom que le rideau porte");
     let revenu = b.s.project.annotation(&tableau, &nom).unwrap();
     assert_eq!(revenu.own_text().as_deref(), Some("secret"));
 
     // La membrane revient sans son rideau : il est parti avec elle, et une fiche sans tableau n'ouvrirait rien.
     b.s.remove_annotations(&main, &["m"]);
-    let (_, nom) = b.s.rendre_un_noeud(&passe, "m", true).expect("rendue");
+    let (_, nom) = b.s.rendre_un_noeud(de(&passe, true), "m").expect("rendue");
     let Annotation::Membrane { curtains, .. } = b.note(&nom) else {
         unreachable!()
     };
@@ -429,7 +442,7 @@ fn rendre_11_singe_rien_d_autre_ne_bouge() {
             };
             let apres = b.passe();
             assert_eq!(autres(&avant), autres(&apres), "graine {graine}, {id}");
-            let encore = b.s.ce_que_rendrait(passe, &id, false).map(|r| r.quoi);
+            let encore = b.s.ce_que_rendrait(de(passe, false), &id).map(|r| r.quoi);
             let fini = !matches!(encore, Ok(Quoi::Contenu | Quoi::Retour { .. }));
             assert!(fini, "graine {graine}, {id} : encore {encore:?}");
             assert!(b.s.undo());
@@ -442,6 +455,91 @@ fn rendre_11_singe_rien_d_autre_ne_bouge() {
         rendus.iter().all(|n| *n > 50),
         "chaque cas s'est joué : {rendus:?}"
     );
+}
+
+/// Quatre gestes, aux instants 5, 7, 7 et 9 ; l'état d'où l'on revient suit le deuxième.
+fn deux_gestes_plus_tot<T>(passe: &Project, faire: impl FnOnce(Alors) -> T) -> T {
+    let vide = crate::persist::histoire::ouvrir::Tranche {
+        offset: 0,
+        longueur: 0,
+    };
+    let histoire = [5, 7, 7, 9].map(|instant| Repere {
+        tranche: vide,
+        instant,
+        auteur: 0,
+    });
+    faire(Alors {
+        histoire: &histoire,
+        rang: 2,
+        ..de(passe, false)
+    })
+}
+
+/// L'histoire dit que ce nœud est né à cet instant.
+fn naitre(b: &mut Banc, id: &str, instant: i64) {
+    let noeuds = b.s.journal.provenances.entry(b.main.clone()).or_default();
+    noeuds.entry(id.into()).or_default().ne = Some(instant);
+}
+
+/// **Deux gestes dans la même milliseconde** (🐞 549) : un nœud né à l'instant d'un geste d'avant était là, et se récrit sur place, même si
+/// un geste d'après porte cet instant. Né seulement après, c'est un autre.
+#[test]
+fn rendre_549_deux_gestes_du_meme_instant() {
+    let ne_a = |instant: i64| {
+        let mut b = Banc::neuf();
+        b.poser("a", 0.0);
+        let passe = b.passe();
+        b.s.ecrire_le_texte(&b.main.clone(), "a", "récrit");
+        naitre(&mut b, "a", instant);
+        deux_gestes_plus_tot(&passe, |alors| {
+            b.s.ce_que_rendrait(alors, "a").map(|r| r.quoi)
+        })
+    };
+    let copie = Ok(Quoi::Retour { copie: true });
+    assert_eq!(ne_a(5), Ok(Quoi::Contenu));
+    assert_eq!(ne_a(7), Ok(Quoi::Contenu), "né avec le geste d'avant");
+    assert_eq!(ne_a(9), copie);
+    assert_eq!(ne_a(10), copie, "né depuis la lecture");
+}
+
+/// **Ses liens ne vont pas à un autre** (🐞 549) : la flèche et le miroir d'un nœud rendu ne s'attachent qu'à ceux d'alors, pas à qui a
+/// pris leur nom. Une flèche dont le nom sert ailleurs revient sous un neuf.
+#[test]
+fn rendre_549_ses_liens_ne_vont_pas_a_un_autre() {
+    let rendu = |b_ne: i64, c_ne: i64| {
+        let mut b = Banc::neuf();
+        b.poser("b", 300.0);
+        b.poser("c", 600.0);
+        let mut a = Annotation::text("a", 0.0, 0.0, "a");
+        if let Annotation::Text { mirror_of, .. } = &mut a {
+            *mirror_of = Some("c".into());
+        }
+        let main = b.main.clone();
+        b.s.add_annotation(&main, a);
+        relier(&mut b, "arrow-1", "a", "b");
+        let passe = b.passe();
+        b.s.remove_annotations(&main, &["a", "arrow-1"]);
+        let ailleurs = b.s.add_board("Ailleurs");
+        b.s.add_annotation(&ailleurs, Annotation::arrow("arrow-1", 0.0, 0.0, 9.0, 9.0));
+        naitre(&mut b, "b", b_ne);
+        naitre(&mut b, "c", c_ne);
+        let fait = deux_gestes_plus_tot(&passe, |alors| b.s.rendre_un_noeud(alors, "a"));
+        assert_eq!(fait, Some((main.clone(), "a".into())));
+        let miroir = match b.note("a") {
+            Annotation::Text { mirror_of, .. } => mirror_of.clone(),
+            _ => None,
+        };
+        let notes = &b.s.board(&main).unwrap().annotations;
+        let fleches = notes.iter().filter(|a| bouts(a)[0].is_some());
+        let fleches: Vec<String> = fleches.map(|a| a.id().to_string()).collect();
+        (fleches, miroir)
+    };
+    let (fleches, miroir) = rendu(5, 5);
+    assert_eq!(miroir.as_deref(), Some("c"));
+    assert_eq!(fleches.len(), 1, "la sienne");
+    assert_ne!(fleches[0], "arrow-1", "ce nom sert ailleurs");
+    assert_eq!(rendu(9, 5), (vec![], Some("c".into())), "un autre « b »");
+    assert_eq!(rendu(5, 9).1, None, "un autre « c »");
 }
 
 fn un_pas(b: &mut Banc, h: &mut Hasard, n: usize) {

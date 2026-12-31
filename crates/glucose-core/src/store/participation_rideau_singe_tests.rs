@@ -409,8 +409,14 @@ impl Joueur {
         let Some(id) = noms.get(p.ou % noms.len().max(1)) else {
             return "n'a rien à rendre".into();
         };
-        let dit = self.s.ce_que_rendrait(&passe, id, true);
-        let fait = self.s.rendre_un_noeud(&passe, id, true);
+        let alors = crate::store::Alors {
+            projet: &passe,
+            histoire: &[],
+            rang: 0,
+            salle: true,
+        };
+        let dit = self.s.ce_que_rendrait(alors, id);
+        let fait = self.s.rendre_un_noeud(alors, id);
         let mot = self
             .revenus
             .get(*id)

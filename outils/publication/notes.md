@@ -34,6 +34,7 @@
 * **Une coupure du réseau ne fait plus revenir un ancien geste.** Un geste perdu en route repartait tel qu'il était : supprimer un bloc, faire `Ctrl+Z`, et il disparaissait quand même, chez tous. Un bloc écrit dans un onglet qu'un autre supprimait puis rendait pouvait aussi se perdre.
 * **Un bloc rangé pendant votre absence n'existe plus en double.** Vous le rangiez dans un dossier, un autre le changeait au même moment : au retour, il était aux deux endroits. Il est maintenant là où vous l'avez rangé, avec ce que l'autre a changé.
 * **`Ctrl+Z` rend un texte supprimé, même si une IA a écrit depuis.** À plusieurs, son nouveau texte pouvait reprendre le nom de l'ancien, et l'ancien ne revenait plus.
+* **Rendre un texte supprimé depuis la Time Machine n'écrase plus celui qu'une IA a posé depuis sous le même nom** : l'ancien revient à côté.
 * **Une IA et vous pouvez déplacer le même bloc en même temps** : les deux déplacements s'ajoutent, et `Ctrl+Z` n'annule que le vôtre. Un bloc que l'IA range dans une membrane part avec elle si vous la déplacez.
 * **Partager un second canevas n'efface plus le premier partage** : Glucose refuse, et le dit.
 
@@ -51,6 +52,7 @@
 
 **Pour les IA qui ont votre porte**
 
+* **« Lire seulement » se tient partout.** Une membrane donnée en lecture seule à une IA, rangée dans une autre où elle écrit, pouvait être modifiée, depuis la beta.33. L'IA pouvait aussi y ranger un de ses blocs.
 * **Elles lisent un tableau en une seule table**, avec bien moins de mots. Quand elles retirent un bloc, Glucose leur dit quels textes le nomment encore.
 
 **Installer sur Mac, toujours à l'essai**

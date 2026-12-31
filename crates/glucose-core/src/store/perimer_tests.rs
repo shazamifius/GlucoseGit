@@ -147,6 +147,15 @@ fn reserve_1_restaurer_rend_la_reserve_d_alors() {
     assert_eq!(s.project, alors);
 }
 
+fn d_alors(projet: &Project) -> crate::store::Alors<'_> {
+    crate::store::Alors {
+        projet,
+        histoire: &[],
+        rang: 0,
+        salle: false,
+    }
+}
+
 /// **Rendre un seul nœud** : son texte d'alors revient avec sa traduction ; déplacé depuis, sa capture d'alors n'est plus vraie.
 #[test]
 fn reserve_1_rendre_un_noeud_rend_ce_qui_est_encore_vrai() {
@@ -154,7 +163,7 @@ fn reserve_1_rendre_un_noeud_rend_ce_qui_est_encore_vrai() {
     let alors = s.project.clone();
     s.ecrire_le_texte(T, "t", "Bonsoir");
     deplacer(&mut s, "t", 7.0);
-    assert!(s.rendre_un_noeud(&alors, "t", false).is_some());
+    assert!(s.rendre_un_noeud(d_alors(&alors), "t").is_some());
     assert_eq!(noms(note(&s)), ["seul", "traduction"]);
     assert_eq!(mensonge(&s.project), None);
     // Seulement déplacé depuis : c'est sa place qui revient, et ce qu'on y a écrit depuis demeure.
@@ -166,7 +175,7 @@ fn reserve_1_rendre_un_noeud_rend_ce_qui_est_encore_vrai() {
         champs.push(champ("depuis", Inconnu::SEUL, ""));
         *a.reserve_mut() = Reserve::de(champs);
     });
-    assert!(s.rendre_un_noeud(&alors, "t", false).is_some());
+    assert!(s.rendre_un_noeud(d_alors(&alors), "t").is_some());
     assert_eq!(note(&s).x(), 0.0);
     assert_eq!(noms(note(&s)), ["depuis", "seul", "traduction"]);
 }

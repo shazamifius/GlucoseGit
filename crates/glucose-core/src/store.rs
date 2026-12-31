@@ -130,7 +130,7 @@ pub use participation::{
     Arrivee, Croisement, Envoi, OngletPerdu, Participation, PasPerdu, Retire, Sortant,
 };
 pub(crate) use rendre::trouver;
-pub use rendre::{le_seul_disparu, Quoi, Rendu, RienARendre};
+pub use rendre::{le_seul_disparu, Alors, Quoi, Rendu, RienARendre};
 pub use revenir::{appartient::BIENVENUE, dernier_a_toucher};
 pub use revenir::{CeQueLaSalleGarde, Connu, Manquee, Relecture, Revenu, Touches};
 pub use voisine::Voisine;

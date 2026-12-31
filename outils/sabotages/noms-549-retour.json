@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "549 — un nom resservi se récrit sur place",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "let un_autre = recrirait && self.ne_depuis(&b.id, id, d_alors);",
+  "apres": "let un_autre = false && recrirait && self.ne_depuis(&b.id, id, d_alors);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_1"
+  ]
+ },
+ {
+  "nom": "549 — né après la lecture de l'histoire ne compte pas",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "|| lue.is_some_and(|g| g.instant < ne)",
+  "apres": "|| lue.is_some_and(|g| false && g.instant < ne)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_12"
+  ]
+ },
+ {
+  "nom": "549 — né avant cet état passe pour un autre",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "alors.histoire.split_at(rang)",
+  "apres": "alors.histoire.split_at(rang * 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_"
+  ]
+ },
+ {
+  "nom": "549 — il revient sous son nom, déjà pris",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "copie: salle || un_autre,",
+  "apres": "copie: salle,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_1"
+  ]
+ },
+ {
+  "nom": "549 — l'interface ne dit pas quel état elle regarde",
+  "fichier": "crates/glucose-desktop/src/interactions/temps/un_noeud.rs",
+  "avant": "            rang: k,",
+  "apres": "            rang: k + usize::MAX / 2,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_noeud_11"
+  ]
+ },
+ {
+  "nom": "549 — deux gestes du même instant font un autre nœud",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "(nait(suite) && !nait(avant))",
+  "apres": "nait(suite)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_549_"
+  ]
+ },
+ {
+  "nom": "549 — une flèche revient accrochée à celui qui a pris le nom de l'autre bout",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "place(b, id).is_some() && !self.ne_depuis(&b.id, id, alors)",
+  "apres": "place(b, id).is_some() && (true || !self.ne_depuis(&b.id, id, alors))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_549_"
+  ]
+ },
+ {
+  "nom": "549 — un miroir montre celui qui a pris le nom",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "trouver(&self.project, id).is_some_and(|(b, _)| !self.ne_depuis(&b.id, id, d_alors))",
+  "apres": "trouver(&self.project, id).is_some_and(|(b, _)| true || !self.ne_depuis(&b.id, id, d_alors))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_549_"
+  ]
+ },
+ {
+  "nom": "549 — deux flèches du même nom sur deux tableaux",
+  "fichier": "crates/glucose-core/src/store/rendre.rs",
+  "avant": "if copie || self.id_exists(ancien) {",
+  "apres": "if copie || (false && self.id_exists(ancien)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rendre_549_"
+  ]
+ }
+]

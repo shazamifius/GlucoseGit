@@ -42,8 +42,8 @@
  {
   "nom": "RENDRE — Dans une salle, il revient sous son nom",
   "fichier": "crates/glucose-core/src/store/rendre.rs",
-  "avant": "Quoi::Retour { copie: salle }",
-  "apres": "Quoi::Retour { copie: false }",
+  "avant": "copie: salle || un_autre,",
+  "apres": "copie: un_autre,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -102,8 +102,8 @@
  {
   "nom": "RENDRE — Une flèche dont l'autre bout est parti revient",
   "fichier": "crates/glucose-core/src/store/rendre.rs",
-  "avant": "let tient = |n: &Id| n == id || place(b, n).is_some();",
-  "apres": "let tient = |_: &Id| true;",
+  "avant": ".all(|n| n == id || self.tient(b, n, d_alors))",
+  "apres": ".all(|n| n == id || true)",
   "cmd": [
    "bash",
    "outils/borne.sh",

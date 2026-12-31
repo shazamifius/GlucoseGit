@@ -1,7 +1,8 @@
 //! **Restaurer un seul nœud** (fiche 571) : dire avant le clic ce qui reviendra, puis le faire en un geste.
 
 use crate::app::GlucoseApp;
-use glucose_core::store::{Quoi, Rendu, RienARendre};
+use glucose_core::persist::histoire::Ouvert;
+use glucose_core::store::{Alors, Quoi, Rendu};
 use glucose_core::types::Project;
 
 /// Le nœud n'a pas pu revenir, alors qu'on l'avait dit : quelqu'un d'autre vient d'y toucher.
@@ -20,8 +21,11 @@ impl GlucoseApp {
             return false;
         }
         let rendu = match &self.disque.voyage {
-            Some(v) if pour.is_some() => Some(self.ce_qui_reviendrait(&v.passe.project, &n.id)),
-            _ => None,
+            Some(v) => pour.map(|(k, _)| {
+                let alors = self.d_alors((v.ouvert.as_ref(), k), &v.passe.project);
+                self.store.ce_que_rendrait(alors, &n.id)
+            }),
+            None => None,
         };
         let Some(n) = self.dock_manager.temps.noeud.as_mut() else {
             return false;
@@ -30,10 +34,14 @@ impl GlucoseApp {
         std::mem::replace(&mut n.rendu, rendu) != rendu
     }
 
-    /// Une salle compte même quand on n'y est pas rentré : ce qu'on fait partira dès que le réseau revient.
-    fn ce_qui_reviendrait(&self, passe: &Project, id: &str) -> Result<Rendu, RienARendre> {
-        let salle = self.salle_du_document().is_some();
-        self.store.ce_que_rendrait(passe, id, salle)
+    /// L'état après `k` gestes. Une salle compte même quand on n'y est pas rentré : ce qu'on fait partira dès que le réseau revient.
+    fn d_alors<'a>(&self, (histoire, k): (&'a Ouvert, usize), projet: &'a Project) -> Alors<'a> {
+        Alors {
+            projet,
+            histoire: &histoire.gestes,
+            rang: k,
+            salle: self.salle_du_document().is_some(),
+        }
     }
 
     /// **Rend au nœud de la réglette ce qu'il disait dans l'état regardé**, et à lui seul. On revient au présent, le nœud choisi, sous
@@ -48,10 +56,12 @@ impl GlucoseApp {
             return;
         };
         let passe = std::mem::replace(&mut voyage.passe.project, Project::new(""));
+        let ouvert = voyage.ouvert.clone();
         self.revenir_au_present();
-        let message = match self.ce_qui_reviendrait(&passe, &id) {
+        let alors = self.d_alors((ouvert.as_ref(), k), &passe);
+        let message = match self.store.ce_que_rendrait(alors, &id) {
             Ok(rendu) if dit == Some(Ok(rendu)) => {
-                match self.rendre_au_present(&passe, &id, rendu) {
+                match self.rendre_au_present(alors, &id, rendu) {
                     true => ce_qui_est_revenu(rendu.quoi, k, &self.dire_annuler()),
                     false => self.pourquoi_pas_restaure(),
                 }
@@ -63,11 +73,10 @@ impl GlucoseApp {
     }
 
     /// Le geste : le nœud, puis la hauteur que son texte demande. Faux si rien ne s'est écrit.
-    fn rendre_au_present(&mut self, passe: &Project, id: &str, rendu: Rendu) -> bool {
-        let salle = self.salle_du_document().is_some();
+    fn rendre_au_present(&mut self, alors: Alors, id: &str, rendu: Rendu) -> bool {
         let avant = self.store.version;
         self.store.begin_live_edit();
-        let fait = self.store.rendre_un_noeud(passe, id, salle);
+        let fait = self.store.rendre_un_noeud(alors, id);
         if let (Some((tableau, nom)), Quoi::Contenu) = (&fait, rendu.quoi) {
             self.tenir_son_texte(tableau, nom);
         }

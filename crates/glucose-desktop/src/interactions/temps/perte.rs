@@ -9,7 +9,7 @@ use crate::dock::temps::{BlocSeul, NoeudVu, PerteVue, Reponse};
 use crate::dock::TabId;
 use glucose_core::persist::histoire::{self, Ouvert, Perdus};
 use glucose_core::store::journal::par_propriete::du_noeud;
-use glucose_core::store::{le_seul_disparu, Touches};
+use glucose_core::store::{le_seul_disparu, Alors, Touches};
 use glucose_core::types::Project;
 use std::path::Path;
 use std::sync::{mpsc, Arc};
@@ -126,7 +126,8 @@ impl GlucoseApp {
 
     /// **Le bloc à proposer** : celui qu'on a choisi, sinon le seul qui a disparu depuis — s'il y a quelque chose à en rendre.
     fn un_bloc_a_rendre(&self) -> Option<BlocSeul> {
-        let passe = &self.disque.voyage.as_ref()?.passe.project;
+        let voyage = self.disque.voyage.as_ref()?;
+        let passe = &voyage.passe.project;
         let bloc = match &self.dock_manager.temps.noeud {
             Some(n) => BlocSeul {
                 id: n.id.clone(),
@@ -140,7 +141,13 @@ impl GlucoseApp {
                 }
             }
         };
-        let rendu = self.store.ce_que_rendrait(passe, &bloc.id, true);
+        let alors = Alors {
+            projet: passe,
+            histoire: &voyage.ouvert.gestes,
+            rang: self.dock_manager.temps.regarde?,
+            salle: true,
+        };
+        let rendu = self.store.ce_que_rendrait(alors, &bloc.id);
         rendu.is_ok().then_some(bloc)
     }
 
