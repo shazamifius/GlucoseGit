@@ -2,27 +2,16 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.57** — Glucose pèse moins, au téléphone surtout ; un document qui le fait tomber ne l'empêche plus de s'ouvrir ; et l'on voit qui a accès à un document.
+**Ce qui change depuis la 2.0.4-beta.56** — revenir dans un document partagé ne fige plus Glucose, même après un mois d'absence.
 
-**Il pèse moins, et ne tombe plus deux fois**
-* **Derrière une autre application, Glucose rend la mémoire de ses photos.** Android le fermait pour la reprendre. Les photos se relisent quand vous revenez.
-* **Ses lettres ne se préparent plus toutes d'avance**, seulement celles qu'on voit : environ 45 Mo de moins sur ordinateur, 60 sur un téléphone virtuel.
-* **Sous Linux, la mémoire de l'ouverture revient au système** : 26 Mo de moins sur un vrai document, 100 sur cent mille textes.
-* **Un document qui a fait tomber Glucose ne se rouvre plus tout seul.** Au lancement suivant, Glucose le dit et vous laisse choisir : le rouvrir, ou plus tard. Le document n'est pas touché.
-* **Un document trop grand pour la mémoire libre ne s'ouvre pas, et Glucose dit pourquoi.** Il reste intact. Un document que cet appareil a déjà ouvert s'ouvre toujours. Coller, ou entrer dans un partage, demande aussi d'abord si la place suffit.
-
-**Vos documents**
-* **« Partager » dit qui voit le document**, présent ou non, une ligne par personne, et sait arrêter le partage. Chacun garde ce qu'il a. Le code qui permet tout dit ce qu'il permet avant d'exister, et chaque dessin n'y veut dire qu'une chose.
-* **Jeter un document** l'envoie à la corbeille de l'ordinateur, d'où la liste le reprend ; au téléphone, parmi les documents jetés. Sans corbeille, Glucose refuse : rien n'est effacé à la place. C'est tout en bas du menu : clic droit dans le vide, ou deux touchers au téléphone ; dans la nouvelle interface, sous le nom du document.
-* **Un texte supprimé par l'un et récrit par l'autre, sans se voir** : chacun lit ce qui s'est passé, et où le retrouver.
-* **Supprimer plusieurs blocs le dit**, avec « Annuler » à côté. Dans la nouvelle interface, « Supprimer » ne se met plus là où « Entourer » se trouvait.
-
-**À l'écran**
-* **Une photo que la carte graphique ou le disque refuse est redemandée**, au lieu de laisser un trou.
-* **Un tableau de très nombreuses colonnes se lit** : trop serré pour son bloc, il s'écrit comme il a été tapé. L'élargir rend la grille.
-* **Raccourcir un texte rend toujours ses voisins à la même place.** Il arrivait, rarement, qu'ils reviennent ailleurs.
-* **La fenêtre de lumière a trois couleurs au choix**, dans *Réglages → Essais…*. Dix mille formules sur une ligne se collent sans attendre.
-* **Au téléphone**, le premier nom du chemin se touche ; « Recadrer » est au milieu de la rangée d'une photo, et dit « Fini » quand il est armé. Après « Annuler », le message dit « Geste annulé ».
+* **Vous continuez pendant que le travail des autres arrive.** L'image restait figée, plus de dix secondes sur un appareil lent. Fermé ou arrêté net en plein retour, Glucose recommence sans rien perdre. Si vous écrivez sans arrêt, il vous dit qu'il attend une pause.
+* **Un bloc que l'autre a rangé pendant que vous y écriviez** est dans son dossier, avec vos mots. Ils revenaient en copie, dehors.
+* **« Non » ne se perd plus dans « annonce ».** Deux personnes récrivent le même texte sans se voir : les deux versions restent d'habitude, sauf si elles sont identiques.
+* **`Ctrl+Z` juste après un retour ne défait plus tout ce que vous aviez fait sans réseau**, chez les autres aussi : ces gestes-là se retrouvent dans la Time Machine (`Ctrl+H`).
+* **Un document partagé garde toujours un onglet**, même si chacun supprime le sien pendant que l'autre est parti.
+* **La nouvelle interface se propose d'elle-même**, une fois, quand rien n'est en cours. Et *Réglages* se trouve au téléphone : la flèche au bord gauche de l'écran, puis la dernière case.
+* **Au téléphone, vos réglages restent** quand Android fait de la place. Ils s'effaçaient avec le cache.
+* **Coller un fichier copié sur un autre ordinateur de votre réseau vous le demande d'abord** : « Coller depuis « … » ? ».
 
 **Installer sur Mac, toujours à l'essai**
 
@@ -37,7 +26,6 @@
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci, sauf ceux où vous avez choisi un contour ou éteint un halo : il leur faut la beta.55. Une version d'avant la beta.13 n'en ouvre aucun, et dans un document partagé, elle ne voit pas les textes neufs.
 
-* **Vous venez de la beta.56 ou d'avant ?** La [2.0.4-beta.57](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.57) ne se fige plus quand on revient dans un document partagé, même après un mois d'absence, garde vos réglages au téléphone, et propose d'elle-même la nouvelle interface. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.55 ou d'avant ?** La [2.0.4-beta.56](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.56) apporte une interface plus calme et d'autres lumières, à allumer dans *Réglages → Essais…*, relie deux textes en deux touches, et retrouve un mot mal écrit. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.54 ou d'avant ?** Depuis la [2.0.4-beta.55](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.55), ce que vous écrivez au téléphone n'attend plus vos photos, deux personnes qui récrivent le même texte gardent leurs deux versions, et chaque document a sa conversation avec l'IA. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.53 ou d'avant ?** La [2.0.4-beta.54](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.54) ne se ferme plus quand on fait défiler un long texte qui contient un tableau ou un trait, suit un document déplacé pendant qu'on y écrit, finit d'écrire avant qu'Android ne ferme Glucose, et rend une mise à jour interrompue sans danger sous Windows. Sa page dit tout ce qu'elle a changé.
