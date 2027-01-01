@@ -28,7 +28,7 @@ trouve :
 * quand un geste a été trop lent — plus de dix millisecondes de travail par image, sans
   compter l'attente de l'écran —, les étapes du dessin
   qui l'ont ralenti, par leur nom fixé dans le code (« textures », « présenter »…) et leur
-  durée ;
+  durée ; et les mêmes, pour l'image la plus lente de la session, si elle a figé l'écran plus d'un dixième de seconde ;
 * **l'heure où Glucose s'ouvre**, combien de temps la session a duré, quand l'appareil a démarré, et s'il a redémarré depuis la
   session d'avant ;
 * la version de Glucose, le système (Windows, Linux, macOS, Android) et l'architecture du

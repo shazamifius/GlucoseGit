@@ -931,3 +931,23 @@ fn test_memoire_1_le_serveur_attend_les_champs_que_glucose_ecrit() {
         assert_eq!(cles, champs_du_serveur(serveur, &nom), "la ligne « {nom} »");
     }
 }
+
+/// **La pire image dit ses propres étapes** (fiche 752), à son instant ; celles d'une image ordinaire ne partent pas, ni ce qui dure
+/// moins d'une milliseconde.
+#[test]
+fn pire_752_elle_dit_ses_propres_etapes() {
+    let d = Dossier::nouveau("pire-752");
+    let (mut b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    let noms = ["soumettre", "poses", "ui"];
+    b.image(Geste::Zoomer, 300_000, (&noms, &[211_000, 80_000, 400]));
+    b.image(Geste::Zoomer, 9_000, (&noms, &[5_000, 3_000, 900]));
+    b.synchroniser();
+    let texte = lire(b.chemin());
+    let instant = lignes_du_type(&texte, "pire")[0].entier("instant_ms");
+    let dites: Vec<(String, i64)> = (lignes_du_type(&texte, "poste").iter())
+        .filter(|p| p.entier("instant_ms") == instant)
+        .filter_map(|p| Some((p.texte("nom")?.to_string(), p.entier("p99_us")?)))
+        .collect();
+    let attendu = [("soumettre", 211_000), ("poses", 80_000)];
+    assert_eq!(dites, attendu.map(|(n, us)| (n.to_string(), us)));
+}
