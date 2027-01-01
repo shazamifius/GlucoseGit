@@ -10,13 +10,14 @@
 //!
 //! **Un tiroir s'ouvre au-dessus** : les couleurs en grandes cases, puis les contours d'un texte, chacun dessiné et nommé.
 
-use super::super::action_bar::{boutons_du_choix, ActionBarClick};
+use super::super::action_bar::{boutons_du_choix, ActionBarClick, RECADRAGE, RECADRER};
 use super::super::couleurs::contours;
 use super::super::UiState;
 use super::rangee::{Case, Forme, Geste, CASE, LARGE, MARGE};
 use super::Boite;
 use crate::commandes::Commande;
 use crate::icons::IconType;
+use crate::interactions::geste_de_photo::{arme, GesteDePhoto};
 use crate::theme::DOMAIN_PALETTE;
 use crate::typography::{Face, Typography};
 use glucose_core::store::{Entourage, Store};
@@ -93,10 +94,12 @@ fn gestes(store: &Store, ui: &UiState) -> Vec<Dite> {
     ];
     let defs = boutons_du_choix(store, ui.origine_du_groupe).into_iter();
     let defs = defs.filter(|d| !a_part.contains(&d.0));
+    let recadre = arme(store, ui) == Some(GesteDePhoto::Recadrer);
     defs.map(|(clic, icone, mot, active)| {
-        let icone = match clic {
-            ActionBarClick::Faire(Commande::Repondre) => IconType::Bulle,
-            _ => icone,
+        let (icone, mot, active) = match clic {
+            ActionBarClick::Faire(Commande::Repondre) => (IconType::Bulle, mot, active),
+            RECADRER if recadre => (icone, RECADRAGE[1], true),
+            _ => (icone, mot, active),
         };
         Dite {
             icone,
@@ -134,15 +137,34 @@ fn couleur(ui: &UiState) -> Dite {
 /// **Étroite : au plus trois gestes**, entre « Annuler » et « Entourer ». Ce qui n'y tient pas reste au menu de l'appui long.
 pub(super) fn etroits(store: &Store, ui: &UiState) -> Vec<Dite> {
     let mut dites = gestes(store, ui);
-    if ui
-        .neuve
-        .as_ref()
-        .is_some_and(|n| n.tiroir != Tiroir::default())
-    {
+    let tiroir = ui.neuve.as_ref().map(|n| n.tiroir);
+    if tiroir.is_some_and(|t| t != Tiroir::default()) {
         dites.insert(dites.len().min(2), couleur(ui));
+    } else {
+        recadrer_au_milieu(&mut dites);
     }
     dites.truncate(3);
     dites
+}
+
+/// **Des photos : « Recadrer » au milieu, « Tourner » à sa droite**, une ou plusieurs (fiche 741). Une seule se recadre plus
+/// souvent qu'elle ne se verrouille : le verrou lui laisse sa place et garde le menu, sauf déjà fermé, où c'est lui qui sert.
+fn recadrer_au_milieu(dites: &mut Vec<Dite>) {
+    let ou = |voulu| dites.iter().position(|d| d.geste == Geste::Choix(voulu));
+    let (Some(verrou), Some(recadrer)) = (ou(ActionBarClick::ToggleLock), ou(RECADRER)) else {
+        return;
+    };
+    let recadrer = dites.remove(recadrer);
+    let ferme = std::mem::take(&mut dites[verrou].active);
+    if ferme {
+        // Le mot dit ce que le toucher fera.
+        dites[verrou].mot = "Déverrouiller";
+    }
+    if verrou == 0 {
+        dites.insert(1, recadrer);
+    } else if !ferme {
+        dites[verrou] = recadrer;
+    }
 }
 
 /// Un geste de la ligne large : son icône, son mot, l'air autour.
