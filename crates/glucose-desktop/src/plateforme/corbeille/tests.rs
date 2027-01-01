@@ -166,6 +166,11 @@ fn jeter_732_la_vraie_corbeille_rend_ce_qu_elle_prend() {
     let revenu = jete.reprendre().expect("repris");
     assert_eq!(lire(&revenu), "mon travail");
     assert_eq!(lire(&place), "un autre");
+    // Le même chemin, lettre pour lettre : c'est sous lui que son partage est retenu.
+    assert_eq!(revenu.parent(), place.parent());
+    std::fs::remove_file(&place).expect("libre");
+    let jete = jeter(&revenu).expect("jeté encore");
+    assert_eq!(jete.reprendre(), Ok(revenu));
 }
 
 /// **Ce Windows n'a pas voulu de ce document** : il est donc toujours à sa place. Les épreuves qui jettent pour voir la suite s'arrêtent

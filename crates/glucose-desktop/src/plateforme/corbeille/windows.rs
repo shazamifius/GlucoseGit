@@ -222,5 +222,8 @@ pub(super) fn reprendre(ou: &Path, noms: impl Iterator<Item = PathBuf>) -> Resul
         o.MoveItem(&jete, &dossier, &nom, None::<&IFileOperationProgressSink>)
     });
     fait.map_err(|e| e.message())?;
-    Ok(recit.ou.unwrap_or(place))
+    // Windows rend le chemin récrit à sa façon (`RUNNER~1` devient `runneradmin`) : son partage se retrouve sous celui qu'on
+    // connaît. Seul le nom est à lire, s'il a dû en prendre un autre.
+    let ou = recit.ou.as_deref().and_then(Path::file_name);
+    Ok(ou.map_or(place.clone(), |nom| place.with_file_name(nom)))
 }
