@@ -31,6 +31,21 @@ fn a(app: &GlucoseApp, id: &str) -> bool {
     app.store.project.annotation(t, id).is_some()
 }
 
+/// Le dernier jeté.
+pub(crate) fn jete(app: &GlucoseApp) -> Jete {
+    app.disque.jete.as_ref().expect("jeté").jete.clone()
+}
+
+/// Le reprend, et rend où il est revenu.
+pub(crate) fn reprendre(app: &mut GlucoseApp, jete: Jete) -> PathBuf {
+    let dossier = jete.dou.parent().expect("un dossier").to_path_buf();
+    let avant = crate::persist::documents::les_documents(&dossier);
+    app.reprendre_un_jete(jete, false);
+    let apres = crate::persist::documents::les_documents(&dossier);
+    let neuf = apres.into_iter().find(|c| !avant.contains(c));
+    neuf.expect("revenu")
+}
+
 /// Ce que dit la liste, et ses rangées.
 fn liste(app: &GlucoseApp) -> (String, Vec<String>) {
     let Some((q, Suite::Palette(_))) = &app.ui.question else {
@@ -124,6 +139,38 @@ fn jeter_732_refuse_il_reste_et_le_dit() {
     std::fs::write(&textes, "x").expect("écrit");
     app.jeter_le_document(&chemin);
     assert!(chemin.exists() && liste(&app).0.contains(EN_ATTENTE));
+}
+
+/// **Un document que son disque ne laisse pas écrire** : ce qu'on y a changé n'est que dans un brouillon, ou qu'à l'écran. À
+/// l'écran seul, il ne se jette pas ; dans un brouillon, il part, ils restent, et la liste le dit.
+#[test]
+fn jeter_732_ce_que_le_disque_n_a_pas_ne_part_pas_avec_lui() {
+    for un_brouillon_nait in [false, true] {
+        let (mut app, chemin) = ouvert(&format!("jeter-refuse-{un_brouillon_nait}"), true);
+        app.lacher_son_fichier(&chemin);
+        let brouillons = app.disque.brouillons.clone();
+        if !un_brouillon_nait {
+            let mur = app.disque.documents.join("un mur");
+            std::fs::write(&mur, "un fichier").expect("écrit");
+            app.disque.brouillons = mur.join("brouillons");
+        }
+        noter(&mut app, "dernier");
+        assert_eq!(app.disque.ecriture.is_some(), un_brouillon_nait);
+        app.jeter_ce_document();
+        let dit = liste(&app).0;
+        assert_eq!(chemin.exists(), !un_brouillon_nait, "{dit}");
+        assert_eq!(dit.contains(EN_ATTENTE), !un_brouillon_nait, "{dit}");
+        assert_eq!(dit.contains(A_COTE), un_brouillon_nait, "{dit}");
+        assert_eq!(a(&app, "dernier"), !un_brouillon_nait);
+        if un_brouillon_nait {
+            let chez_lui = brouillons.parent().expect("chez lui").to_path_buf();
+            drop(app);
+            let mut relance = GlucoseApp::new();
+            relance.habiter(&chez_lui);
+            relance.retrouver_le_travail(None);
+            assert!(a(&relance, "dernier"), "rouverts au lancement d'après");
+        }
+    }
 }
 
 /// **Au téléphone, « Jetés » dure** : relancé, on les y retrouve ; seul « Effacer » les efface, et il le demande.

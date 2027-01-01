@@ -72,7 +72,7 @@ fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
     }
 }
 
-fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
+pub(super) fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
     let p = &app.store.project;
     (p.annotation(&p.active_board_id, id)).and_then(glucose_core::types::Annotation::own_text)
 }

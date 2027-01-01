@@ -570,3 +570,67 @@ fn effacer_503_le_410_d_un_relais_local_finit_le_fil() {
     }
     assert!(tourne.is_finished(), "le fil finit de lui-même");
 }
+
+/// **L'ordre d'effacer part tout de suite, ou jamais** : resté dans la file pendant une coupure, il ne part pas au retour du réseau.
+#[test]
+fn effacer_732_il_ne_part_pas_d_une_salle_qui_n_a_pas_tout_donne() {
+    for a_jour in [false, true] {
+        let (lien, mut fil) = un_fil();
+        lien.envoyer(Ordre::Effacer);
+        let mut canal = Note::default();
+        fil.un_tour(&mut canal, a_jour).expect("un tour");
+        let attendu: &[&str] = if a_jour { &["effacer"] } else { &[] };
+        assert_eq!(canal.sortes(), attendu);
+        let dit = matches!(lien.nouvelles.try_recv(), Ok(Nouvelle::SansReponse));
+        assert_eq!(dit, !a_jour, "et cela se dit");
+    }
+}
+
+/// **Effacée, la salle ferme la connexion, et c'est la suivante qui le dit** : on ne dit « sans réponse » que si elle rouvre, ou ne
+/// répond pas.
+#[test]
+fn effacer_732_la_connexion_d_apres_dit_ce_qu_il_en_est() {
+    use crate::plateforme::websocket::trames::acceptation;
+    use std::io::{Read, Write};
+    for (reponse, sait) in [("410 Gone", true), ("503 Panne", false), ("101 Oui", false)] {
+        let porte = std::net::TcpListener::bind("127.0.0.1:0").expect("un port");
+        let racine = format!("http://{}", porte.local_addr().expect("son adresse"));
+        let boite = Boite::nouvelle(Arc::new(|| {}));
+        let (lien, mut fil) = relier(&racine, Code::neuf([3; 32]), 0, boite);
+        fil.arret_demande = true;
+        let etat = Arc::clone(&lien.etat);
+        std::thread::spawn(move || fil.tourner(&etat));
+        let (mut visite, _) = porte.accept().expect("une visite");
+        let (mut lus, mut octet) = (Vec::new(), [0]);
+        while !lus.ends_with(b"\r\n\r\n") {
+            visite.read_exact(&mut octet).expect("sa demande");
+            lus.push(octet[0]);
+        }
+        let demande = String::from_utf8_lossy(&lus).into_owned();
+        let cle = (demande.lines())
+            .find_map(|l| {
+                l.to_ascii_lowercase()
+                    .starts_with("sec-websocket-key:")
+                    .then(|| l[18..].trim())
+            })
+            .expect("sa clé");
+        let suite = match reponse {
+            "101 Oui" => format!(
+                "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+                acceptation(cle)
+            ),
+            _ => "Content-Length: 0\r\n\r\n".into(),
+        };
+        let dite = format!("HTTP/1.1 {reponse}\r\n{suite}");
+        visite.write_all(dite.as_bytes()).expect("la réponse");
+        // Bornée : un fil qui se tait fait tomber l'épreuve, il ne la fait pas attendre.
+        let premiere =
+            (lien.nouvelles.recv_timeout(Duration::from_secs(10))).expect("une nouvelle");
+        assert_eq!(matches!(premiere, Nouvelle::Effacee), sait, "{reponse}");
+        assert_eq!(
+            matches!(premiere, Nouvelle::SansReponse),
+            !sait,
+            "{reponse}"
+        );
+    }
+}

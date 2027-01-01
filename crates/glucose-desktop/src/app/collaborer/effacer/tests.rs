@@ -45,6 +45,7 @@ fn admin() -> Code {
 fn partis(confies: &mpsc::Receiver<Ordre>) -> Vec<String> {
     let texte = |o| match o {
         Ordre::Admin(t) => Some(t),
+        Ordre::Effacer => Some(r#"{"t":"effacer"}"#.into()),
         _ => None,
     };
     confies.try_iter().filter_map(texte).collect()
@@ -225,5 +226,33 @@ fn effacer_732_arreter_ferme_la_porte_aux_ia() {
         app.suivre_le_canevas_partage();
         assert!(app.lancement.agents.partage.is_none());
         assert_eq!(app.lancement.agents.publique.is_some(), ouverte, "{d_ici}");
+    }
+}
+
+/// **Le réseau tombe avant la réponse** : ce n'est plus « il s'arrête », et rien ne se redemande seul. La salle répond de nouveau :
+/// elle existe encore ; ou elle dit qu'elle a effacé, et c'est bien d'ici.
+#[test]
+fn effacer_732_sans_reponse_cela_se_dit_et_ne_repart_pas() {
+    for effacee in [false, true] {
+        let nom = format!("effacer-sans-reponse-{effacee}");
+        let (mut app, _, _, salle, confies) = partage(&nom, admin());
+        vers_le_relais(&mut app);
+        assert_eq!(partis(&confies).len(), 1);
+        salle.send(Nouvelle::SansReponse).expect("le fil");
+        app.suivre_le_canevas_partage();
+        assert!(fenetre(&app).0.starts_with(SANS_REPONSE));
+        assert!(app.lancement.agents.partage.is_some());
+        let retour = match effacee {
+            true => Nouvelle::Effacee,
+            false => Nouvelle::AJour(1),
+        };
+        salle.send(retour).expect("le fil");
+        app.suivre_le_canevas_partage();
+        let dit = match effacee {
+            true => "Le partage est arrêté.",
+            false => IL_CONTINUE,
+        };
+        assert!(fenetre(&app).0.starts_with(dit), "{}", fenetre(&app).0);
+        assert!(partis(&confies).is_empty(), "rien ne repart seul");
     }
 }

@@ -252,42 +252,6 @@
   ]
  },
  {
-  "nom": "732 — son nom pris, le suivant entre dans sa salle",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
-  "avant": "mettre_de_cote(&self.disque.canevas, &nom, &s)",
-  "apres": "Ok::<(), String>(())",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "jeter_732"
-  ]
- },
- {
-  "nom": "732 — repris ailleurs, il perd sa salle",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
-  "avant": "let fait = retenir(canevas, &de_cote(apres), Some(&s))",
-  "apres": "let fait = retenir(canevas, &de_cote(apres), None)",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "jeter_732"
-  ]
- },
- {
   "nom": "732 — l'ancienne n'y mène pas",
   "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
   "avant": "        Some((MenuAction::JeterLeDocument, \"Jeter ce document\", \"\")),\n",
@@ -328,6 +292,168 @@
   "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
   "avant": "C::JeterLeDocument => ui.se_jette,",
   "apres": "C::JeterLeDocument => true,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — ce qui n'est qu'à l'écran se jette avec lui",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "None if self.is_dirty() => return Err(EN_ATTENTE.into()),",
+  "apres": "None if false => return Err(EN_ATTENTE.into()),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — ce qui reste à côté ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "if e.brouillon {\n                    A_COTE",
+  "apres": "if false {\n                    A_COTE",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — son nom pris, le suivant entre dans sa salle",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "            retenir(canevas, &nom, None)\n        });",
+  "apres": "            Ok(())\n        });",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — deux jetés du même nom n'ont qu'une place",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "retenir(canevas, &de_cote(ou), Some(&jete))?;",
+  "apres": "retenir(canevas, &de_cote(document), Some(&jete))?;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — repris, il perd sa salle",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "retenir(canevas, &nom, Some(&rendu(s)))",
+  "apres": "retenir(canevas, &nom, None)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — ressorti à la main, il ne la retrouve pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "Some(dou) => *dou == nom && !Path::new(ou).exists(),",
+  "apres": "Some(_) => false,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — une copie prend le partage de celui qui est jeté",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": " && !Path::new(ou).exists(),",
+  "apres": ",",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — un autre arrive à sa place d'alors et emporte son partage",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "retenir(canevas, &la_bas, Some(&rendu(parti)))?;",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — jeté, son souvenir oublie d'où il vient",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/ligne.rs",
+  "avant": "(\"jete_de\", d)",
+  "apres": "(\"jete_d_ou\", d)",
   "cmd": [
    "nix",
    "develop",

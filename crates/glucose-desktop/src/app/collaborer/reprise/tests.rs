@@ -6,6 +6,7 @@ mod absence_582;
 mod derriere_582;
 mod disque_refuse;
 mod ecart_417;
+mod jetes_732;
 mod memes_270;
 mod rejoint;
 mod retrouver_402;

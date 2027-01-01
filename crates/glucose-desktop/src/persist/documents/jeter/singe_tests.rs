@@ -1,9 +1,11 @@
 //! **Le singe des documents** (fiches 693 et 732) : il écrit des textes numérotés, ouvre, crée, jette, reprend, ferme et relance, au
-//! hasard. À la fin, chaque texte est quelque part : parmi les documents, ou parmi les jetés s'il a été jeté et pas repris.
+//! hasard. À la fin, chaque texte est quelque part : parmi les documents, ou parmi les jetés s'il a été jeté et pas repris. Et
+//! chaque partage est retrouvé par son document, d'où qu'il revienne.
 //!
 //! Au téléphone, où rien ne se demande : c'est la règle que le bureau suivra. `GRAINES=1000` pour une longue course.
 
 use super::*;
+use crate::app::collaborer::reprise::{lire, retenir, Souvenir};
 use crate::persist::close::{Apres, Ensuite};
 use crate::persist::disque::tests::dossier;
 use crate::persist::documents::les_documents;
@@ -19,6 +21,8 @@ struct Singe {
     ecrits: usize,
     /// Ce qui a été jeté, et pas repris.
     jetes: Textes,
+    /// Chaque partage : son code, et un texte que son document porte.
+    partages: Vec<(String, String)>,
     recit: Vec<String>,
 }
 
@@ -58,16 +62,79 @@ impl Singe {
         tous.get(i).cloned()
     }
 
+    fn ecrire(&mut self) -> String {
+        self.ecrits += 1;
+        let id = format!("singe-{}", self.ecrits);
+        let t = self.app.store.project.active_board_id.clone();
+        let texte = Annotation::text(id.clone(), 0.0, 0.0, "un mot");
+        self.app.store.add_annotation(&t, texte);
+        self.app.consigner();
+        id
+    }
+
+    /// Ce que son fichier emporte : ce qui s'est écrit à côté reste.
+    fn ce_qui_part(&self) -> Textes {
+        let a_cote = (self.app.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
+        match &self.app.project_path {
+            Some(chemin) if a_cote => textes_du_fichier(chemin),
+            _ => textes_de(&self.app),
+        }
+    }
+
+    /// Le document qu'on regarde entre dans un partage à lui.
+    fn partager(&mut self) {
+        let Some(document) = self
+            .app
+            .project_path
+            .as_ref()
+            .map(|c| c.display().to_string())
+        else {
+            return;
+        };
+        let connu = lire(&self.app.disque.canevas, &document).is_some();
+        if connu
+            || self
+                .app
+                .disque
+                .ecriture
+                .as_ref()
+                .is_none_or(|e| e.brouillon)
+        {
+            return;
+        }
+        let texte = self.ecrire();
+        let e = self.app.disque.ecriture.as_ref().expect("il s'écrit");
+        e.synchroniser().expect("écrit");
+        let s = Souvenir {
+            code: format!("code-{texte}"),
+            trace: Some(e.trace()),
+            ..Default::default()
+        };
+        retenir(&self.app.disque.canevas, &document, Some(&s)).expect("retenu");
+        self.partages.push((s.code, texte));
+    }
+
+    /// Ni son fichier ni un brouillon ne prennent ce qu'il écrit, et il jette : rien ne part. Puis le disque revient.
+    fn jeter_sans_disque(&mut self) {
+        let Some(chemin) = self.app.project_path.clone() else {
+            return;
+        };
+        self.app.lacher_son_fichier(&chemin);
+        let mur = self.d.join("un mur");
+        std::fs::write(&mur, "un fichier").expect("écrit");
+        let brouillons = std::mem::replace(&mut self.app.disque.brouillons, mur.join("brouillons"));
+        self.ecrire();
+        self.app.jeter_ce_document();
+        self.app.disque.brouillons = brouillons;
+        self.ecrire();
+    }
+
     fn un_geste(&mut self) {
-        let geste = self.tirer(9);
+        let geste = self.tirer(11);
         self.recit.push(format!("{geste}"));
         match geste {
             0..=2 => {
-                self.ecrits += 1;
-                let id = format!("singe-{}", self.ecrits);
-                let t = self.app.store.project.active_board_id.clone();
-                let texte = Annotation::text(id, 0.0, 0.0, "un mot");
-                self.app.store.add_annotation(&t, texte);
+                self.ecrire();
             }
             3 => self.app.laisser_puis(Ensuite::Vierge),
             4 => {
@@ -78,7 +145,7 @@ impl Singe {
             5 => {
                 self.app.consigner();
                 if self.app.se_jette() {
-                    self.jetes.extend(textes_de(&self.app));
+                    self.jetes.extend(self.ce_qui_part());
                     self.app.jeter_ce_document();
                 }
             }
@@ -99,6 +166,8 @@ impl Singe {
                     self.app.reprendre_un_jete(j.clone(), false);
                 }
             }
+            8 => self.partager(),
+            9 => self.jeter_sans_disque(),
             _ => self.relancer(),
         }
         self.app.ui.question = None;
@@ -144,6 +213,30 @@ impl Singe {
                 "graine {graine} : {id}, {dit}, est perdu. Gestes : {recit}"
             );
         }
+        self.verifier_les_partages(graine);
+    }
+
+    /// Chaque jeté repris, l'un de ceux qui portent son texte ouvre ce partage.
+    fn verifier_les_partages(&mut self, graine: u64) {
+        self.app.adopter_un_document_vierge();
+        let documents = self.app.disque.documents.clone();
+        for j in corbeille::les_jetes(&documents) {
+            self.app.reprendre_un_jete(j, false);
+        }
+        let mut ouverts = BTreeSet::new();
+        for c in les_documents(&documents) {
+            self.app.open_from(c.clone());
+            let s = lire(&self.app.disque.canevas, &c.display().to_string());
+            let code = s.map(|s| s.code).unwrap_or_default();
+            ouverts.extend(textes_de(&self.app).into_iter().map(|t| (code.clone(), t)));
+        }
+        for p in &self.partages {
+            let recit = self.recit.join(" ");
+            assert!(
+                ouverts.contains(p),
+                "graine {graine} : {p:?} est perdu. Gestes : {recit}"
+            );
+        }
     }
 }
 
@@ -159,6 +252,7 @@ fn singe_732_aucun_texte_ne_se_perd() {
             hasard: graine.wrapping_mul(0x9E37_79B9_7F4A_7C15),
             ecrits: 0,
             jetes: Textes::new(),
+            partages: Vec::new(),
             recit: Vec::new(),
         };
         for _ in 0..30 {

@@ -20,8 +20,11 @@ pub(crate) const LES_JETES: Reponse = Reponse::Choix(1_000_001);
 const VIDER: Reponse = Reponse::Choix(1_000_002);
 
 const DEHORS: &str = "il est ouvert dans une autre fenêtre de Glucose";
-const EN_ATTENTE: &str = "des changements attendent que son disque les prenne. Ouvre-le d'abord";
+const EN_ATTENTE: &str = "des changements attendent que son disque les prenne";
+const OUVRE_LE: &str = ". Ouvre-le d'abord";
 const LE_PARTAGE_CONTINUE: &str = " Son partage continue sans toi.";
+const A_COTE: &str =
+    " Tes derniers changements n'ont pas pu s'y écrire : Glucose les rouvrira à son prochain lancement.";
 
 /// **Le dernier document jeté**, tant que Glucose est ouvert ; `regarde` : on l'avait sous les yeux.
 pub struct DernierJete {
@@ -54,14 +57,45 @@ impl GlucoseApp {
     pub(crate) fn jeter_le_document(&mut self, chemin: &Path) {
         let nom = nom_de(chemin);
         let ou = self.ou_vont_les_jetes();
-        let dit = match self.mettre_a_la_corbeille(chemin) {
+        let regarde = self.project_path.as_deref() == Some(chemin);
+        let pret = if regarde {
+            self.fermer_pour_jeter()
+        } else if crate::persist::verrou::ecrit_ailleurs(chemin) {
+            Err(DEHORS.into())
+        } else {
+            Ok("")
+        };
+        let reste = *pret.as_ref().unwrap_or(&"");
+        let fait = pret.and_then(|_| self.mettre_a_la_corbeille(chemin, regarde));
+        let dit = match fait {
             Ok(partage) => {
                 let suite = if partage { LE_PARTAGE_CONTINUE } else { "" };
                 format!("« {nom} » est {ou}.{suite}")
             }
             Err(e) => format!("« {nom} » n'est pas jeté : {e}."),
         };
-        self.montrer_les_documents(Some(dit));
+        self.montrer_les_documents(Some(format!("{dit}{reste}")));
+    }
+
+    /// **Le document qu'on regarde se ferme d'abord**, tout écrit ; rend ce qu'il faut dire de ce qui reste à côté. Ce que ni son
+    /// fichier ni un brouillon n'ont pris n'est qu'à l'écran : il reste ouvert.
+    fn fermer_pour_jeter(&mut self) -> Result<&'static str, String> {
+        self.terminer_les_gestes_en_cours();
+        self.consigner();
+        let reste = match &self.disque.ecriture {
+            None if self.is_dirty() => return Err(EN_ATTENTE.into()),
+            None => "",
+            Some(e) => {
+                e.synchroniser()?;
+                if e.brouillon {
+                    A_COTE
+                } else {
+                    ""
+                }
+            }
+        };
+        self.adopter_un_document_vierge();
+        Ok(reste)
     }
 
     fn ou_vont_les_jetes(&self) -> &'static str {
@@ -71,24 +105,13 @@ impl GlucoseApp {
         }
     }
 
-    /// Rend s'il était partagé. **Le document qu'on regarde se ferme d'abord**, tout écrit ; refusé, il se rouvre.
-    fn mettre_a_la_corbeille(&mut self, chemin: &Path) -> Result<bool, String> {
-        let regarde = self.project_path.as_deref() == Some(chemin);
-        if regarde {
-            self.terminer_les_gestes_en_cours();
-            self.consigner();
-            if let Some(Err(e)) = self.disque.ecriture.as_ref().map(|e| e.synchroniser()) {
-                return Err(e);
-            }
-            self.adopter_un_document_vierge();
-        } else if crate::persist::verrou::ecrit_ailleurs(chemin) {
-            return Err(DEHORS.into());
-        }
+    /// Rend s'il était partagé. Refusé, celui qu'on regardait se rouvre.
+    fn mettre_a_la_corbeille(&mut self, chemin: &Path, regarde: bool) -> Result<bool, String> {
         let attend = chemin_de_saisie(&self.disque.brouillons, chemin);
         let retenu =
             abri::chemin_des_textes(&attend).exists() || !abri::images_a_l_abri(&attend).is_empty();
         let fait = match retenu {
-            true => Err(EN_ATTENTE.to_string()),
+            true => Err(format!("{EN_ATTENTE}{OUVRE_LE}")),
             false if self.ui.documents_ranges => corbeille::ranger_parmi_les_jetes(chemin),
             false => corbeille::jeter(chemin),
         };
@@ -103,8 +126,9 @@ impl GlucoseApp {
         };
         self.disque.recents.oublier(chemin);
         self.retirer_de_la_liste(chemin);
+        let partage = self.sa_salle_attend_a_cote(chemin, &jete.ou);
         self.disque.jete = Some(DernierJete { jete, regarde });
-        Ok(self.sa_salle_attend_a_cote(chemin))
+        Ok(partage)
     }
 
     /// Il ne se dit pas « introuvable » : on sait où il est.
@@ -161,9 +185,7 @@ impl GlucoseApp {
                 return self.montrer_les_documents(Some(dit));
             }
         };
-        if place != jete.dou {
-            self.sa_salle_mise_de_cote_suit(&jete.dou, &place);
-        }
+        self.sa_salle_revient(&jete.ou, &place);
         self.disque.recenseur.connaitre(&place);
         let rien_ici = self.project_path.is_none() && !self.is_dirty();
         if regarde && rien_ici {
@@ -252,11 +274,12 @@ impl GlucoseApp {
     fn vider_les_jetes(&mut self) {
         let jetes = corbeille::les_jetes(&self.disque.documents);
         let combien = jetes.len();
-        let restent = (jetes.iter())
-            .filter(|j| std::fs::remove_file(&j.ou).is_err())
-            .count();
+        let mut restent = 0;
         for j in &jetes {
-            self.oublier_la_salle_de_cote(&j.dou);
+            match std::fs::remove_file(&j.ou) {
+                Ok(()) => self.oublier_la_salle_de_cote(&j.ou),
+                Err(_) => restent += 1,
+            }
         }
         let dit = match restent {
             0 => "Les documents jetés sont effacés.".to_string(),
@@ -269,4 +292,4 @@ impl GlucoseApp {
 #[cfg(test)]
 mod singe_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
