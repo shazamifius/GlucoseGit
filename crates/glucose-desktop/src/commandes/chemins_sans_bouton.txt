@@ -51,6 +51,7 @@ importer-un-document : menu caché
 interface.agrandir : menu caché
 interface.cent : jamais en scène ici
 interface.reduire : menu caché
+jeter-le-document : menu caché
 journal-technique : jamais en scène ici
 lien.suivre : menu caché
 liens.aller : jamais en scène ici
@@ -155,6 +156,7 @@ importer-un-document : menu caché
 interface.agrandir : menu caché
 interface.cent : jamais en scène ici
 interface.reduire : menu caché
+jeter-le-document : menu caché
 journal-technique : jamais en scène ici
 lien.suivre : menu caché
 liens.aller : jamais en scène ici

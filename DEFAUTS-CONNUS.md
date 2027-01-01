@@ -98,7 +98,8 @@ Chacun s'explique plus bas, avec le reste.
   toucher dans cette membrane peut retirer, ailleurs, le nœud à l'autre bout. C'est voulu : une flèche ne pointe jamais dans le vide.
   *En attendant* : `Ctrl+Z` rend les deux.
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
-  au fichier. Un seul texte dont vous avez choisi le contour suffit pour les versions d'avant la 55.
+  au fichier. Un seul texte dont vous avez choisi le contour, ou éteint le halo, suffit pour les versions
+  d'avant la 55.
   *En attendant* : mettez à jour tous vos appareils ensemble.
 - **Au retour dans un document partagé très chargé, ce que vous faites repousse l'arrivée des autres.** Glucose rejoue leur travail
   pendant que vous continuez ; un geste de vous, et il recommence. Il lui faut un instant de calme : une seconde après un
@@ -147,6 +148,12 @@ Chacun s'explique plus bas, avec le reste.
 - **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
   *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) lui donne les textes des cartes et des post-it, pas le reste
   du tableau.
+- **Un tableau de beaucoup de colonnes se lit mal.** Au-delà d'une quarantaine, ses mots s'écrivent une lettre par ligne ; vers
+  quatre-vingts, il sort de son bloc à droite, sans que rien le dise. Une liste de plus de trente-sept niveaux perd aussi sa place.
+  *En attendant* : élargissez le bloc. Le texte, lui, est entier.
+- **Coller un texte énorme fige l'image un moment.** Trois secondes pour dix millions de signes, une quinzaine de romans, sur un
+  ordinateur récent ; davantage au téléphone. Y écrire reste ensuite un peu lent.
+  *En attendant* : rien n'est perdu, le texte arrive entier. Collez-le en plusieurs blocs.
 - **L'arabe, l'hébreu, le chinois, le japonais et le coréen ne s'affichent pas.** Leurs lettres deviennent des carrés, ou se
   suivent mal. Le texte, lui, est entier : il s'enregistre, se copie et se cherche.
   *En attendant* : pour le lire, copiez-le dans une autre application.

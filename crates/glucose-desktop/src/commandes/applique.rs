@@ -141,6 +141,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         C::DefaireLeRangement => {
             (ui.rangement.as_ref()).is_some_and(|r| r.fait.tableau() == store.active_board_id())
         }
+        C::JeterLeDocument => ui.se_jette,
         C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
         C::Distribuer(_) | C::NoeudVoisin(_) | C::ReponseSuivante | C::Barre(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus

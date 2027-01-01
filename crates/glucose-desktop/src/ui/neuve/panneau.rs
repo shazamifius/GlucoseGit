@@ -140,7 +140,7 @@ fn du_document(store: &Store, ui: &UiState) -> Vec<Groupe> {
             "Le revoir comme il était avant.",
         ),
     ];
-    if ui.neuve.as_ref().is_some_and(|n| n.se_jette) {
+    if ui.se_jette {
         let phrase = match ui.documents_ranges {
             true => "Il va parmi les jetés ; on peut le reprendre.",
             false => "À la corbeille de l'ordinateur. Il se reprend.",

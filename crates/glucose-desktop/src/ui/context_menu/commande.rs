@@ -91,7 +91,7 @@ impl MenuAction {
         })
     }
 
-    /// Celles que seul le menu du nom porte (fiche 708).
+    /// Celles du menu du nom (fiche 708).
     fn du_nom(self) -> Option<Commande> {
         Some(match self {
             MenuAction::Passe => Commande::TimeMachine,
