@@ -16,7 +16,7 @@ fn faire(n: usize, chemin: &str) {
     let notes = &mut projet.boards[0].annotations;
     notes.reserve_exact(n);
     for i in 0..n {
-        notes.push(Annotation::text(&format!("{i:x}"), 0.0, 0.0, ""));
+        notes.push(Annotation::text(format!("{i:x}"), 0.0, 0.0, ""));
     }
     let octets = persist::encode(&projet, &AssetStore::default(), 0);
     std::fs::write(chemin, &octets).expect("écrire");

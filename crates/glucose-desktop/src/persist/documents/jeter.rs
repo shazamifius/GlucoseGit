@@ -67,7 +67,7 @@ impl GlucoseApp {
     fn ou_vont_les_jetes(&self) -> &'static str {
         match self.ui.documents_ranges {
             true => "parmi les jetés",
-            false => "à la corbeille",
+            false => "à la corbeille de l'ordinateur",
         }
     }
 

@@ -82,8 +82,12 @@ impl Jete {
         if let Some(dossier) = self.dou.parent() {
             std::fs::create_dir_all(dossier).map_err(|e| e.to_string())?;
         }
+        // Parmi nos « Jetés », c'est un fichier comme un autre : la Corbeille n'en tient aucune fiche.
         #[cfg(windows)]
-        let revenu = systeme::reprendre(&self.ou, noms(&self.dou))?;
+        let revenu = match self.ou.parent().is_some_and(|d| d.ends_with(JETES)) {
+            true => deplacer(&self.ou, noms(&self.dou))?,
+            false => systeme::reprendre(&self.ou, noms(&self.dou))?,
+        };
         #[cfg(not(windows))]
         let revenu = deplacer(&self.ou, noms(&self.dou))?;
         if let Some(fiche) = &self.fiche {
@@ -126,4 +130,4 @@ fn deplacer(de: &Path, vers: impl Iterator<Item = PathBuf>) -> Result<PathBuf, S
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

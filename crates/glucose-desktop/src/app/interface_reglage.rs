@@ -8,6 +8,8 @@ use crate::ui::neuve::Neuve;
 use crate::ui::onglets::MenuDesOnglets;
 use std::path::Path;
 
+mod proposer;
+
 /// Le fichier du réglage, et le mot qui l'allume.
 const FICHIER: &str = "interface";
 const NEUVE: &str = "neuve";
@@ -19,6 +21,11 @@ pub(crate) fn neuve_retenue(reglages: &Path) -> bool {
         false => std::fs::read_to_string(reglages.join(FICHIER)).ok(),
     };
     lu.is_some_and(|t| t.trim() == NEUVE)
+}
+
+/// **Personne n'a encore choisi ici** : ni allumée, ni éteinte, ni remise à plus tard. Sans dossier où le retenir, on ne demande pas.
+pub(crate) fn jamais_choisie(reglages: &Path) -> bool {
+    !reglages.as_os_str().is_empty() && matches!(reglages.join(FICHIER).try_exists(), Ok(false))
 }
 
 /// Le nom d'un document tel qu'on le lit en haut : son fichier, sans son dossier ni son extension. Un document sans fichier à
@@ -38,11 +45,19 @@ impl GlucoseApp {
     pub(crate) fn basculer_l_interface(&mut self) {
         let neuve = self.ui.neuve.is_none();
         self.poser_l_interface(neuve);
+        self.retenir_l_interface(neuve);
+        self.tout_repeindre();
+    }
+
+    /// Ce choix revient au lancement suivant, et la neuve ne se propose plus. Rend faux, et le dit, s'il n'a pas pu se retenir.
+    fn retenir_l_interface(&mut self, neuve: bool) -> bool {
+        self.lancement.interface_a_proposer = false;
         let mot = if neuve { NEUVE } else { "ancienne" };
-        if let Err(e) = retenir(&self.lancement.reglages, FICHIER, mot) {
+        let retenu = retenir(&self.lancement.reglages, FICHIER, mot);
+        if let Err(e) = &retenu {
             (self.ui).show_alerte(format!("Ce choix ne sera pas retenu : {e}"));
         }
-        self.tout_repeindre();
+        retenu.is_ok()
     }
 
     /// Ce que dit « Partager » : relu tant qu'il est ouvert, le lien et ceux qui sont là changent sans qu'on touche rien.

@@ -152,12 +152,15 @@ mod libres {
 #[cfg(any(windows, target_os = "macos"))]
 #[test]
 fn jeter_732_la_vraie_corbeille_rend_ce_qu_elle_prend() {
-    #[cfg(windows)]
-    appartement();
     let d = dossier("corbeille-vraie-732");
     let place = d.join("Vacances.glucose");
     ecrire(&place, "mon travail");
-    let jete = jeter(&place).expect("jeté");
+    let jete = jeter(&place);
+    // Wine n'a pas de Corbeille : il refuse tout. Un vrai Windows, lui, doit jeter.
+    if std::env::var_os("WINEPREFIX").is_some() && la_corbeille_a_refuse(&place) {
+        return assert_eq!(lire(&place), "mon travail");
+    }
+    let jete = jete.expect("jeté");
     assert!(!place.exists() && jete.ou.exists(), "{jete:?}");
     ecrire(&place, "un autre");
     let revenu = jete.reprendre().expect("repris");
@@ -165,12 +168,10 @@ fn jeter_732_la_vraie_corbeille_rend_ce_qu_elle_prend() {
     assert_eq!(lire(&place), "un autre");
 }
 
-/// Le fil de l'épreuve prend son appartement, comme celui de la fenêtre ; déjà pris, l'appel ne fait rien.
-#[cfg(windows)]
-fn appartement() {
-    use ::windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
-    // SAFETY: aucun pointeur ; l'appartement vit autant que le fil.
-    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+/// **Ce Windows n'a pas voulu de ce document** : il est donc toujours à sa place. Les épreuves qui jettent pour voir la suite s'arrêtent
+/// là, une fois dit qu'il est entier ; `jeter_732_la_vraie_corbeille_rend_ce_qu_elle_prend` est la seule à exiger qu'il parte.
+pub(crate) fn la_corbeille_a_refuse(document: &Path) -> bool {
+    cfg!(windows) && document.exists()
 }
 
 /// **Quoi que réponde la Corbeille, rien ne se perd** : rendu, il y est ; refusé, il est à sa place, intact. Vrai aussi sous Wine, dont
@@ -178,7 +179,6 @@ fn appartement() {
 #[cfg(windows)]
 #[test]
 fn jeter_737_refuse_ou_jete_il_n_est_jamais_perdu() {
-    appartement();
     let d = dossier("corbeille-perdu-737");
     let place = d.join("Vacances.glucose");
     ecrire(&place, "mon travail");

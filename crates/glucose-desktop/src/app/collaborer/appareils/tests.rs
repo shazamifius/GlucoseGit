@@ -72,7 +72,28 @@ fn qui_est_entre_montre_chacun_et_ne_ferme_ni_a_l_administrateur_ni_deux_fois() 
             "Fermer"
         ]
     );
-    assert_eq!(depuis(3_660_000, 60_000), "il y a 1 h");
+}
+
+/// **Quand on l'a vu** : hier se dit hier, et une heure que la salle ne connaît pas ne se dit pas.
+#[test]
+fn partager_737_une_heure_inconnue_ne_se_dit_pas() {
+    let maintenant = 1_798_770_000_000;
+    let il_y_a = |minutes: u64| vu(maintenant, maintenant - minutes * 60_000);
+    for (minutes, dit) in [
+        (0, "vu à l'instant"),
+        (59, "vu il y a 59 min"),
+        (60, "vu il y a 1 h"),
+        (1_439, "vu il y a 23 h"),
+        (1_440, "vu hier"),
+        (2_880, "vu il y a 2 j"),
+    ] {
+        assert_eq!(il_y_a(minutes).as_deref(), Some(dit));
+    }
+    assert_eq!(vu(maintenant, 0), None);
+    let mut lea = liste().appareils.remove(1);
+    (lea.en_ligne, lea.vu, lea.banni) = (false, 0, false);
+    let dit = ligne(&lea, maintenant);
+    assert!(!dit.contains("vu") && !dit.contains(','), "{dit}");
 }
 
 #[test]

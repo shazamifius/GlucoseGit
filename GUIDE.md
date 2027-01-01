@@ -29,6 +29,12 @@ droite, la **minicarte**.
 *Chercher*, en bas, puis le mot écrit sur le bouton (« Storyboard », « Trier », « Exporter »…). *Réglages* est sous le nom du document ;
 *Collaborer*, sous *Partager*, puis *Tous les réglages*.
 
+**Où sont les *Réglages*** ? Partout où ce guide écrit « *Réglages → …* », commencez par là :
+
+- **sur un ordinateur**, le mot **GLUCOSE**, en haut à gauche ;
+- **au téléphone**, la flèche au bord gauche de l'écran, puis *Réglages*, la dernière case ;
+- **dans l'interface neuve**, le nom du document, en haut, puis *Réglages*.
+
 Une règle vaut pour tout le logiciel : **ce qui modifie le document s'annule par `Ctrl+Z`**,
 un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 
@@ -392,7 +398,7 @@ faire avant de le quitter. Un texte en cours de frappe survit même à un planta
 | **Nommer, poser un jalon** | `Ctrl+S` : un dialogue la première fois ; ensuite, un **jalon** dans la Time Machine |
 | **Enregistrer sous** | `Ctrl+Maj+S` : une copie du document **et** de son histoire |
 | **Ouvrir** | `Ctrl+O`. Les documents de **Glucose Tauri** s'ouvrent aussi, sans être réécrits |
-| **Jeter un document** | *Jeter ce document*, dans le menu du nom ou par *Chercher* ; ou le clic droit sur lui dans `Ctrl+O` (un appui long au téléphone), qui propose aussi de le renommer et de le dupliquer. Il va à la corbeille du système, et la liste offre de le reprendre ; au téléphone, il attend parmi les documents jetés, au bas de la liste. Un disque qui n'a pas de corbeille refuse : rien n'est effacé à la place |
+| **Jeter un document** | *Jeter ce document*, dans le menu du nom ou par *Chercher* ; ou le clic droit sur lui dans `Ctrl+O` (un appui long au téléphone), qui propose aussi de le renommer et de le dupliquer. Il va à la corbeille de l'ordinateur, et la liste offre de le reprendre ; au téléphone, il attend parmi les documents jetés, au bas de la liste. Un disque qui n'a pas de corbeille refuse : rien n'est effacé à la place |
 | **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`), en image vectorielle (`.svg`) ou en page web (`.html`), selon le nom choisi. **Ce qui est choisi part seul** ; rien de choisi, tout le tableau |
 
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier
@@ -506,7 +512,7 @@ que si vous les posez vous-même. **Lancé par Nix, c'est pareil** : une version
 GitHub, obéit aux mêmes réglages, et vous dit quoi taper ; elle n'installe rien elle-même. Le code du jour, compilé
 par Nix, ne demande rien.
 
-Sans terminal : cliquez sur le mot **GLUCOSE**, en haut à gauche (dans l'interface neuve : le nom du document, puis *Réglages*) — la fenêtre **« Réglages »** dit l'état
+Sans terminal : [ouvrez les *Réglages*](#1-premier-lancement) — la fenêtre **« Réglages »** dit l'état
 de chaque réglage et ouvre sa fenêtre — ou, dans la palette (Ctrl+Maj+P), **« Version et mises à jour… »** : elle
 dit la version de votre Glucose, et coupe ou rétablit cette recherche ; le choix est retenu d'un lancement à l'autre.
 

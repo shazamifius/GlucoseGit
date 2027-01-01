@@ -55,9 +55,10 @@ fn ligne_de((rang, a): (usize, &Appareil), moi: &str, maintenant: u64) -> Ligne 
         _ => ("Regarde", IconType::Oeil),
     };
     let quand = match a.en_ligne {
-        true => "là, maintenant".to_string(),
-        false => format!("vu {}", appareils::depuis(maintenant, a.vu)),
+        true => Some("là, maintenant".to_string()),
+        false => appareils::vu(maintenant, a.vu),
     };
+    let phrase = quand.map_or_else(|| fait.to_string(), |q| format!("{fait} · {q}"));
     let nom = match a.nom.as_deref() == Some(moi) {
         true => "Toi, sur un autre appareil".to_string(),
         false => appareils::nom(a),
@@ -67,7 +68,7 @@ fn ligne_de((rang, a): (usize, &Appareil), moi: &str, maintenant: u64) -> Ligne 
         true => appareils::QUI,
         false => Reponse::De(Famille::AppareilAFermer, rang),
     };
-    une(reponse, icone, &nom, format!("{fait} · {quand}"))
+    une(reponse, icone, &nom, phrase)
 }
 
 impl GlucoseApp {

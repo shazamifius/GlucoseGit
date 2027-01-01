@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::persist::disque::tests::dossier;
+use crate::plateforme::corbeille::tests::la_corbeille_a_refuse;
 use glucose_core::types::Annotation;
 
 /// Glucose chez lui dans ce dossier, au bureau ou au téléphone, « Vacances » ouvert avec un texte.
@@ -48,9 +49,18 @@ fn jeter_732_le_document_ouvert_part_et_revient() {
     let (mut app, chemin) = ouvert("jeter-ouvert", false);
     noter(&mut app, "dernier");
     assert!(app.executer(crate::commandes::Commande::JeterLeDocument));
+    if la_corbeille_a_refuse(&chemin) {
+        // Refusé, il se rouvre sous les yeux, entier, et la liste le dit.
+        assert!(liste(&app).0.contains("n'est pas jeté"));
+        assert_eq!(app.project_path.as_deref(), Some(chemin.as_path()));
+        return assert!(a(&app, "t1") && a(&app, "dernier"));
+    }
     assert!(!chemin.exists() && app.project_path.is_none());
     let (dit, rangees) = liste(&app);
-    assert!(dit.starts_with("« Vacances » est à la corbeille."), "{dit}");
+    assert!(
+        dit.starts_with("« Vacances » est à la corbeille de l'ordinateur."),
+        "{dit}"
+    );
     assert!(!rangees.contains(&"Vacances".to_string()), "{rangees:?}");
     assert!(rangees.contains(&"Reprendre « Vacances »".to_string()));
     app.repondre_a_la_question(Some(REPRENDRE));
@@ -65,6 +75,10 @@ fn jeter_732_reprendre_ne_prend_la_place_de_personne() {
     let (mut app, chemin) = ouvert("jeter-pris", false);
     app.adopter_un_document_vierge();
     app.jeter_le_document(&chemin);
+    if la_corbeille_a_refuse(&chemin) {
+        app.open_from(chemin);
+        return assert!(a(&app, "t1"));
+    }
     std::fs::write(&chemin, "un autre").expect("écrit");
     app.repondre_a_la_question(Some(REPRENDRE));
     let (dit, _) = liste(&app);
@@ -85,6 +99,9 @@ fn jeter_732_un_travail_sans_nom_se_reprend() {
     );
     noter(&mut app, "t1");
     assert!(app.executer(crate::commandes::Commande::JeterLeDocument));
+    if (app.project_path.as_deref()).is_some_and(la_corbeille_a_refuse) {
+        return assert!(a(&app, "t1"));
+    }
     assert!(app.project_path.is_none() && !a(&app, "t1"));
     app.repondre_a_la_question(Some(REPRENDRE));
     assert!(a(&app, "t1"));

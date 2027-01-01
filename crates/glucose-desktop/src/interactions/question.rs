@@ -298,7 +298,7 @@ impl GlucoseApp {
         let oui = reponse == Reponse::Oui;
         match suite {
             Suite::NouveauDocument if oui => self.laisser_puis(Ensuite::Vierge),
-            Suite::Telemetrie => self.repondre_a_la_telemetrie(oui),
+            Suite::Telemetrie | Suite::InterfaceNeuve => self.suivre_un_reglage(&suite, reponse),
             Suite::Agent(client) => self.repondre_a_l_agent(client, reponse),
             Suite::OublierLesAgents => self.repondre_aux_agents(reponse),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
@@ -414,8 +414,12 @@ impl GlucoseApp {
     }
 
     /// **Les fenêtres des réglages** : chacune revient, avec son état neuf, après sa réponse.
+    /// Le journal et l'interface neuve se demandent une fois, et ne reviennent pas.
     fn suivre_un_reglage(&mut self, suite: &Suite, reponse: Reponse) {
+        let oui = reponse == Reponse::Oui;
         match suite {
+            Suite::Telemetrie => self.repondre_a_la_telemetrie(oui),
+            Suite::InterfaceNeuve => self.repondre_a_l_interface_neuve(oui),
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
             Suite::Essais => self.repondre_aux_essais(reponse),

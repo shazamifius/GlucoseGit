@@ -189,6 +189,8 @@ pub enum Suite {
     TexteDeloge(String),
     /// Croire les certificats de cet ordinateur ? (fiche 530)
     Certificats,
+    /// Essayer l'interface neuve ? Une seule fois (🐞 589).
+    InterfaceNeuve,
     /// Où lire les fichiers que nomme un canevas d'Obsidian (fiche 503).
     Canevas,
     /// Un domaine importé porte un nom d'ici : le même sujet ? (fiche 504)
