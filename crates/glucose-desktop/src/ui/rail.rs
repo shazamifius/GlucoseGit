@@ -41,6 +41,7 @@ use super::boutons::{
     draw_pastille, draw_tool_button, effet_du_bouton, les_boutons, TopbarButtonDef,
 };
 use super::{UiAction, UiState};
+use crate::icons::IconType;
 use crate::params::ScaledRect;
 use crate::portee::Portee;
 use crate::renderer::scale::fill_crisp;
@@ -110,6 +111,23 @@ pub fn bord_pris(ui: &UiState) -> f32 {
     ui.marges.gauche + languette * ui.scale()
 }
 
+/// **Ce que le rail porte** : les boutons de la barre, puis « Réglages ». Avec la barre, c'est le mot GLUCOSE qui les ouvre ; il
+/// n'est pas dessiné ici, et rien de visible n'y menait au téléphone (🐞 589).
+fn les_cases(ui: &UiState, typo: &Typography) -> Vec<TopbarButtonDef> {
+    let mut cases = les_boutons(ui, typo);
+    let reglages = cases.last().cloned().map(|b| TopbarButtonDef {
+        action: UiAction::Reglages,
+        icon: IconType::Reglages,
+        nom: "Réglages",
+        active: false,
+        eteint: false,
+        attend: 0,
+        ..b
+    });
+    cases.extend(reglages);
+    cases
+}
+
 /// **Le rail placé**, sous la bande, au bord gauche d'une fenêtre de `largeur` × `hauteur`.
 pub fn layout_rail(ui: &UiState, typo: &Typography, (largeur, hauteur): (f32, f32)) -> RailLayout {
     let s = ui.scale();
@@ -125,7 +143,7 @@ pub fn layout_rail(ui: &UiState, typo: &Typography, (largeur, hauteur): (f32, f3
         };
     }
     let pas = (CASE + ECART) * s;
-    let liste = les_boutons(ui, typo);
+    let liste = les_cases(ui, typo);
     // Les rangées que la hauteur tient (une au moins), puis les colonnes qu'il faut ; les
     // rangées se répartissent pour que les colonnes soient égales.
     let rangees_max = (((hauteur - haut - ECART * s) / pas).floor() as usize).max(1);

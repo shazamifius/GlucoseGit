@@ -88,6 +88,17 @@ impl GlucoseApp {
         pile.sort_by_key(|o| !o.est_un_lieu());
     }
 
+    /// **Rien n'est en cours ni ouvert** : le canevas seul, ses tiroirs, et personne qui le touche ou y tape. Une question que
+    /// personne n'attend peut se poser.
+    pub(crate) fn rien_n_est_en_cours(&self) -> bool {
+        let pose = |o: &Ouvert| o.est_un_lieu() || matches!(o, Ouvert::Tiroir(_));
+        self.ce_qui_est_ouvert().iter().all(pose)
+            && !self.un_doigt_est_pose()
+            && !self.un_geste_suit_le_curseur()
+            && !self.is_panning
+            && self.ui.current_toast.is_none()
+    }
+
     fn ce_qui_est_ouvert(&self) -> Vec<Ouvert> {
         let mut ici: Vec<Ouvert> = (1..=self.store.folder_stack.len())
             .map(Ouvert::Niveau)

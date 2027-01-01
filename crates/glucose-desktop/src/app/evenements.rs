@@ -424,6 +424,8 @@ impl GlucoseApp {
         self.suivre_les_certificats();
         // Le canevas partagé : ce qui arrive entre, ce qui part s'en va (fiche 117).
         self.suivre_le_canevas_et_sa_porte();
+        // Après toutes les autres questions : elle n'a rien de pressé.
+        self.proposer_l_interface_neuve();
     }
 }
 

@@ -62,6 +62,8 @@ fn s_arrete_la(quoi: &str, morceau: impl Fn(&mut GlucoseApp, (f32, f32)) -> Opti
         for p in points(boite) {
             let mut app = couvert(ecran, echelle);
             morceau(&mut app, ecran);
+            // « Images » est peut-être sous ce point : son sélecteur se referme sans rien choisir.
+            crate::dialogue::epreuve::choisir(None);
             toucher(&mut app, p, ecran);
             assert!(
                 app.store.compte_de_la_selection() == 0 && app.editing_session.is_none(),

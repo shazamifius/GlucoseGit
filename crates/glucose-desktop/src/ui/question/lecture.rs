@@ -33,6 +33,7 @@ impl Suite {
             | Suite::PremierContour(_)
             | Suite::Plugin(_) => oui,
             Suite::NouveauDocument
+            | Suite::InterfaceNeuve
             | Suite::CEstMoi { .. }
             | Suite::Oublier(_)
             | Suite::OuvrirLeRecu(_)
