@@ -7,8 +7,8 @@
 //!
 //! 1. **Les pixels natifs** de chaque image choisie sont attendus comme ceux de « Retirer les
 //!    bordures » (ETAGES-1) : réclamés au magasin, l'écran continue de vivre.
-//! 2. **Un fil** détoure les images l'une après l'autre (chacune prend déjà tous les cœurs qu'on
-//!    lui laisse), puis réveille la boucle — sans qu'elle ait à repasser voir. Le curseur dit,
+//! 2. **Un fil par image**, l'une après l'autre (chacune prend déjà tous les cœurs qu'on lui
+//!    laisse), réveille la boucle — sans qu'elle ait à repasser voir. Le curseur dit,
 //!    pendant ce temps, qu'un travail se fait (`Progress`, le signe du système) : aucun message.
 //! 3. **Le résultat se pose d'un seul geste**, une seule entrée d'annulation : chaque image reçoit
 //!    une clé neuve, dont le magasin adopte les pixels et promet les octets au scribe (COLLER-3).
@@ -22,7 +22,8 @@
 use crate::app::GlucoseApp;
 use crate::persist::objets::{Promesse, Source};
 use crate::renderer::magasin::Original;
-use std::sync::mpsc;
+use std::collections::VecDeque;
+use std::sync::mpsc::{self, TryRecvError};
 
 /// Ce que le geste retire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,14 +48,17 @@ struct Fait {
     taille: (u32, u32),
 }
 
-/// **Un détourage en cours** : d'abord les originaux attendus, puis le fil.
+/// **Un détourage en cours** : l'original d'une image attendu, puis un fil pour elle, et la suivante.
 pub struct Detourage {
     board: String,
     maniere: Maniere,
-    cibles: Vec<Cible>,
+    /// Celles qui attendent leur tour. Leurs pixels ne se copient qu'à ce moment-là : une seule copie à la fois (🐞 546).
+    cibles: VecDeque<Cible>,
     fil: Option<mpsc::Receiver<Option<Fait>>>,
     faits: Vec<Fait>,
-    rendus: usize,
+    trop_grandes: usize,
+    /// Celles dont le calcul est mort avant de répondre.
+    perdues: usize,
 }
 
 impl Detourage {
@@ -72,7 +76,7 @@ impl GlucoseApp {
             return;
         }
         let board = self.store.project.active_board_id.clone();
-        let cibles: Vec<Cible> = self
+        let cibles: VecDeque<Cible> = self
             .store
             .selected_image_ids
             .iter()
@@ -94,98 +98,97 @@ impl GlucoseApp {
             cibles,
             fil: None,
             faits: Vec::new(),
-            rendus: 0,
+            trop_grandes: 0,
+            perdues: 0,
         });
         self.update_cursor();
         self.poursuivre_le_detourage();
     }
 
-    /// **Fait avancer le détourage** — à chaque image et à chaque réveil : lance le fil quand tous
-    /// les originaux sont tenus, puis pose le résultat quand le fil a tout rendu.
+    /// **Fait avancer le détourage** — à chaque image et à chaque réveil : une image après l'autre, chacune sur son fil, puis
+    /// tout se pose. Un fil mort sans répondre a perdu la sienne, et la suivante part (🐞 546).
     pub(crate) fn poursuivre_le_detourage(&mut self) {
-        let Some(d) = self.attentes.detourage.as_ref() else {
-            return;
-        };
-        if d.fil.is_none() {
-            self.lancer_le_fil_du_detourage();
-            return;
-        }
-        let Some(d) = self.attentes.detourage.as_mut() else {
-            return;
-        };
-        let attendus = d.cibles.len();
-        if let Some(fil) = &d.fil {
-            while let Ok(rendu) = fil.try_recv() {
-                d.rendus += 1;
-                d.faits.extend(rendu);
+        loop {
+            let Some(d) = self.attentes.detourage.as_mut() else {
+                return;
+            };
+            if let Some(fil) = &d.fil {
+                match fil.try_recv() {
+                    Ok(rendu) => d.faits.extend(rendu),
+                    Err(TryRecvError::Disconnected) => d.perdues += 1,
+                    Err(TryRecvError::Empty) => return,
+                }
+                d.fil = None;
             }
-        }
-        if d.rendus < attendus {
+            if !d.cibles.is_empty() {
+                if self.lancer_l_image_suivante() {
+                    return;
+                }
+                continue;
+            }
+            if let Some(fini) = self.attentes.detourage.take() {
+                self.dire_ce_qui_garde_son_fond(&fini);
+                self.poser_le_detourage(fini);
+            }
+            self.update_cursor();
             return;
         }
-        if let Some(fini) = self.attentes.detourage.take() {
-            self.poser_le_detourage(fini);
-        }
-        self.update_cursor();
     }
 
-    /// Les pixels natifs de chaque cible, s'ils sont tous tenus — sinon redemandés, et l'on
-    /// repassera. Une image que le magasin ne connaît pas n'a pas de pixels : elle sort du lot.
-    fn lancer_le_fil_du_detourage(&mut self) {
+    /// **L'image suivante part sur son fil**, si ses pixels natifs sont tenus ; sinon ils sont redemandés, et l'on repassera.
+    /// Rend faux si elle sort du lot : trop grande, ou inconnue du magasin.
+    fn lancer_l_image_suivante(&mut self) -> bool {
         let Some(d) = self.attentes.detourage.as_mut() else {
-            return;
+            return true;
         };
         let magasin = &mut self.renderer.magasin;
-        let etats: Vec<Option<Original>> =
-            d.cibles.iter().map(|c| magasin.original(&c.src)).collect();
-        if etats.contains(&Some(Original::EnRoute)) {
-            return;
+        let etat = d.cibles.front().and_then(|c| magasin.original(&c.src));
+        if etat == Some(Original::EnRoute) {
+            return true;
         }
-        let trop_grandes = etats
-            .iter()
-            .filter(|e| **e == Some(Original::TropGrand))
-            .count();
-        if trop_grandes > 0 {
-            self.ui.show_toast(trop_grandes_pour_detourer(trop_grandes));
+        let Some(cible) = d.cibles.pop_front() else {
+            return false;
+        };
+        if etat == Some(Original::TropGrand) {
+            d.trop_grandes += 1;
         }
-        let mut etats = etats.into_iter();
-        d.cibles
-            .retain(|_| etats.next().flatten() == Some(Original::Tenu));
-        let travail: Vec<(Cible, Vec<u8>, (u32, u32))> = std::mem::take(&mut d.cibles)
-            .into_iter()
-            .filter_map(|c| {
-                let natif = magasin.cache.get(&c.src)?.pyramide.native()?;
-                let taille = (natif.width(), natif.height());
-                Some((c, natif.data().to_vec(), taille))
-            })
-            .collect();
-        d.cibles = travail
-            .iter()
-            .map(|(c, ..)| Cible {
-                id: c.id.clone(),
-                src: c.src.clone(),
-            })
-            .collect();
+        let entree = magasin.cache.get(&cible.src);
+        let Some(natif) = entree.and_then(|e| e.pyramide.native()) else {
+            return false;
+        };
+        let (pixels, taille) = (natif.data().to_vec(), (natif.width(), natif.height()));
         let (envoi, recu) = mpsc::channel();
         let reveil = self.lancement.reveil.clone();
         let maniere = d.maniere;
-        std::thread::Builder::new()
+        let lance = std::thread::Builder::new()
             .name("glucose-detourage".into())
             .spawn(move || {
-                for (cible, premul, taille) in travail {
-                    let fait = detourer_une_image(maniere, cible, premul, taille);
-                    if envoi.send(fait).is_err() {
-                        return;
-                    }
-                    if let Some(proxy) = &reveil {
-                        let _ = proxy.send_event(());
-                    }
-                }
-            })
-            .ok();
+                // Réveille la boucle à la fin, même si le calcul meurt : l'envoi est lâché avant lui.
+                let _fin = Reveil(reveil);
+                let envoi = envoi;
+                let _ = envoi.send(detourer_une_image(maniere, cible, pixels, taille));
+            });
+        if lance.is_err() {
+            d.perdues += 1;
+            return false;
+        }
         d.fil = Some(recu);
-        if d.cibles.is_empty() {
-            self.poursuivre_le_detourage();
+        true
+    }
+
+    /// Une image qui garde son fond le dit : trop grande pour la mémoire, ou son calcul n'a pas fini.
+    fn dire_ce_qui_garde_son_fond(&mut self, d: &Detourage) {
+        let dits = [
+            (
+                d.trop_grandes,
+                trop_grandes_pour_detourer as fn(usize) -> String,
+            ),
+            (d.perdues, calcul_mort),
+        ];
+        let dits = dits.into_iter().filter(|(n, _)| *n > 0);
+        let dit: Vec<String> = dits.map(|(n, dire)| dire(n)).collect();
+        if !dit.is_empty() {
+            self.ui.show_toast(dit.join(". "));
         }
     }
 
@@ -219,6 +222,24 @@ impl GlucoseApp {
         }
         self.store.end_live_edit();
         self.sonder();
+    }
+}
+
+/// Le réveil de la boucle, donné en partant.
+struct Reveil(Option<crate::app::lancement::Mandataire>);
+
+impl Drop for Reveil {
+    fn drop(&mut self) {
+        if let Some(proxy) = &self.0 {
+            let _ = proxy.send_event(());
+        }
+    }
+}
+
+fn calcul_mort(n: usize) -> String {
+    match n {
+        1 => "Une image n'a pas pu être détourée : elle garde son fond".into(),
+        n => format!("{n} images n'ont pas pu être détourées : elles gardent leur fond"),
     }
 }
 

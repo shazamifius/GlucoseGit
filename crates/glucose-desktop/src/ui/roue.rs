@@ -76,7 +76,9 @@ pub fn sous_la_roue(
     typo: &Typography,
     (visible, scale): (super::visible::Visible, f32),
 ) -> Option<(f32, f32, f32, f32)> {
-    if roue.interface.is_some() {
+    // Dans l'interface neuve, les couleurs sont dans la rangée du bas : la roue se pose sur elle.
+    let dans_la_rangee = visible.en_ligne && !store.couleurs_choisies().is_empty();
+    if roue.interface.is_some() || dans_la_rangee {
         return Some((0.0, visible.h, visible.w, 0.0));
     }
     super::couleurs::layout_barre_de_couleur(store, typo, visible, scale).map(|b| b.rect)

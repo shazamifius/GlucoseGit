@@ -18,11 +18,13 @@ use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 pub use dire::dire_la_commande;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::store::{Bord, Rangee, Voisine};
+use glucose_core::store::{Bord, Entourage, Rangee, Voisine};
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
 pub(crate) mod applique;
+pub(crate) mod barre;
+mod contours;
 pub(crate) mod dire;
 mod executer;
 pub(crate) mod palette;
@@ -91,6 +93,8 @@ pub enum Commande {
     TimeMachine,
     /// **L'arbre des membranes** (fiche 235) : le tiroir qui les montre en liste.
     Arbre,
+    /// Ce que seul un bouton savait faire (fiche 689).
+    Barre(barre::Barre),
     /// **La frise chronologique** (`Maj+R`) : une période gardée, le reste daté s'estompe (FRISE-1).
     Frise,
     /// **Ne plus regarder le domaine** : retirer la lentille du panneau Domaines (DOMAINE-1).
@@ -182,6 +186,8 @@ pub enum Commande {
     RenommerLeDossier,
     /// **Écrire dans le nœud choisi, ou y entrer** (`Entrée`, fiche 654) : ce que fait un double-clic.
     OuvrirLeChoisi,
+    /// **Nommer la membrane choisie** (fiche 676) : ce que fait le double-clic sur son bord.
+    NommerLaMembrane,
     /// Tourner d'un quart de tour les photos choisies (fiche 654).
     TournerDUnQuart,
     /// Armer un geste sur les photos choisies : les recadrer, régler leur opacité (fiche 654).
@@ -211,6 +217,8 @@ pub enum Commande {
     Operateur(Option<StickyOperator>),
     // La couleur de ce qui est choisi : une teinte du nuancier, ou par défaut (COULEUR-1).
     Couleur(Option<u8>),
+    /// Le contour des textes choisis, ou leur halo (CONTOUR-1, fiche 709).
+    Entourer(Entourage),
     /// **Dater ce qui est choisi** : une année, une plage, une ère (DATE-1, fiche 113).
     Dater,
     /// **La copie de secours en `.md`** (conformité NASA) : tout le texte, recopié en Markdown.
@@ -219,12 +227,18 @@ pub enum Commande {
     MisesAJour,
     /// La taille de la minicarte (fiche 455).
     Minicarte,
+    /// **« Texte nu »** : les textes sans leur papier, ou avec (fiche 670).
+    TexteNu,
+    /// **« L'interface neuve »**, ou l'ancienne (fiche 708).
+    InterfaceNeuve,
     /// **« Réglages… »** : la fenêtre qui regroupe les réglages, avec leur état.
     Reglages,
     /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
     Repondre,
     /// **Ce que les autres ont changé depuis son dernier geste**, choisi et cadré (fiche 203).
     QuoiDeNeuf,
+    /// **Aller à la plus ancienne réponse à ses textes qu'il n'a pas lue** (LU-1, fiche 690) : le clic sur « 2 réponses ».
+    ReponseSuivante,
     /// La roue de couleur, pour une couleur hors du nuancier (ROUE-1, fiche 99).
     RoueDeCouleur,
     // Ce que le menu porte aussi (ACCES-1) : chaque action du menu qui ne dépend pas d'un
@@ -276,8 +290,12 @@ pub enum Commande {
 
 /// Les outils que le clavier choisit, et le nom de chacun.
 const OUTILS: [(ActiveTool, &str, &str); 7] = [
-    (ActiveTool::Pan, "main", "Outil Main"),
-    (ActiveTool::Select, "selection", "Outil Sélection"),
+    (ActiveTool::Pan, "main", "Outil Main : déplacer la vue"),
+    (
+        ActiveTool::Select,
+        "selection",
+        "Outil Sélection : sélectionner",
+    ),
     (ActiveTool::Arrow, "fleche", "Outil Flèche"),
     (ActiveTool::Sticky, "post-it", "Outil Post-it"),
     (ActiveTool::Membrane, "membrane", "Outil Membrane"),
@@ -309,6 +327,7 @@ impl Commande {
         v.extend(Vers::TOUS.map(Commande::Echelle));
         v.extend(Choix::TOUS.map(Commande::Video));
         v.extend(OUTILS.iter().map(|(o, _, _)| Commande::Outil(*o)));
+        v.extend(barre::Barre::toutes());
         v.extend((1..=9).map(Commande::AllerAuSignet));
         v.extend((1..=9).map(Commande::PoserLeSignet));
         v.extend((1..=6).map(|r| Commande::Relation(Some(r))));
@@ -316,6 +335,7 @@ impl Commande {
         v.extend(OPERATEURS.map(Commande::Operateur));
         v.extend((0..NOMS.len() as u8).map(|r| Commande::Couleur(Some(r))));
         v.push(Commande::Couleur(None));
+        v.extend(contours::TOUS.map(Commande::Entourer));
         v
     }
 
@@ -332,6 +352,7 @@ impl Commande {
             Commande::Echelle(vers) => format!("interface.{}", vers.id()),
             Commande::Video(choix) => format!("video.{}", choix.id()),
             Commande::Outil(o) => format!("outil.{}", Self::outil(o).1),
+            Commande::Barre(b) => b.id().to_string(),
             Commande::AllerAuSignet(n) => format!("signet.aller.{n}"),
             Commande::PoserLeSignet(n) => format!("signet.poser.{n}"),
             Commande::Relation(Some(r)) => format!("relation.{r}"),
@@ -341,6 +362,7 @@ impl Commande {
             }
             Commande::Couleur(Some(r)) => format!("couleur.{}", nom_de_teinte(r).0),
             Commande::Couleur(None) => "couleur.par-defaut".to_string(),
+            Commande::Entourer(voulu) => contours::id(voulu).to_string(),
             simple => Self::simple(simple).1.to_string(),
         }
     }
@@ -370,6 +392,7 @@ impl Commande {
             Commande::Echelle(vers) => vers.nom().to_string(),
             Commande::Video(choix) => choix.nom().to_string(),
             Commande::Outil(o) => Self::outil(o).2.to_string(),
+            Commande::Barre(b) => b.nom().to_string(),
             Commande::AllerAuSignet(n) => format!("Aller au signet {n}"),
             Commande::PoserLeSignet(n) => format!("Poser le signet {n}"),
             Commande::Relation(Some(r)) => format!("Flèches : relation {r}"),
@@ -378,6 +401,7 @@ impl Commande {
             Commande::Operateur(Some(o)) => format!("Post-it : opérateur {}", o.label()),
             Commande::Couleur(Some(r)) => format!("Couleur : {}", nom_de_teinte(r).1),
             Commande::Couleur(None) => "Couleur par défaut".to_string(),
+            Commande::Entourer(voulu) => contours::nom(voulu).to_string(),
             simple => Self::simple(simple).2.to_string(),
         }
     }
@@ -423,13 +447,13 @@ impl Commande {
             C::CadrerLaSelection | C::SuivreLeLien | C::AllerAuNoeud | C::ModeReference => true,
             C::BarreDuSysteme | C::PleinEcran | C::Echelle(_) | C::ModeZen | C::Naviguer => true,
             C::Echap | C::PoserLeSignet(_) | C::AllerAuSignet(_) | C::Signets => true,
-            C::MisesAJour | C::Minicarte | C::Reglages | C::QuoiDeNeuf | C::JournalTechnique => {
-                true
-            }
+            C::MisesAJour | C::Minicarte | C::TexteNu | C::Reglages | C::QuoiDeNeuf => true,
+            C::JournalTechnique | C::InterfaceNeuve => true,
             C::VoirCeQuiPart | C::Chercher | C::ResultatSuivant | C::ResultatPrecedent => true,
             C::Palette | C::ChangerUnRaccourci | C::RetablirLesRaccourcis => true,
             C::RemettreLesTiroirs | C::CouleurDeLInterface | C::GererLesPlugins => true,
             C::InstallerUnPlugin | C::OublierLesAgents | C::Collaborer => true,
+            C::Barre(b) => b.se_fait_dans_le_passe(),
             C::Exporter | C::ImporterDesImages | C::Annuler | C::Retablir | C::Copier => false,
             C::ImporterDesFichiers => false,
             C::Couper | C::Coller | C::Dupliquer | C::Grouper | C::ToutChoisir | C::Supprimer => {
@@ -443,12 +467,14 @@ impl Commande {
             C::Distribuer(_) | C::Empiler | C::RedresserLaFleche | C::MontrerLesLiens => false,
             C::DisposerEnColonnes | C::Ranger | C::DefaireLeRangement => false,
             C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
-            C::OuvrirLeChoisi | C::TournerDUnQuart | C::ArmerLaPhoto(_) => false,
+            C::OuvrirLeChoisi | C::NommerLaMembrane => false,
+            C::TournerDUnQuart | C::ArmerLaPhoto(_) => false,
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
+            C::Entourer(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
             C::EnregistrerLImage | C::RetrouverLeFichier | C::RemplacerParLImage => false,
             C::EnregistrerLeScript | C::EnregistrerLeScriptSous => false,
-            C::MontrerLAncienScript => false,
+            C::MontrerLAncienScript | C::ReponseSuivante => false,
             C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
             C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
             C::EnregistrerUnPreset | C::ChoisirLesRelies | C::GarderLesPhotos => false,

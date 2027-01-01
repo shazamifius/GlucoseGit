@@ -1,0 +1,117 @@
+//! **« L'interface neuve »** (fiche 708) : six mots en bas, deux coins en haut, au lieu de la barre. Éteinte d'origine, retenue
+//! d'un lancement à l'autre ; elle s'allume et s'éteint d'un geste, et rien ne change dans le document.
+
+use super::minicarte_reglage::retenir;
+use crate::app::GlucoseApp;
+use crate::commandes::Commande;
+use crate::ui::neuve::Neuve;
+use crate::ui::onglets::MenuDesOnglets;
+use std::path::Path;
+
+/// Le fichier du réglage, et le mot qui l'allume.
+const FICHIER: &str = "interface";
+const NEUVE: &str = "neuve";
+
+/// Le choix retenu ; absent ou illisible, c'est l'ancienne.
+pub(crate) fn neuve_retenue(reglages: &Path) -> bool {
+    let lu = match reglages.as_os_str().is_empty() {
+        true => None,
+        false => std::fs::read_to_string(reglages.join(FICHIER)).ok(),
+    };
+    lu.is_some_and(|t| t.trim() == NEUVE)
+}
+
+/// Le nom d'un document tel qu'on le lit en haut : son fichier, sans son dossier ni son extension. Un document sans fichier à
+/// lui n'en a pas encore.
+fn nom_court(fichier: Option<&Path>) -> String {
+    (fichier.and_then(Path::file_stem))
+        .map_or_else(|| "Document".into(), |n| n.to_string_lossy().into_owned())
+}
+
+impl GlucoseApp {
+    /// Pose ce choix, tout de suite.
+    pub(super) fn poser_l_interface(&mut self, neuve: bool) {
+        self.ui.neuve = neuve.then(Neuve::default);
+    }
+
+    /// L'autre interface, et retenue. Rien à annoncer : elle change sous ses yeux.
+    pub(crate) fn basculer_l_interface(&mut self) {
+        let neuve = self.ui.neuve.is_none();
+        self.poser_l_interface(neuve);
+        let mot = if neuve { NEUVE } else { "ancienne" };
+        if let Err(e) = retenir(&self.lancement.reglages, FICHIER, mot) {
+            (self.ui).show_alerte(format!("Ce choix ne sera pas retenu : {e}"));
+        }
+        self.tout_repeindre();
+    }
+
+    /// Ce que dit « Partager » : relu tant qu'il est ouvert, le lien et ceux qui sont là changent sans qu'on touche rien.
+    pub(crate) fn suivre_le_panneau_de_partage(&mut self) {
+        let dit = match self.ui.onglets.menu {
+            Some(MenuDesOnglets::Partager) => Some(self.dire_le_partage()),
+            Some(MenuDesOnglets::Inviter(i)) => Some(self.dire_l_invitation(i)),
+            _ => None,
+        };
+        if let Some(n) = &mut self.ui.neuve {
+            n.partager = dit;
+        }
+    }
+
+    /// **Avant chaque image**, ce que l'interface neuve montre et que l'application seule sait : le nom du document, et s'il y a
+    /// quelque chose à défaire — un texte qu'on écrit se défait aussi.
+    pub(crate) fn suivre_l_interface_neuve(&mut self) {
+        if self.ui.neuve.is_none() {
+            return;
+        }
+        self.suivre_le_panneau_de_partage();
+        let sien = self.disque.ecriture.as_ref().filter(|e| !e.brouillon);
+        let nom = nom_court(sien.map(|e| e.chemin.as_path()));
+        let lieu = match sien.and_then(|e| e.chemin.parent()?.file_name()) {
+            Some(dossier) => {
+                let dossier = dossier.to_string_lossy();
+                format!("Rangé dans « {dossier} »{}.", self.taille_dite())
+            }
+            None => "Glucose le garde. Il n'a pas encore de nom.".to_string(),
+        };
+        let defaire = !self.ui.au_passe && self.s_applique(Commande::Annuler);
+        let reponses = match self.disque.voyage {
+            Some(_) => 0,
+            None => self.non_lus.reponses(),
+        };
+        let tableau = self
+            .ui
+            .neuve_etroite()
+            .then(|| self.tableau_a_nommer())
+            .flatten();
+        if let Some(n) = &mut self.ui.neuve {
+            n.reponses = reponses;
+            n.tableau = tableau;
+            (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
+        }
+    }
+
+    /// Le nom du tableau qu'on regarde, s'il y en a plusieurs : seul, il n'apprend rien.
+    fn tableau_a_nommer(&self) -> Option<String> {
+        let mut combien = 0;
+        let mut actif = None;
+        for (_, nom, ouvert) in self.vu().onglets() {
+            combien += 1;
+            actif = actif.or(ouvert.then_some(nom));
+        }
+        actif.filter(|_| combien > 1).map(str::to_string)
+    }
+
+    /// « , 290.3 Mio » : la taille du document sur le disque, quand le menu du nom est ouvert pour la dire.
+    fn taille_dite(&self) -> String {
+        let ouvert = matches!(self.ui.onglets.menu, Some(MenuDesOnglets::Document(_)));
+        let ecriture = self.disque.ecriture.as_ref().filter(|_| ouvert);
+        let taille = ecriture.and_then(|e| std::fs::metadata(&e.chemin).ok());
+        taille.map_or_else(String::new, |m| {
+            format!(", {}", crate::persist::human_size(m.len() as usize))
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "interface_reglage_tests.rs"]
+mod tests;

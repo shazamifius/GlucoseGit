@@ -100,8 +100,8 @@ impl GlucoseApp {
 fn en_mots(r: &RetourVenu, miens: Option<usize>, time_machine: &str) -> Option<String> {
     let (combien, ou) = match miens {
         Some(0) => return None,
-        Some(1) => ("un de tes blocs a changé".to_string(), "Il est"),
-        Some(n) => (format!("{n} de tes blocs ont changé"), "Ils sont"),
+        Some(1) => ("un de tes blocs a changé".to_string(), "Ta version est"),
+        Some(n) => (format!("{n} de tes blocs ont changé"), "Ta version est"),
         None => (
             "je n'ai pas pu lire ce qui a changé pour toi".to_string(),
             "Le document d'avant est",

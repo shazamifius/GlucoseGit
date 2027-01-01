@@ -187,7 +187,8 @@ impl GlucoseApp {
         }
     }
 
-    /// La main qui vient d'agir, un doigt ou une souris : la discussion ne montre « Coller » qu'à un doigt.
+    /// La main qui vient d'agir, un doigt ou une souris : la discussion ne montre « Coller » qu'à un doigt, la barre
+    /// d'action et les « + » en prennent la taille.
     pub(crate) fn noter_la_main(&mut self, doigt: bool) {
         let discussion = &mut self.dock_manager.discussion;
         if std::mem::replace(&mut discussion.au_doigt, doigt) != doigt {

@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "706 — recadrer à plusieurs ne dit rien",
+    "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+    "avant": "            self.apres_un_recadrage(&session);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "recadrer_706"
+    ]
+  },
+  {
+    "nom": "706 — la photo entière se dit à chaque fois",
+    "fichier": "crates/glucose-desktop/src/interactions/geste_de_photo.rs",
+    "avant": "self.ui.photo_entiere_dite = true;",
+    "apres": "self.ui.photo_entiere_dite = false;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "recadrer_706"
+    ]
+  },
+  {
+    "nom": "706 — la photo entière se dit même seul",
+    "fichier": "crates/glucose-desktop/src/interactions/geste_de_photo.rs",
+    "avant": "self.store.partage.is_some()",
+    "apres": "(true || self.store.partage.is_some())",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "recadrer_706"
+    ]
+  }
+]

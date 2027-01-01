@@ -32,8 +32,8 @@
   {
     "nom": "COULEUR-1 la teinte commune ne s'allume pas",
     "fichier": "crates/glucose-desktop/src/ui/couleurs.rs",
-    "avant": "            allume: commune == Some(Some(hex)),",
-    "apres": "            allume: false,",
+    "avant": "        let allume = commune == Some(Some(*hex));",
+    "apres": "        let allume = commune == Some(Some(*hex)) && false;",
     "cmd": [
       "cargo",
       "test",
@@ -122,8 +122,8 @@
   {
     "nom": "COULEUR-1 la commande ne colore rien",
     "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
-    "avant": "            Commande::Couleur(rang) => return self.colorer_la_selection(rang),",
-    "apres": "            Commande::Couleur(_) => return true,",
+    "avant": "            Commande::Couleur(rang) => self.colorer_la_selection(rang),",
+    "apres": "            Commande::Couleur(_) => true,",
     "cmd": [
       "cargo",
       "test",

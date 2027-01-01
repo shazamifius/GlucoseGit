@@ -13,9 +13,21 @@ use crate::ui::question::{places_de, rangees_qui_tiennent, Precision, Rail, Repo
 use glucose_core::recherche::{la_membrane, Trouve};
 use glucose_core::text::plain_text;
 
-/// `a` est-il dans la membrane de `b` à cette profondeur ?
+/// Le titre de ce qui ne répond qu'à peu près (PROCHE-2). Il ne reproche rien : la différence est aussi souvent dans la note.
+const A_PEU_PRES: &str = "À peu près";
+
+/// `a` est-il dans la membrane de `b` à cette profondeur ? Un trait ne passe pas d'un groupe à l'autre.
 fn meme(a: Option<&Trouve>, b: &Trouve, k: usize) -> bool {
-    a.is_some_and(|a| a.tableau == b.tableau && a.membranes.get(k) == b.membranes.get(k))
+    a.is_some_and(|a| {
+        a.a_peu_pres() == b.a_peu_pres()
+            && a.tableau == b.tableau
+            && a.membranes.get(k) == b.membranes.get(k)
+    })
+}
+
+/// **« À peu près » s'écrit-il au-dessus de `t` ?** Là où le groupe commence, et en haut d'une page qui commence dedans.
+fn ouvre_le_groupe(avant: Option<&Trouve>, t: &Trouve) -> bool {
+    t.a_peu_pres() && !avant.is_some_and(Trouve::a_peu_pres)
 }
 
 /// **Cette membrane de `t` écrit-elle son nom au-dessus de lui ?** Là où elle commence — sauf si `t`
@@ -34,16 +46,25 @@ pub(crate) fn page(trouves: &[Trouve], debut: usize, places: usize) -> usize {
     rangees_qui_tiennent(noms, places)
 }
 
+/// Les lignes écrites au-dessus de `t` : les noms de ses membranes, et le titre de son groupe.
 fn combien_de_noms(avant: Option<&Trouve>, t: &Trouve) -> usize {
     (0..t.membranes.len())
         .filter(|&k| se_nomme(avant, t, k))
         .count()
+        + usize::from(ouvre_le_groupe(avant, t))
 }
 
 /// **Les places de la plus haute rangée** : celle qui ouvre une page redit le nom de toutes ses membranes.
 pub(crate) fn la_plus_haute(trouves: &[Trouve]) -> usize {
     let noms = trouves.iter().map(|t| combien_de_noms(None, t)).max();
     places_de(noms.unwrap_or(0))
+}
+
+const HORS_DES_MEMBRANES: &str = "Hors des membranes";
+
+/// Celui d'avant était dans une membrane, celui-ci n'est dans aucune.
+fn sort_des_membranes(trouves: &[Trouve], i: usize) -> bool {
+    trouves[i].membranes.is_empty() && !trouves[i - 1].membranes.is_empty()
 }
 
 /// Le nom d'une membrane, en texte simple ; sans titre, ce qu'en dit l'arbre des membranes.
@@ -76,9 +97,29 @@ impl GlucoseApp {
             precision.rails = (0..t.membranes.len())
                 .map(|k| self.rail(t, k, (avant, apres)))
                 .collect();
-            if !nommer {
-                precision.rails.iter_mut().for_each(|r| r.nom = None);
+            if nommer {
+                precision.groupe = ouvre_le_groupe(avant, t).then(|| A_PEU_PRES.to_string());
+                continue;
             }
+            precision.rails.iter_mut().for_each(|r| r.nom = None);
+            // Sans la place d'un titre, chaque rangée le dit d'elle-même.
+            if t.a_peu_pres() {
+                precision.texte = format!("{}, {}", A_PEU_PRES.to_lowercase(), precision.texte);
+            }
+        }
+        if self.ui.neuve.is_some() {
+            // L'interface neuve n'a pas de traits : le nom de la membrane la plus proche, une fois, en petit titre.
+            for (reponse, precision) in precisions.iter_mut() {
+                let Reponse::Choix(i) = *reponse else {
+                    continue;
+                };
+                let titre = precision.rails.iter().rev().find_map(|r| r.nom.clone());
+                // Sans ce mot, une phrase qui n'est dans aucune aurait l'air d'être dans la précédente.
+                let dehors = nommer && i > debut && sort_des_membranes(trouves, i);
+                let titre = titre.or_else(|| dehors.then(|| HORS_DES_MEMBRANES.to_string()));
+                precision.rails = titre.map(Rail::titre).into_iter().collect();
+            }
+            return;
         }
         // Toutes les rangées réservent la même largeur : les phrases s'alignent d'une rangée à l'autre.
         let profondeur = (precisions.iter())

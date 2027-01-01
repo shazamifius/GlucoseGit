@@ -93,6 +93,8 @@ fn planches(id: &str) -> Storyboard {
 /// Le document d'avant les gestes : une photo, une question et sa réponse, un storyboard, un second tableau.
 fn depart() -> Carnet {
     let mut projet = Project::new("Un geste de chaque sorte");
+    // Le nom d'un document né avant la fiche 725 : il le garde.
+    projet.boards[0].name = "Canvas Principal".into();
     let b = &mut projet.boards[0];
     b.images.push(photo("photo", 0.0));
     b.annotations = vec![

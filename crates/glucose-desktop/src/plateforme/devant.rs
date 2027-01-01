@@ -177,7 +177,9 @@ pub fn script_kwin(pid: u32, oui: bool) -> String {
 /// Charge le script dans KWin par D-Bus, le joue, puis le retire : `keepAbove` reste à la fenêtre.
 fn kwin(pid: u32, oui: bool) -> Result<(), String> {
     let nom = format!("glucose-devant-{pid}");
-    let chemin = std::env::temp_dir().join(format!("{nom}.js"));
+    let chemin = crate::agents::porte::dossier_de_la_session()
+        .ok_or("la session n'a pas de dossier où poser le script")?
+        .join(format!("{nom}.js"));
     std::fs::write(&chemin, script_kwin(pid, oui)).map_err(|e| e.to_string())?;
     let appel = |objet: &str, methode: &str, args: &[String]| {
         let mut mots = vec![

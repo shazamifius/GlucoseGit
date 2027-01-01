@@ -43,7 +43,8 @@ const OUTILS: [(&str, &str); 14] = [
     (
         "glucose_chercher",
         "Cherche dans ce que tu vois. Sans majuscules ni accents ; chaque mot doit être dans le texte, ceux \
-         qui commencent un mot passent devant. Rend total, et pour chaque résultat son id, sa sorte et la \
+         qui commencent un mot passent devant ; ensuite viennent, marqués a_peu_pres, ceux où un mot sonne \
+         pareil ou s'écrit à une lettre près. Rend total, et pour chaque résultat son id, sa sorte et la \
          phrase trouvée ; « depuis » donne la page suivante. Lis ensuite un nœud en entier par glucose_lire \
          (ids).",
     ),

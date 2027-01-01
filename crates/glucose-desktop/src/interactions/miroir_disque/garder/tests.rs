@@ -34,7 +34,10 @@ fn garder_504_une_photo_partie_du_disque_ne_se_dit_pas_gardee() {
         .message
         .clone();
     let _ = std::fs::remove_dir_all(&dossier);
-    assert!(dit.contains(" : 1 photo(s) dans le document"), "{dit}");
-    assert!(dit.contains("1 introuvable(s) sur le disque"), "{dit}");
-    assert!(dit.contains("1 sous-dossier(s) restent"), "{dit}");
+    assert!(dit.contains(" : 1 photo dans le document"), "{dit}");
+    assert!(dit.contains("1 introuvable sur le disque"), "{dit}");
+    assert!(
+        dit.contains("sur le disque seulement : 1 sous-dossier"),
+        "{dit}"
+    );
 }

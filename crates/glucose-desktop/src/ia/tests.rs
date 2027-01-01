@@ -270,7 +270,7 @@ fn test_bascule_le_relais_puis_le_retour_se_disent() {
     assert_eq!(
         relais,
         "Alpha ne répond plus (sa limite est atteinte, il revient dans 1 h 00) : Bêta \
-         prend le relais."
+         prend la suite."
     );
     // Une seconde avant son heure, il dort encore ; à son heure, il est le premier.
     assert_eq!(b.premier(MIDI + 3_599_000), Some(1));

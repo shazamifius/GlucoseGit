@@ -142,7 +142,7 @@ impl Faute {
         let f = fautes.first()?;
         let autres = fautes.len() - 1;
         let et = if autres > 0 {
-            format!(" (et {autres} autre(s))")
+            format!(" (et {})", glucose_core::compter::compte(autres, "autre"))
         } else {
             String::new()
         };
@@ -191,6 +191,9 @@ impl Theme {
             card_subheading: N,
             card_body: N,
             card_paper: N,
+            texte_nu: false,
+            feuille_entiere: false,
+            lumiere_de_loin: false,
             text_selection: N,
             card_marker: N,
             link: N,
@@ -268,7 +271,7 @@ impl Theme {
             .collect()
     }
 
-    /// **Son empreinte** : chaque couleur de la table, au bit près (THEME-2) — ce qu'une texture
+    /// **Son empreinte** : chaque couleur de la table, au bit près, et « Texte nu » (THEME-2) — ce qu'une texture
     /// garde dans sa clé pour se refaire quand le thème change.
     pub fn empreinte(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -280,7 +283,15 @@ impl Theme {
                 .map(f32::to_bits)
                 .hash(&mut h);
         }
+        self.texte_nu.hash(&mut h);
+        self.feuille_entiere.hash(&mut h);
+        self.lumiere_de_loin.hash(&mut h);
         h.finish()
+    }
+
+    /// **Les textes éclairent-ils de loin ?** (fiche 675) Nus seulement : un papier couvrirait leur lumière.
+    pub fn eclaire(&self) -> bool {
+        self.texte_nu && self.lumiere_de_loin
     }
 
     /// **La couleur de ce nom** dans la table (THEME-2), ou rien.

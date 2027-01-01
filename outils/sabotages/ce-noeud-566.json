@@ -182,7 +182,7 @@
  {
   "nom": "CE NŒUD — Le bouton du nœud porte le mot du document",
   "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
-  "avant": "Some(_) => \"Restaurer ce nœud\"",
+  "avant": "Some(_) => \"Restaurer seulement ceci\"",
   "apres": "Some(_) => \"Restaurer cet état\"",
   "cmd": [
    "bash",

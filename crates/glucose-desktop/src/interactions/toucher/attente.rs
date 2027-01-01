@@ -239,7 +239,7 @@ impl GlucoseApp {
         let Some(a) = tenue.filter(|a| a.sous.liste) else {
             return false;
         };
-        if !self.un_document_se_gere_sous(a.depart) {
+        if !self.une_rangee_se_tient_sous(a.depart) {
             return true;
         }
         self.rendre_le_doigt(a);

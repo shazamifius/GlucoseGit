@@ -15,5 +15,5 @@ fn un_souvenir_que_le_disque_refuse_se_dit_a_l_ecran() {
     app.retenir_le_canevas_en_cours();
 
     let dit = app.ui.toast_message().expect("rien à l'écran");
-    assert!(dit.contains("ancienne salle"), "{dit}");
+    assert!(dit.contains("ancien partage"), "{dit}");
 }

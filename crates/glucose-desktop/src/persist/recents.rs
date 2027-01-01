@@ -24,6 +24,8 @@ use std::time::SystemTime;
 
 pub mod epingles;
 pub mod fouille;
+pub mod lus;
+pub mod moi;
 pub mod vignettes;
 
 /// **Ce qu'est un document de la liste.**

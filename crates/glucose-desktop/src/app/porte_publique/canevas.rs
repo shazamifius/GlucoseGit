@@ -25,7 +25,7 @@ use ias::Ia;
 
 /// Une IA dont l'accès ne peut pas se vérifier maintenant. Rien de ce que l'appel voulait n'est fait.
 const PAS_A_JOUR: &str =
-    "ce canevas n'est pas à jour ici pour l'instant : rien n'est fait ; réessaie dans un moment";
+    "ce document n'est pas à jour ici pour l'instant : rien n'est fait ; réessaie dans un moment";
 
 /// **La porte de ce canevas**, si elle est ouverte.
 #[derive(Default)]

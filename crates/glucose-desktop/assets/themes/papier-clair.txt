@@ -1,0 +1,84 @@
+# Le papier clair (fiche 715), un essai : posé sur le thème de Glucose, il change la feuille, l'encre et toute l'interface. Un
+# blanc un peu chaud, jamais pur ; une encre presque noire. Les couleurs choisies restent celles qu'on a choisies.
+
+bg_canvas               #f3f0ea
+bg_header               #e9e5dd
+bg_panel                #faf8f4
+bg_card                 #f3f0ea
+bg_hover                #e4dfd5
+bg_active               #d6d0c4
+border_subtle           #ddd8cd
+border_medium           #cfc9bc
+border_accent           #a49d8e
+
+accent_primary          #a16207
+accent_muted            #a16207b4
+accent_subtle           #a1620728
+
+text_primary            #1f1d1a
+text_secondary          #3d3a34
+text_muted              #716c61
+text_accent             #000000
+
+snap_guide              #0000004d
+selection_frame         #1f1d1acc
+alert                   #b91c1c
+alert_bg                #fbe9e6
+alert_border            #e3aaa2
+rubberband_stroke       #00000080
+rubberband_fill         #00000008
+handle_fill             #1f1d1a
+handle_outline          #faf8f4e6
+
+arrow_label_bg          #faf8f4d9
+arrow_label_text        #1f1d1a
+arrow_badge_bg          #faf8f4e6
+arrow_bend              #c2410c
+sticky_shadow           #00000026
+
+card_heading            #100f0d
+card_subheading         #1f1d1a
+card_body               #2a2823
+card_paper              #faf8f4
+text_selection          #7fb0e073
+card_marker             #7a7467
+link                    #1d4ed8
+code_bg                 #00000010
+code.commentaire        #6b6558
+code.chaine             #017433
+code.nombre             #855301
+code.mot                #8524b8
+
+minimap_bg              #faf8f4eb
+minimap_border          #cfc9bc
+minimap_viewport        #00000059
+minimap_viewport_fond   #0000000a
+minimap_element         #cfc9bc
+
+toast_bg                #faf8f4f7
+toast_border            #cfc9bc
+toast_text              #3d3a34
+
+dock_grip_inactive      #b8b1a3
+dock_grip_active        #716c61
+input_bg                #ffffff
+btn_bg                  #efebe3
+btn_border              #cfc9bc
+badge_bg                #e4dfd5
+badge_text              #716c61
+
+success                 #15803d
+danger                  #dc2626
+
+temps.ambre             #a16207
+temps.voile             #a162072e
+temps.encre             #713f12
+temps.filet             #a1620799
+temps.fond              #f5efe0e6
+
+storyboard.cadre        #ebe7de
+storyboard.bord         #999384cc
+storyboard.bande        #faf8f4
+storyboard.badge        #ddd8cde6
+storyboard.numero       #55503f
+storyboard.texte        #6b6558

@@ -9,10 +9,9 @@ use crate::ui::question::{Reponse, Suite};
 
 /// Ce que la fenêtre dit tant que la salle n'existe pas.
 pub(super) const BIENTOT: &str =
-    "Le code à donner paraîtra ici dès que ce Glucose sera relié : c'est la connexion qui crée le \
-     canevas partagé.";
+    "Le code à donner paraîtra ici dès que ce Glucose sera relié : c'est la connexion qui crée le document partagé.";
 /// Le code est prêt, et la fenêtre n'est plus là pour le montrer.
-const PRET: &str = "Ton canevas est partagé : son code est prêt, dans « Collaborer ».";
+const PRET: &str = "Ton document est partagé : son code est prêt, dans « Collaborer ».";
 
 /// **Cette salle existe-t-elle ?** Elle a répondu, ce document y est ou l'a déjà connue, ou un autre l'administre.
 pub(super) fn la_salle_existe(cp: &CanevasPartage) -> bool {
@@ -34,10 +33,15 @@ pub(super) fn code_a_copier(cp: &CanevasPartage, bouton: Reponse) -> Option<Stri
 impl GlucoseApp {
     /// **« Copier le code… »**
     pub(super) fn copier_le_code(&mut self, bouton: Reponse) {
+        let note = self.copier_et_dire(bouton);
+        self.montrer_collaborer_avec(note);
+    }
+
+    /// Copie le code de ce bouton ; rend ce qui s'est passé.
+    pub(super) fn copier_et_dire(&self, bouton: Reponse) -> Option<String> {
         let partage = self.lancement.agents.partage.as_ref();
         let texte = partage.and_then(|cp| code_a_copier(cp, bouton));
-        let note = texte.map(|t| self.copier_un_code(t));
-        self.montrer_collaborer_avec(note);
+        texte.map(|t| self.copier_un_code(t))
     }
 
     /// Copie un code ; rend ce qui s'est passé, pour la question — le code lui-même s'il n'a pas pu

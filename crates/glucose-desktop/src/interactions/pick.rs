@@ -66,6 +66,7 @@ impl GlucoseApp {
         if self.place_with_tool(wx, wy)
             || self.commencer_l_opacite(wx, wy)
             || (!au_texte && (self.begin_arrow_bend(wx, wy) || self.begin_resize_at(wx, wy)))
+            || self.prendre_un_plus((wx, wy))
             || self.prendre_la_zone_choisie()
             || self.prendre_la_case_choisie()
             || self.prendre_la_poignee_du_storyboard()

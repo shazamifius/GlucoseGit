@@ -38,7 +38,7 @@ pub(crate) fn dit_refuse(raison: &str) -> bool {
 
 /// Le code que le relais donne en refusant l'ouverture : « HTTP/1.1 410 Gone », ou « 410 Gone ».
 fn refus(raison: &str) -> Option<&str> {
-    let statut = raison.strip_prefix("le relais refuse l'ouverture : ")?;
+    let statut = raison.strip_prefix("le serveur refuse l'ouverture : ")?;
     let mut mots = statut.split_whitespace().take(2);
     mots.find(|m| m.len() == 3 && m.bytes().all(|b| b.is_ascii_digit()))
 }

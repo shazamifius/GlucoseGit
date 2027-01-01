@@ -27,7 +27,7 @@ pub fn en_mots(champ: &str) -> &'static str {
 
 /// Le nœud, tel qu'on le reconnaît — sa sorte et ses premiers mots —, précédé de « de ».
 pub fn du_noeud(projet: &Project, nom: &str) -> String {
-    du_noeud_s_il_y_est(projet, nom).unwrap_or_else(|| "d'un nœud, retiré depuis".into())
+    du_noeud_s_il_y_est(projet, nom).unwrap_or_else(|| "de ce qui a été retiré depuis".into())
 }
 
 /// Le même, ou rien : il n'est plus dans le document.

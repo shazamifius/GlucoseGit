@@ -88,6 +88,12 @@ fn force() -> f32 {
         * (1.0 - alpha(MEMBRANE_GLOW[1].1))
 }
 
+/// **Le ton du corps d'une membrane** : celui de sa teinte, posée seule sur ce canevas à la force d'une région.
+pub(crate) fn ton_du_corps(canevas: [f32; 3], teinte: [f32; 3]) -> [f32; 3] {
+    let f = force();
+    [0, 1, 2].map(|i| canevas[i] + f * (teinte[i] - canevas[i]))
+}
+
 impl MembraneVue<'_> {
     /// **Les champs de la membrane** : son sol (ses halos, puis son corps opaque, du ton qu'elle
     /// aurait seule sur `canevas`), et sa frontière — tous à sa présence (ESTOMPE-1) : d'une seule
@@ -96,8 +102,7 @@ impl MembraneVue<'_> {
         let fond = self.fond();
         let [r, g, b] = [self.teinte.0, self.teinte.1, self.teinte.2];
         let teinte = [r, g, b].map(|c| f32::from(c) / 255.0);
-        let f = force();
-        let corps = [0, 1, 2].map(|i| canevas[i] + f * (teinte[i] - canevas[i]));
+        let corps = ton_du_corps(canevas, teinte);
         let halos = Membrane {
             remplissages: [
                 self.halo(MEMBRANE_GLOW[0]),

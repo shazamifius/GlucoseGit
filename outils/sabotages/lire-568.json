@@ -137,8 +137,8 @@
  {
   "nom": "LIRE-1 — la sortie part avec les autres",
   "fichier": "crates/glucose-desktop/src/ui/question/fenetre.rs",
-  "avant": "&& n > 1 && place >= 4.0 * rangee)",
-  "apres": "&& n > 1 && place >= 400.0 * rangee)",
+  "avant": "&& q.choix.len() > 1 && rangees >= 4.0;",
+  "apres": "&& q.choix.len() > 1 && rangees >= 400.0;",
   "cmd": [
    "cargo",
    "test",

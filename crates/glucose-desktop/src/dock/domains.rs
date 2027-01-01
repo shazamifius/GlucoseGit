@@ -315,7 +315,7 @@ pub struct DomainsPanelLayout {
 pub(super) const VIDE: [&str; 3] = [
     "Aucun domaine.",
     "Crée-en un, puis assigne-le à ta sélection :",
-    "sa réglette apparaît au-dessus du nœud.",
+    "sa réglette apparaît au-dessus du bloc.",
 ];
 
 /// **La hauteur du panneau quand toutes ses rangées s'y lisent** (TIROIR-2), sans sa poignée.

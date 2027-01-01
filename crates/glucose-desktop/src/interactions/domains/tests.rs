@@ -449,7 +449,7 @@ fn test_a_deletion_needs_its_confirmation_and_cascades_when_confirmed() {
         .as_ref()
         .expect("un toast doit résumer la cascade");
     assert!(
-        toast.message.contains("2 nœud(s)"),
+        toast.message.contains("2 blocs"),
         "toast : {}",
         toast.message
     );

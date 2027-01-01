@@ -56,8 +56,9 @@ fn bug_420_un_retour_se_dit_a_qui_y_perd() {
     };
     donner(&mut bob, 4, &lettres);
     let phrase = dit(&mut bob).expect("Bob le lit");
-    let attendu =
-        format!("{texte}, par Alice : 2 de tes blocs ont changé. Ils sont dans la Time Machine");
+    let attendu = format!(
+        "{texte}, par Alice : 2 de tes blocs ont changé. Ta version est dans la Time Machine"
+    );
     assert!(phrase.starts_with(&attendu), "{phrase}");
     assert_eq!(
         relue(&bob.app).notes.len(),

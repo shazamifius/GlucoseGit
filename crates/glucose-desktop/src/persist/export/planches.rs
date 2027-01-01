@@ -21,13 +21,12 @@
 //! # Claires ou sombres
 //!
 //! Le storyboard dit le papier de ses planches (fiche 205), au choix de l'utilisateur, dans le
-//! panneau : claires — sa naissance —, le même dessin peint par [`Theme::papier`] ; sombres, le
+//! panneau : claires — sa naissance —, le même dessin peint par [`crate::theme::Theme::papier`] ; sombres, le
 //! canevas tel qu'on le voit.
 
 use super::png::{self, EnCours, Peintre, ECHELLE};
 use crate::app::GlucoseApp;
 use crate::persist::atomic;
-use crate::theme::Theme;
 use glucose_core::store::Store;
 use glucose_core::types::{Planche, Viewport};
 use std::io;
@@ -198,7 +197,7 @@ impl GlucoseApp {
         );
         let mut peintre = self.peintre_de_l_export();
         if planches.planche == Planche::Claire {
-            peintre.theme = Theme::papier();
+            peintre = peintre.sur_papier();
         }
         let surface = self.surface_d_une_bande();
         let ici = chemin.clone();

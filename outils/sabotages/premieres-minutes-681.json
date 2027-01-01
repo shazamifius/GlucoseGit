@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "567 — la consigne ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/ui/outil.rs",
+  "avant": "(self == Self::Arrow).then_some",
+  "apres": "(self == Self::Folder).then_some",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_567"
+  ]
+ },
+ {
+  "nom": "567 — la consigne reste sous un autre outil",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "Vie::TantQue(outil, touche) => (outil, touche) != ici,",
+  "apres": "Vie::TantQue(..) => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_567"
+  ]
+ },
+ {
+  "nom": "567 — la consigne arrête la main",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        if matches!(t.vie, Vie::TantQue(..)) {\n            return None;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_567"
+  ]
+ },
+ {
+  "nom": "567 — un bout dans le vide se dit relié",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "_ => \"Flèche posée, un bout dans le vide\"",
+  "apres": "_ => \"Flèche ajoutée\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_567"
+  ]
+ },
+ {
+  "nom": "567 — un glisser qui ne relie rien se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/fleche_touchee.rs",
+  "avant": "                    self.annoncer(\"Rien de relié : glisse d'un texte à l'autre\");\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fleche_567"
+  ]
+ },
+ {
+  "nom": "681 — le journal se demande à la première ouverture",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "        if !self.lancement.deja_ouvert {\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_681"
+  ]
+ },
+ {
+  "nom": "681 — la deuxième ouverture ne se reconnaît pas",
+  "fichier": "crates/glucose-desktop/src/demarrage.rs",
+  "avant": "app.lancement.deja_ouvert = precedente.is_some();",
+  "apres": "app.lancement.deja_ouvert = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_681"
+  ]
+ }
+]

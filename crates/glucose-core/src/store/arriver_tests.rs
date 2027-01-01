@@ -305,3 +305,18 @@ fn bug_363_un_texte_ne_s_etire_pas_au_dela_d_une_page() {
         "un mur avant la page l'arrête"
     );
 }
+
+/// 🐞 500 : ce qui était choisi avant ne reste pas avec le lot, même quand la pose ne l'a pas ôté d'elle-même.
+#[test]
+fn bug_500_l_ancien_choix_s_en_va() {
+    let (mut s, b) = tableau(vec![
+        texte("ancien", (0.0, 0.0), (100.0, 40.0)),
+        texte("un", (300.0, 0.0), (100.0, 40.0)),
+        texte("deux", (600.0, 0.0), (100.0, 40.0)),
+    ]);
+    s.select_annotation("ancien".into(), false);
+    s.choisir_ce_qui_arrive(&b, &["un".into(), "deux".into()]);
+    let mut choisis: Vec<&Id> = s.selected_annotation_ids.iter().collect();
+    choisis.sort();
+    assert_eq!(choisis, ["deux", "un"]);
+}

@@ -5,6 +5,7 @@ use super::{Cadrage, MinimapBounds};
 use crate::portee::Portee;
 use crate::renderer::sens::SensDesTextes;
 use crate::theme::Theme;
+use glucose_core::lentille::{Allumes, PALI};
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 use tiny_skia::{Color, Paint, PathBuilder, Pixmap, PixmapMut, Rect, Stroke, Transform};
@@ -128,10 +129,12 @@ fn melange(fond: Color, encre: Color, t: f32) -> Color {
 /// **Sa couleur, celle que le canevas lui donne** (🐞 114 : tous blancs) : un texte, celle de son
 /// halo — la choisie, sinon sa famille, sinon le gris d'un texte seul ([`SensDesTextes::teinte`],
 /// la même source) ; une note, son papier ([`crate::renderer::note::papier`]).
+///
+/// **Un mot allumé** (ALLUME-1) : les siens à l'encre du thème, par-dessus les autres, qui pâlissent.
 fn dessine_le_contenu(
     pixmap: &mut PixmapMut,
     (board, focus): (&glucose_core::types::Board, Option<&str>),
-    (theme, sens): (&Theme, &SensDesTextes),
+    (theme, sens, allumes): (&Theme, &SensDesTextes, Option<&Allumes>),
     mb: &Cadrage,
     (pad, s): (f32, f32),
 ) {
@@ -167,13 +170,21 @@ fn dessine_le_contenu(
         remplir_net(pixmap, x, y, epaisseur, h, filet);
         remplir_net(pixmap, x + w - epaisseur, y, epaisseur, h, filet);
     }
+    let allume = |id: &str| allumes.is_some_and(|l| l.porte(id));
+    let vu = |id: &str, couleur| match (allumes, allume(id)) {
+        (None, _) => couleur,
+        (_, true) => theme.text_primary,
+        _ => melange(fond, couleur, PALI),
+    };
     for img in &board.images {
         let (x, y, w, h) = place_dans_la_carte(mb, vue(&img.id, img.rect()), pad, 2.0 * s);
-        remplir_net(pixmap, x, y, w, h, theme.minimap_element);
+        remplir_net(pixmap, x, y, w, h, vu(&img.id, theme.minimap_element));
     }
     // Une flèche n'a pas de boîte et ne se dessine pas ici ; les textes et les notes ont la
     // leur, taille de naissance comprise, et un plancher de trois pixels pour rester visibles.
-    for ann in &board.annotations {
+    let tous = || board.annotations_avec_rang().map(|(_, a)| a);
+    let eteints = tous().filter(|a| !allume(a.id()));
+    for ann in eteints.chain(tous().filter(|a| allume(a.id()))) {
         let (Annotation::Text { .. } | Annotation::Sticky { .. }) = ann else {
             continue;
         };
@@ -190,7 +201,7 @@ fn dessine_le_contenu(
             }
         };
         let (x, y, w, h) = place_dans_la_carte(mb, boite, pad, 3.0 * s);
-        remplir_net(pixmap, x, y, w, h, couleur);
+        remplir_net(pixmap, x, y, w, h, vu(ann.id(), couleur));
     }
 }
 
@@ -251,7 +262,8 @@ pub(super) fn dessine_fond(
     let pad = 6.0 * s;
     let toile = &mut contenu.as_mut();
     let vu = (board, store.focus.as_deref());
-    dessine_le_contenu(toile, vu, (theme, sens), &Cadrage::de(mb), (pad, s));
+    let encres = (theme, sens, store.allumes());
+    dessine_le_contenu(toile, vu, encres, &Cadrage::de(mb), (pad, s));
     dessine_les_dossiers(toile, vu, &Cadrage::de(mb), (pad, s));
     Some((cadre, contenu))
 }

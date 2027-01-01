@@ -150,6 +150,7 @@ impl GlucoseApp {
             self.suivre_le_survol_de_la_bande();
             self.suivre_le_nom_du_bouton();
         }
+        self.suivre_la_rangee();
         self.suivre_le_survol();
         self.suivre_le_noeud_pressenti();
         self.suivre_le_fantome();
@@ -315,8 +316,11 @@ impl GlucoseApp {
         self.valider_le_champ_quitte(self.screen_frame(screen_w, screen_h));
         self.dock_manager.discussion.tape = false;
         // Une question posée ne répond qu'au bouton gauche : un clic droit derrière son voile
-        // ouvrirait un menu, et une autre question à sa place (POPUP-1).
+        // ouvrirait un menu, et une autre question à sa place (POPUP-1). Sur une rangée, il la tient, comme le doigt.
         if self.ui.question.is_some() && button != MouseButton::Left {
+            if button == MouseButton::Right {
+                self.clic_droit_sur_la_question();
+            }
             return;
         }
         match button {
@@ -381,6 +385,7 @@ impl GlucoseApp {
             // tracé, que le relâchement pose (TRACE-1).
             // Le canevas du passé se regarde, se choisit et se copie : rien ne s'y change.
             || self.choisir_dans_le_passe()
+            || self.cliquer_les_reponses(pointer)
             || self.cliquer_une_marque(pointer)
             || self.poser_le_gabarit_arme()
             || self.commencer_un_trace();
@@ -395,7 +400,9 @@ impl GlucoseApp {
 
     /// L'interface : ce que le mode référence retire, et dont les clics partent avec elle.
     fn click_l_interface(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
-        self.click_breadcrumb(pointer, screen)
+        self.click_la_neuve(pointer, screen)
+            || self.click_l_allumage(pointer)
+            || self.click_breadcrumb(pointer, screen)
             || !self.ui.au_passe && self.click_les_barres(pointer, screen)
             || self.click_frise(pointer, screen)
             || self.click_chrome(pointer, screen)

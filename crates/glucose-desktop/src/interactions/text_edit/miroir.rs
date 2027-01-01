@@ -69,7 +69,7 @@ pub struct Miroir {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cible {
     Noeud(String),
-    Champ,
+    Champ(Genre),
     Frappe(Frappe),
 }
 
@@ -77,7 +77,7 @@ impl Cible {
     fn genre(&self) -> Genre {
         match self {
             Cible::Noeud(_) => Genre::Texte,
-            Cible::Champ => Genre::Ligne,
+            Cible::Champ(genre) => *genre,
             Cible::Frappe(f) => f.genre(),
         }
     }
@@ -284,7 +284,7 @@ impl GlucoseApp {
             let Some(voulu) = clavier.voulu(&cible, texte, selection) else {
                 return;
             };
-            let attend = cible == Cible::Champ
+            let attend = matches!(cible, Cible::Champ(_))
                 && (app.ui.question.as_ref()).is_some_and(|(q, _)| q.clavier_au_toucher);
             if clavier.tient(&cible) {
                 // Une liste a pu céder sa place, d'un geste, à une question où il faut écrire.
@@ -319,9 +319,11 @@ impl GlucoseApp {
 
     /// La saisie en cours, s'il y en a une : le champ d'une question d'abord.
     fn saisie(&self) -> Option<(Cible, &str, Selection)> {
-        let champ = (self.ui.question.as_ref()).and_then(|(q, _)| q.champ.as_ref());
-        if let Some(c) = champ {
-            return Some((Cible::Champ, &c.texte, c.selection));
+        if let Some((q, _)) = &self.ui.question {
+            if let Some(c) = &q.champ {
+                let genre = q.chiffres.map_or(Genre::Ligne, |_| Genre::Nombre);
+                return Some((Cible::Champ(genre), &c.texte, c.selection));
+            }
         }
         if let Some((quoi, texte, selection)) = self.champ_tape() {
             return Some((Cible::Frappe(quoi), texte, selection));
@@ -370,12 +372,11 @@ impl GlucoseApp {
         base.confie.selection = r.selection;
         match cible {
             Cible::Noeud(_) => self.ecrire_dans_le_noeud(portee),
-            Cible::Champ => {
-                let champ = (self.ui.question.as_mut()).and_then(|(q, _)| q.champ.as_mut());
-                ecrire_dans_le_champ(champ, portee);
+            Cible::Champ(_) => {
+                self.retoucher_la_question(|champ| ecrire_dans_le_champ(champ, portee));
             }
             Cible::Frappe(Frappe::Discussion) => {
-                ecrire_dans_le_champ(Some(&mut self.dock_manager.discussion.entree), portee);
+                ecrire_dans_le_champ(&mut self.dock_manager.discussion.entree, portee);
             }
             Cible::Frappe(_) => self.taper_la_reecriture(&portee),
         }
@@ -389,11 +390,17 @@ impl GlucoseApp {
         let Some(session) = self.editing_session.as_mut() else {
             return;
         };
-        if !r.plage.is_empty() || !r.ecrit.is_empty() {
-            session.selection = Selection {
+        let ecrit = !r.plage.is_empty() || !r.ecrit.is_empty();
+        if ecrit {
+            let remplacee = Selection {
                 anchor: r.plage.start,
                 head: r.plage.end,
             };
+            // Il écrit au curseur, ou efface juste avant : la frappe continue. Plus loin, c'est une correction, à part.
+            if session.selection == Selection::at(r.plage.end) {
+                (self.historique_du_texte).deplacer_avec(session.selection, remplacee);
+            }
+            session.selection = remplacee;
             let commande = if r.ecrit.is_empty() {
                 Command::Delete(Motion::Char, Direction::Backward)
             } else {
@@ -402,17 +409,18 @@ impl GlucoseApp {
             self.apply_text_command(commande, false);
         }
         if let Some(session) = self.editing_session.as_mut() {
+            if ecrit {
+                (self.historique_du_texte).deplacer_avec(session.selection, r.selection);
+            }
             session.selection = r.selection;
             session.goal_x = None;
         }
     }
 }
 
-fn ecrire_dans_le_champ(champ: Option<&mut Champ>, r: Reecriture) {
-    if let Some(champ) = champ {
-        champ.texte.replace_range(r.plage, &r.ecrit);
-        champ.selection = r.selection;
-    }
+fn ecrire_dans_le_champ(champ: &mut Champ, r: Reecriture) {
+    champ.texte.replace_range(r.plage, &r.ecrit);
+    champ.selection = r.selection;
 }
 
 /// **La plus petite réécriture** qui mène de `avant` à `apres` : la plage d'`avant` à remplacer,

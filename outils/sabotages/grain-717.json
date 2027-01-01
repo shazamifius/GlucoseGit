@@ -1,0 +1,77 @@
+[
+  {
+    "nom": "717 : le grain se colle à l'écran quand on zoome",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
+    "avant": "v * PAS.powf(n) / unite * FIN",
+    "apres": "v * PAS.powf(n - bas) * FIN",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_717_le_grain_tient"
+    ]
+  },
+  {
+    "nom": "717 : le grain grossit avec le bloc",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
+    "avant": "let niveau = unite.log(PAS);",
+    "apres": "let niveau = 0.0_f32;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_un_grain_fait"
+    ]
+  },
+  {
+    "nom": "717 : le relais perd le contraste",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
+    "avant": "            parts: [relais.cos(), relais.sin()],",
+    "apres": "            parts: [1.0 - relais / FRAC_PI_2, relais / FRAC_PI_2],",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_un_grain_fait"
+    ]
+  },
+  {
+    "nom": "717 : la carte graphique saute de travers",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu/commun.wgsl",
+    "avant": "    let la = q + g.xy * lumieres[i].grain.y;",
+    "apres": "    let la = q + g.yx * lumieres[i].grain.y;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_les_deux_voies"
+    ]
+  },
+  {
+    "nom": "717 : le choix du grain se perd avec les essais",
+    "fichier": "crates/glucose-desktop/src/essais.rs",
+    "avant": "        Self { allumes: 0, ..self }",
+    "apres": "        Self::default()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_717_le_grain_se_choisit"
+    ]
+  }
+]

@@ -44,6 +44,9 @@ pub struct Lancement {
     /// **Rien à rouvrir** : à la naissance de la fenêtre, quand l'échelle de l'écran est connue,
     /// la vue montrera le nœud de bienvenue (ACCUEIL-2).
     pub accueil_a_montrer: bool,
+    /// La vue qui montre l'accueil, et la version du document alors : tant qu'on n'a touché ni à l'une ni à l'autre, il se replace
+    /// quand la fenêtre change ([`GlucoseApp::replacer_l_accueil`]).
+    pub accueil_montre: Option<(glucose_core::types::Viewport, u64)>,
     /// De quoi réveiller la boucle depuis un autre fil : le veilleur du budget de la carte
     /// (ETAGES-2). `main` seul tient la boucle avant qu'elle tourne.
     pub reveil: Option<Mandataire>,
@@ -53,6 +56,10 @@ pub struct Lancement {
     pub place_refaite: bool,
     /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
     pub reglages: std::path::PathBuf,
+    /// Ses textes sont-ils nus (fiche 670) ? Chaque thème composé le lit.
+    pub texte_nu: bool,
+    /// Éclairent-ils de loin (fiche 675) ? Lu de même.
+    pub lumiere_de_loin: bool,
     /// Qui met ce Glucose à jour, quand ce n'est pas lui (🐞 257).
     pub mis_a_jour_ailleurs: Option<Ailleurs>,
     /// La veille des mises à jour.
@@ -63,6 +70,8 @@ pub struct Lancement {
     pub a_proposer: Option<Proposition>,
     /// Le dernier moment où le réseau a pu revenir (🐞 490).
     pub reseau: super::reseau::Reseau,
+    /// **Glucose s'est déjà ouvert sur cette machine** : la première fois, aucune question avant la feuille (fiche 681).
+    pub deja_ouvert: bool,
     /// La boîte noire qui voyage, et l'accord de cette machine (fiche 54).
     pub telemetrie: crate::telemetrie::Telemetrie,
     /// La porte des agents, et ce que l'utilisateur a accordé à chacun (fiche 75).

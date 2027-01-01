@@ -32,8 +32,8 @@
  {
   "nom": "Le verrou prend la largeur de son mot du moment",
   "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
-  "avant": "            ActionBarClick::ToggleLock => mot(VERROU[0]).max(mot(VERROU[1])),",
-  "apres": "            ActionBarClick::ToggleLock => mot(label),",
+  "avant": "ActionBarClick::ToggleLock => mot(VERROU[0]).max(mot(VERROU[1])),",
+  "apres": "ActionBarClick::ToggleLock => mot(label),",
   "cmd": [
    "cargo",
    "test",
@@ -47,8 +47,8 @@
  {
   "nom": "L'origine prend la largeur de son mot du moment",
   "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
-  "avant": "            ActionBarClick::BasculerLOrigine => mot(ORIGINE[0]).max(mot(ORIGINE[1])),",
-  "apres": "            ActionBarClick::BasculerLOrigine => mot(label),",
+  "avant": "ActionBarClick::BasculerLOrigine => mot(ORIGINE[0]).max(mot(ORIGINE[1])),",
+  "apres": "ActionBarClick::BasculerLOrigine => mot(label),",
   "cmd": [
    "cargo",
    "test",

@@ -5,6 +5,7 @@
 use super::place::{Maison, Voie};
 use super::{Refus, ECART};
 use crate::geometry::Rect;
+use crate::plus::Cote;
 use crate::store::Store;
 
 /// **Où poser une réponse** : le coin haut gauche de sa boîte, et la membrane du nœud auquel elle
@@ -48,6 +49,37 @@ impl Store {
             (Rect::new(t.left - ECART - l, t.top, l, h), Voie::Gauche),
             (Rect::new(t.left, t.top - ECART - h, l, h), Voie::Dessus),
         ];
+        self.place_depuis(board_id, membrane, departs)
+    }
+
+    /// **La même, du côté que la main montre** (un clic sur un « + », fiche 676) : face au milieu de ce côté, et glissée par là
+    /// seulement — à côté d'un voisin plutôt que dessus, mais jamais de l'autre côté du nœud.
+    pub fn place_de_ce_cote(
+        &self,
+        board_id: &str,
+        cible: &str,
+        taille: (f64, f64),
+        cote: Cote,
+    ) -> Result<PlaceDeReponse, Refus> {
+        let (t, membrane) = self.ou_est(board_id, cible)?;
+        let voie = match cote {
+            Cote::Droite => Voie::Droite,
+            Cote::Dessous => Voie::Dessous,
+            Cote::Gauche => Voie::Gauche,
+            Cote::Dessus => Voie::Dessus,
+        };
+        let (x, y) = cote.poser(cote.au_large(cote.milieu(t), ECART), taille);
+        let depart = (Rect::new(x, y, taille.0, taille.1), voie);
+        self.place_depuis(board_id, membrane, [depart; 4])
+    }
+
+    /// La meilleure de ces places, dans cette membrane, celle du nœud.
+    fn place_depuis(
+        &self,
+        board_id: &str,
+        membrane: Option<String>,
+        departs: [(Rect, Voie); 4],
+    ) -> Result<PlaceDeReponse, Refus> {
         let maison = membrane.as_deref().map_or(Maison::Aucune, Maison::Dite);
         let place = self.meilleure_place(board_id, departs, maison, &[])?;
         Ok(PlaceDeReponse {

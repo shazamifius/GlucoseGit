@@ -64,6 +64,7 @@
 //! force viennent de l'avis de l'IA sur son texte, décidé hors des images (PARENTE-2,
 //! [`super::sens`]) : elles se lisent, elles ne se calculent pas ici.
 
+use super::essais::{lampe::Lampe, Zone};
 use super::scale::WorldScale;
 use crate::params::ViewPass;
 
@@ -102,6 +103,10 @@ pub const HALO_ALPHA: u8 = 76;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Eclat {
     vivacite: f32,
+    /// Son texte est sans papier (« Texte nu »), ou son halo est éteint (CONTOUR-1) : au repos, il n'a aucune lueur.
+    nu: bool,
+    /// Le rayon des coins qui la découpent, en unités monde : ceux du contour de son texte.
+    rayon: f32,
 }
 
 /// La dilatation, l'écart-type et l'opacité d'une lueur désignée : `0 0 80px 40px` à 40 %.
@@ -109,19 +114,55 @@ const DESIGNEE: (f32, f32, f32) = (40.0, 80.0 / 2.0, 102.0);
 
 impl Eclat {
     /// Au repos.
-    pub const REPOS: Self = Self { vivacite: 0.0 };
+    pub const REPOS: Self = Self {
+        vivacite: 0.0,
+        nu: false,
+        rayon: super::card::CORNER_RADIUS,
+    };
     /// Désignée, pleinement.
-    pub const DESIGNEE: Self = Self { vivacite: 1.0 };
+    pub const DESIGNEE: Self = Self {
+        vivacite: 1.0,
+        nu: false,
+        rayon: super::card::CORNER_RADIUS,
+    };
 
     /// L'éclat d'une carte : sa vivacité parmi `designees`, le repos sinon.
     pub fn de(ann: &Annotation, designees: &[(String, f32)]) -> Self {
         let vivacite = crate::animation::designation::de(designees, ann.id());
         let vivacite = vivacite.map_or(0.0, |v| v.clamp(0.0, 1.0));
-        Self { vivacite }
+        let tour = ann.tour();
+        Self {
+            vivacite,
+            nu: !tour.halo,
+            rayon: super::card::contour::rayon(tour.contour),
+        }
+    }
+
+    /// **Le texte porte le mot allumé** : il luit comme un texte désigné, sûr ou non, nu ou non (ALLUME-1).
+    pub(crate) fn allume(self, allume: bool) -> Self {
+        Self {
+            vivacite: if allume { 1.0 } else { self.vivacite },
+            ..self
+        }
+    }
+
+    /// **L'éclat d'un texte sur ce papier** : sans papier, rien ne luit derrière les mots (fiche 682). Une lumière autour de lettres
+    /// claires sur du sombre gêne les yeux astigmates, et rien ne dit qu'elle aide à lire. **Désigné, il luit** : une flèche dit
+    /// encore à quoi elle va se lier, et la découpe de la carte garde cette lueur-là autour des mots.
+    pub(crate) fn sur(self, papier: Option<glucose_core::couleur::Rgb>) -> Self {
+        Self {
+            nu: self.nu || papier.is_none(),
+            ..self
+        }
     }
 
     fn entre(self, repos: f32, designee: f32) -> f32 {
         repos + (designee - repos) * self.vivacite
+    }
+
+    /// **Combien elle éclaire de plus qu'au repos** (fiche 675) : la désignée tranche de loin comme de près.
+    pub(crate) fn force(self) -> f32 {
+        self.entre(1.0, DESIGNEE.2 / f32::from(LUEUR_DU_BLOC))
     }
 
     /// La dilatation de la boîte avant le flou, en unités monde.
@@ -142,6 +183,7 @@ impl Eclat {
     pub fn alpha(self, surete: f32) -> u8 {
         let (bloc, sure) = (f32::from(LUEUR_DU_BLOC), f32::from(HALO_ALPHA));
         let repos = bloc + (sure - bloc) * surete.clamp(0.0, 1.0);
+        let repos = if self.nu { 0.0 } else { repos };
         self.entre(repos, DESIGNEE.2).round() as u8
     }
 }
@@ -151,6 +193,21 @@ impl Eclat {
 /// appellent ([`draw_halos`], `voies::lueurs_a_poser`).
 pub(crate) fn alpha_montre(eclat: Eclat, surete: f32, presence: f32) -> u8 {
     (f32::from(eclat.alpha(surete)) * presence).round() as u8
+}
+
+/// **La couleur et la sûreté d'une lueur montrée** : celles de son texte, ou l'encre du thème pour un
+/// texte que le mot allume (ALLUME-1) — une seule couleur à la fois, qui n'est celle d'aucune famille.
+/// Le mot vit dans le document qu'on regarde : un export, qui en lit une copie, garde ses couleurs.
+pub(crate) fn lueur_montree(
+    store: &Store,
+    kit: PaintKit<'_>,
+    ann: &Annotation,
+) -> ((u8, u8, u8), f32) {
+    if store.est_allume(ann.id()) {
+        let encre = kit.theme.text_primary.to_color_u8();
+        return ((encre.red(), encre.green(), encre.blue()), 1.0);
+    }
+    kit.sens.lueur(ann)
 }
 
 /// Le profil d'un bord flouté : la gaussienne cumulée, échantillonnée au pixel.
@@ -345,7 +402,7 @@ pub(crate) fn halo_geometry(
         carte: Some(super::card::forme_de_la_carte(
             (sx, sy),
             (w, h),
-            scale.world(super::card::CORNER_RADIUS),
+            scale.world(eclat.rayon),
         )),
     };
 
@@ -400,11 +457,11 @@ impl Eclat {
 
 /// Passe de rendu des lueurs d'ambiance (L1 : ne parcourt que les cartes visibles). Chaque
 /// lueur épouse sa carte telle qu'elle se montre — celle qu'on édite comprise (fiche 100).
-pub fn draw_halos(
+pub(crate) fn draw_halos(
     pixmap: &mut PixmapMut,
     (store, kit): (&Store, PaintKit<'_>),
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
-    zone: Option<(f32, f32, f32, f32)>,
+    (zone, lampe): (Option<Zone>, Option<Lampe>),
 ) {
     let header_h = pass.header_h;
     let vp = &pass.vp;
@@ -423,7 +480,8 @@ pub fn draw_halos(
     // (PARENTE-2) ; puis seize fils peuvent les peindre ensemble.
     let mut a_peindre: Vec<(HaloBox, (u8, u8, u8), u8)> = Vec::new();
     for ann in pass.visibles_de(board).annotations() {
-        let eclat = Eclat::de(ann, designees);
+        let papier = super::card::papier_du(kit).de(ann, edition);
+        let eclat = (Eclat::de(ann, designees).sur(papier)).allume(store.est_allume(ann.id()));
         let ecran = (screen_w, screen_h, header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(boite) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
@@ -431,12 +489,21 @@ pub fn draw_halos(
             continue;
         };
         // Sa famille, ou la couleur qu'on lui a choisie (COULEUR-4) ; sa sûreté, l'opacité.
-        let (rgb, surete) = kit.sens.lueur(ann);
+        let (rgb, surete) = lueur_montree(store, kit, ann);
         let alpha = alpha_montre(eclat, surete, store.presence(ann.regard()));
+        if alpha == 0 {
+            continue;
+        }
         let Some(halo) = halo_geometry(boite, (vp, pass.echelle()), ecran, eclat) else {
             continue;
         };
-        a_peindre.push((halo, rgb, alpha));
+        // Une fenêtre allumée derrière lui, ou tout près (fiche 723).
+        let laisse = |l: Lampe| {
+            let c = halo.carte?;
+            Some(l.laisse([c.gauche, c.haut, c.droite, c.bas]))
+        };
+        let reste = lampe.and_then(laisse).unwrap_or(1.0);
+        a_peindre.push((halo, rgb, (f32::from(alpha) * reste).round() as u8));
     }
     peindre_en_bandes(pixmap, &a_peindre, zone);
 }
@@ -457,6 +524,8 @@ mod glisser_102_tests;
 #[cfg(test)]
 mod naissance_341_tests;
 #[cfg(test)]
-mod tests;
+pub(in crate::renderer) mod tests;
+#[cfg(test)]
+mod texte_nu_tests;
 #[cfg(test)]
 mod variantes_tests;

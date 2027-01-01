@@ -17,8 +17,8 @@
   {
     "nom": "DOMAINE-1 : un nœud compte pleinement sans le porter",
     "fichier": "crates/glucose-core/src/lentille.rs",
-    "avant": "        .fold(0.0, f64::max)",
-    "apres": "        .fold(1.0, f64::max)",
+    "avant": "        .unwrap_or(0.0)",
+    "apres": "        .unwrap_or(1.0)",
     "cmd": [
       "cargo",
       "test",
@@ -32,8 +32,8 @@
   {
     "nom": "LENTILLE-1 : deux lentilles se multiplient",
     "fichier": "crates/glucose-core/src/lentille.rs",
-    "avant": "        timeline::presence(n.date, self.periode).min(dans_un_domaine(n.domaines, self.domaine))",
-    "apres": "        timeline::presence(n.date, self.periode) * dans_un_domaine(n.domaines, self.domaine)",
+    "avant": "        timeline::presence(n.date, self.periode).min(domaine)",
+    "apres": "        timeline::presence(n.date, self.periode) * domaine",
     "cmd": [
       "cargo",
       "test",
@@ -47,8 +47,8 @@
   {
     "nom": "LENTILLE-1 : une relation se croit toujours du domaine",
     "fichier": "crates/glucose-core/src/lentille.rs",
-    "avant": "            Some(d) if propre.domaines.iter().any(|a| a.domain_id == d) => {",
-    "apres": "            Some(d) if !d.is_empty() => {",
+    "avant": "            Some(d) if porte(propre.domaines, d.id).is_some() => dans_un_domaine(propre, Some(d)),",
+    "apres": "            Some(d) if !d.id.is_empty() => dans_un_domaine(propre, Some(d)),",
     "cmd": [
       "cargo",
       "test",
@@ -77,7 +77,7 @@
   {
     "nom": "DOMAINE-1 : le document oublie le domaine regardé",
     "fichier": "crates/glucose-core/src/store/navigation.rs",
-    "avant": "            domaine: self.domaine_regarde.as_deref(),",
+    "avant": "            domaine: (self.domaine_regarde.as_deref()).map(|id| self.domaine_et_membranes(id)),",
     "apres": "            domaine: None,",
     "cmd": [
       "cargo",

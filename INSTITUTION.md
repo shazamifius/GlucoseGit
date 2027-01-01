@@ -25,7 +25,7 @@ Aucun port n'est ouvert : Glucose n'écoute pas sur le réseau. Il se connecte d
 |---|---|---|---|---|
 | **La recherche de mise à jour** | **allumée** si Glucose vient d'un installeur, de l'AppImage, d'un paquet, de l'APK ou de Nix ; absente d'une compilation à soi | au lancement, puis au retour au premier plan, au plus une fois par heure | une demande de `latest.json` ; l'installeur, après un accord. Pris dans Nix : une demande de `publie.json`, et rien ne s'installe | `github.com`, `release-assets.githubusercontent.com` ; sous Nix, `raw.githubusercontent.com` |
 | **Le journal technique** | **éteint** : une question, une fois | à la fin d'une session, ou au lancement suivant | des mesures et les plantages, jamais un document ni un nom ([`TELEMETRIE.md`](TELEMETRIE.md)) ; gardés 90 jours | `glucose-boite-noire.telemetrie.workers.dev`, chez Cloudflare, au compte de l'auteur |
-| **Le canevas partagé** | **éteint** | quand on partage ou qu'on rejoint ; il se relie de nouveau au lancement suivant, tant qu'on ne l'a pas quitté | les gestes, les curseurs et les photos, chiffrés par une clé que le relais n'a pas (ChaCha20-Poly1305) | `glucose-porte.telemetrie.workers.dev`, au même compte |
+| **Le document partagé** | **éteint** | quand on partage ou qu'on rejoint ; il se relie de nouveau au lancement suivant, tant qu'on ne l'a pas quitté | les gestes, les curseurs et les photos, chiffrés par une clé que le relais n'a pas (ChaCha20-Poly1305) | `glucose-porte.telemetrie.workers.dev`, au même compte |
 | **La porte aux IA du nuage** | **éteinte** | quand on l'ouvre ; elle se rouvre au lancement suivant, tant qu'on ne l'a pas fermée | ce que l'IA autorisée lit des documents que l'utilisateur lui a ouverts. Le relais le voit passer **en clair** ; son code n'en garde rien | le même relais, puis le fournisseur de l'IA |
 | **L'identité d'une IA** | **éteinte**, avec la porte | quand une IA demande à entrer, **avant** la question à l'utilisateur | une demande de la page où cette IA dit qui elle est | l'adresse `https://` que l'IA donne, refusée si elle mène à ce poste ou au réseau local ; aucun renvoi n'est suivi. Derrière un mandataire, c'est lui qui joint l'adresse, et ses règles valent |
 | **L'API de Google** | **éteinte** : il faut donner une clé | à chaque message | **toute la conversation**, avec tout ce que le modèle a lu du document : les textes, leurs auteurs, et des textes retirés s'il a lu l'histoire ; jamais l'image d'une photo. Avec une clé gratuite, Google peut s'en servir et des personnes le lire, sauf dans l'Espace économique européen, en Suisse et au Royaume-Uni ([ses conditions](https://ai.google.dev/gemini-api/terms), lues le 30/12/2026) | `generativelanguage.googleapis.com` |
@@ -44,7 +44,7 @@ rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` es
 
 **Le nom sous lequel Glucose se présente** : « Glucose ». Pour aller chercher une image du web, celui de Chrome sous
 Windows, suivi de « Glucose » : des sites d'images refusent un programme qu'ils ne connaissent pas. Dans un journal de
-pare-feu, cherchez « Glucose » à la fin du nom. Le lien du canevas partagé et de la porte aux IA n'en porte un que sous
+pare-feu, cherchez « Glucose » à la fin du nom. Le lien du document partagé et de la porte aux IA n'en porte un que sous
 Windows.
 
 **Le mandataire (proxy)** : tout ce qui sort le suit, les demandes web comme le partage et la porte aux IA.
@@ -56,7 +56,7 @@ Windows.
 - **Il doit laisser passer un tunnel** (`CONNECT`) vers le port 443 des adresses du tableau. Le chiffrement se fait
   dedans, avec le serveur : le mandataire ne lit rien. S'il ouvre lui-même le chiffrement pour l'inspecter, Glucose
   refuse la connexion. Sous Linux, il demande alors à l'utilisateur s'il croit le certificat ajouté à l'ordinateur, et
-  lui dit qui pourra lire quoi ; les canevas partagés restent chiffrés de bout en bout.
+  lui dit qui pourra lire quoi ; les document partagés restent chiffrés de bout en bout.
 - **Ce que Glucose ne sait pas suivre, il le dit et ne sort pas** : un mandataire SOCKS, une identité NTLM ou Kerberos.
   Il ne lit pas les réglages du bureau (GNOME, KDE, macOS), ceux d'Android, ni un fichier de configuration automatique (PAC).
 
@@ -85,7 +85,7 @@ l'accord de l'utilisateur.
 | `tout` | tout, et ce qu'une version future ajouterait |
 | `mises-a-jour` | la recherche de mise à jour, et l'installation |
 | `journal` | le journal technique, et la question qui le propose |
-| `partage` | le canevas partagé |
+| `partage` | le document partagé |
 | `ia-du-nuage` | la porte aux IA du nuage, et la demande de leur identité |
 | `ia-de-google` | l'API de Google |
 | `ia-du-poste` | les IA installées sur le poste, et les commandes du terminal qui lisent ou écrivent un document |
@@ -179,14 +179,14 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
   chiffrement (ChaCha20-Poly1305) est écrit par nous. Nos épreuves le comparent, octet pour octet, à la norme
   (RFC 8439) et à une bibliothèque connue, `ring`, sur des centaines de messages tirés au hasard
   (`crates/glucose-desktop/tests/chiffre_contre_ring.rs`). Le calcul d'empreintes (SHA-256), qui tire les clés d'un
-  canevas de son code d'invitation, est écrit par nous aussi, et comparé à `ring` au même endroit. Cela attrape une
+  document de son code d'invitation, est écrit par nous aussi, et comparé à `ring` au même endroit. Cela attrape une
   erreur ; ce n'est pas un audit.
 - **L'accessibilité** : un lecteur d'écran ne lit rien de Glucose, et aucune norme (RGAA, WCAG) n'a été
   vérifiée. Une personne aveugle ne peut pas s'en servir.
 - **Un cadre juridique** : aucun accord de sous-traitance des données (RGPD), aucun délai de réponse promis.
-- **Un délai d'effacement d'un canevas partagé** : le relais garde ses gestes chiffrés tant que celui qui l'a
-  partagé ne les efface pas (Collaborer › « Effacer ce canevas du relais… »), ou n'en change pas les codes.
-  Aucun canevas ne s'efface de lui-même. Effacé, il disparaît tout de suite du relais ; Cloudflare, qui
+- **Un délai d'effacement d'un document partagé** : le relais garde ses gestes chiffrés tant que celui qui l'a
+  partagé ne les efface pas (Collaborer › « Effacer ce partage de notre serveur… »), ou n'en change pas les codes.
+  Aucun partage ne s'efface de lui-même. Effacé, il disparaît tout de suite du relais ; Cloudflare, qui
   l'héberge, peut revenir [30 jours en arrière](https://developers.cloudflare.com/durable-objects/api/storage-api/)
   sur ce stockage, et ne dit pas si un effacement y échappe. Chacun garde son propre fichier.
 - **Des constructions reproductibles, en partie** : pour Linux et Windows, deux compilations du même commit,

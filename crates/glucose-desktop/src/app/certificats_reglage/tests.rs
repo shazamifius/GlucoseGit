@@ -39,7 +39,7 @@ fn mandataire_530_la_question_attend_son_tour_et_entree_refuse() {
     let Some((q, Suite::Certificats)) = &app.ui.question else {
         panic!("la question des certificats");
     };
-    for vrai in ["et leurs clés", "canevas partagés restent chiffrés"] {
+    for vrai in ["et leurs clés", "documents partagés restent chiffrés"] {
         assert!(q.texte.contains(vrai), "{}", q.texte);
     }
     crate::interactions::question::tests::entree_n_y_fait_rien(&mut app);

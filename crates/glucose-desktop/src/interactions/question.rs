@@ -13,6 +13,7 @@
 //! la question reviendra.
 
 use crate::app::GlucoseApp;
+use crate::commandes::palette::Etat;
 use crate::params::{Pointer, ScreenFrame};
 use crate::persist::close::Ensuite;
 use crate::ui::question::{
@@ -34,6 +35,7 @@ impl GlucoseApp {
             question.choix
         );
         question.venue_seule = suite.vient_seule();
+        question.choisis = Some(self.store.choisis());
         question.a_lire_d_abord(&suite, &self.ui.texte_lu);
         self.ui.coller = None;
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
@@ -55,7 +57,7 @@ impl GlucoseApp {
     /// derrière attend. L'appui retient la réponse pressée ; elle part au relâchement
     /// ([`Self::relacher_la_question`]).
     pub(crate) fn cliquer_la_question(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
-        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let Some((question, _)) = &mut self.ui.question else {
             return false;
         };
@@ -85,7 +87,7 @@ impl GlucoseApp {
     pub(crate) fn relacher_la_question(&mut self) -> bool {
         let (pointer, (largeur, hauteur)) = (self.pointer(), self.taille_de_la_fenetre());
         let screen = self.screen_frame(largeur, hauteur);
-        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let Some((question, _)) = &mut self.ui.question else {
             return false;
         };
@@ -198,32 +200,55 @@ impl GlucoseApp {
         let Some((question, suite)) = &mut self.ui.question else {
             return false;
         };
-        let document = match (suite, question.sous_le_doigt.take()) {
-            (Suite::Palette(etat), Some(Reponse::Choix(i))) => {
-                let etat = etat.clone();
-                self.document_a_gerer(&etat, i)
-            }
-            _ => None,
-        };
-        if let Some(chemin) = document {
-            self.ui.question = None;
-            self.gerer_un_document(chemin);
+        let tenue = question.sous_le_doigt.take();
+        if let (Suite::Palette(etat), Some(Reponse::Choix(i))) = (suite, tenue) {
+            let etat = etat.clone();
+            self.tenir_une_rangee(&etat, i);
         }
         self.sonder();
         true
     }
 
-    /// Tenu ici, le doigt demande ce qu'on fait d'un document ([`Self::appui_long_sur_la_question`]).
-    pub(crate) fn un_document_se_gere_sous(&self, (x, y): (f64, f64)) -> bool {
-        let Some((question, Suite::Palette(etat))) = &self.ui.question else {
+    /// Ce que demande une rangée de la palette qu'on tient : gérer ce document, ou dire qui a écrit cette trouvaille.
+    fn tenir_une_rangee(&mut self, etat: &Etat, rang: usize) {
+        if let Some(chemin) = self.document_a_gerer(etat, rang) {
+            self.ui.question = None;
+            self.gerer_un_document(chemin);
+        } else if let Some(main) = self.main_a_reconnaitre(etat, rang) {
+            self.demander_si_c_est_moi(main, etat.filtre.clone());
+        }
+    }
+
+    /// **Le clic droit sur une rangée** : ce que fait le doigt qui la tient.
+    pub(crate) fn clic_droit_sur_la_question(&mut self) {
+        if let (Some(rang), Some((_, Suite::Palette(etat)))) =
+            (self.rangee_sous(self.mouse_pos), &self.ui.question)
+        {
+            let etat = etat.clone();
+            self.tenir_une_rangee(&etat, rang);
+        }
+    }
+
+    /// Tenir le doigt ici demande-t-il quelque chose ([`Self::appui_long_sur_la_question`]) ?
+    pub(crate) fn une_rangee_se_tient_sous(&self, ici: (f64, f64)) -> bool {
+        let (Some(i), Some((_, Suite::Palette(etat)))) = (self.rangee_sous(ici), &self.ui.question)
+        else {
             return false;
         };
+        self.document_a_gerer(etat, i).is_some() || self.main_a_reconnaitre(etat, i).is_some()
+    }
+
+    /// Le rang de la réponse sous ce point.
+    fn rangee_sous(&self, (x, y): (f64, f64)) -> Option<usize> {
+        let (question, _) = self.ui.question.as_ref()?;
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let screen = self.screen_frame(largeur, hauteur);
-        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let placee = placer(question, &self.renderer.typography, ecran, screen.scale);
-        let sous = reponse_sous(&placee, x as f32, y as f32);
-        matches!(sous, Some(Reponse::Choix(i)) if self.document_a_gerer(etat, i).is_some())
+        match reponse_sous(&placee, x as f32, y as f32) {
+            Some(Reponse::Choix(i)) => Some(i),
+            _ => None,
+        }
     }
 
     /// La question se retire ; sa suite part s'il y a une réponse — sans réponse, rien ne
@@ -255,7 +280,13 @@ impl GlucoseApp {
         match reponse {
             Some(reponse) => {
                 let pastille = question.pastilles.as_ref().map(|p| p.choisie);
+                // Sous le choix de la question, jamais celui d'un collage arrivé pendant qu'elle attendait (🐞 509).
+                let ecarte = (question.choisis.as_ref())
+                    .and_then(|alors| self.store.remettre_le_choix(alors));
                 self.suivre(suite, reponse, (question.champ.map(|c| c.texte), pastille));
+                if let Some(ecarte) = ecarte {
+                    self.store.redonner_le_choix(&ecarte);
+                }
             }
             None => self.laisser(suite),
         }
@@ -273,10 +304,12 @@ impl GlucoseApp {
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
             Suite::OuvrirMonRideau(tableau) => self.ouvrir_mon_rideau(&tableau, reponse),
             Suite::EmporterUnRideau(tableau) => self.emporter_un_rideau(&tableau, oui),
-            Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
-                self.suivre_un_reglage(&suite, reponse)
-            }
-            Suite::Certificats => self.suivre_un_reglage(&suite, reponse),
+            Suite::CopieMd | Suite::MisesAJour => self.suivre_un_reglage(&suite, reponse),
+            Suite::Minicarte | Suite::Reglages => self.suivre_un_reglage(&suite, reponse),
+            Suite::CEstMoi { main, cherche } => self.repondre_si_c_est_moi((main, cherche), oui),
+            Suite::PremierContour(voulu) => _ = oui && self.entourer(voulu),
+            Suite::Certificats | Suite::Essais => self.suivre_un_reglage(&suite, reponse),
+            Suite::Grain => self.suivre_un_reglage(&suite, reponse),
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
@@ -286,9 +319,9 @@ impl GlucoseApp {
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),
             Suite::ClefIa(fournisseur) => self.enregistrer_la_cle(fournisseur, reponse, champ),
-            Suite::PortePublique | Suite::PorteDuCanevas(_) => self.suivre_la_porte(suite, reponse),
-            Suite::AccordPublic(_) | Suite::RetirerUneIa => self.suivre_la_porte(suite, reponse),
-            Suite::UnAcces(_) | Suite::SesDocuments { .. } => self.suivre_la_porte(suite, reponse),
+            Suite::PortePublique | Suite::AccordPublic(_) => self.guichet(suite, reponse, champ),
+            Suite::PorteDuCanevas(_) | Suite::UnAcces(_) => self.guichet(suite, reponse, champ),
+            Suite::SesDocuments { .. } | Suite::RetirerUneIa => self.guichet(suite, reponse, champ),
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
             Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
@@ -310,15 +343,16 @@ impl GlucoseApp {
             Suite::Plugin(etape) => self.suivre_l_installation(etape, reponse, champ),
             Suite::Exporter => self.exporter_au_format(reponse),
             Suite::ExporterEnImage(chemin) => self.exporter_a_la_taille(chemin, reponse),
-            Suite::ExporterLesPhotos(chemin, format) => {
-                self.exporter_les_photos(chemin, format, reponse)
-            }
+            Suite::ExporterLesPhotos(ou, format) => self.exporter_les_photos(ou, format, reponse),
             Suite::ArreterLExport => self.arreter_l_export(reponse),
             Suite::RemplacerUnSignet => self.remplacer_le_signet(reponse),
             Suite::Ajouter(chemins) => self.ajouter_le_choisi(&chemins, reponse),
-            Suite::EcrireLaCase { board, case, texte } => {
-                self.repondre_a_la_case((&board, &case, texte), champ.filter(|_| oui))
-            }
+            Suite::EcrireLaCase {
+                board,
+                case,
+                texte,
+                champ: ou,
+            } => self.repondre_a_la_case((&board, &case), (texte, ou), champ.filter(|_| oui)),
             Suite::FlecheEnDouble {
                 board,
                 source,
@@ -326,7 +360,7 @@ impl GlucoseApp {
                 ancienne,
             } => self.repondre_a_la_fleche_en_double((board, source, cible, ancienne), reponse),
             Suite::Script(attend) => self.repondre_au_script(attend, reponse),
-            Suite::OuvrirLaTuile(chemin) => self.repondre_a_la_tuile(&chemin, reponse),
+            Suite::OuvrirLaTuile(_) | Suite::Ailleurs(_) => self.suivre_un_chemin(suite, reponse),
             Suite::Videos { poses } => self.repondre_aux_videos(&poses, reponse),
             Suite::RenommerLeDossier { board, id } => {
                 self.repondre_au_dossier((&board, &id), reponse, champ);
@@ -334,10 +368,8 @@ impl GlucoseApp {
             Suite::NommerLeChamp {
                 board,
                 storyboard,
-                rang,
-            } => {
-                self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
-            }
+                champ: vu,
+            } => self.repondre_au_champ((&board, &storyboard), vu, (reponse, champ)),
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
             Suite::NouveauDocument | Suite::RetablirLesRaccourcis | Suite::OuvrirLeRecu(_) => {}
         }
@@ -346,10 +378,10 @@ impl GlucoseApp {
 
 impl GlucoseApp {
     /// **Sa réponse à une question de la porte**, laquelle que ce soit.
-    fn suivre_la_porte(&mut self, suite: Suite, reponse: Reponse) {
+    fn guichet(&mut self, suite: Suite, reponse: Reponse, champ: Option<String>) {
         match suite {
             Suite::RetirerUneIa => self.retirer_une_ia(reponse),
-            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse),
+            Suite::AccordPublic(e) => self.repondre_a_l_ia(*e, reponse, champ),
             Suite::PorteDuCanevas(page) => self.repondre_a_la_porte_du_canevas(*page, reponse),
             Suite::UnAcces(ia) => self.repondre_a_la_marque(&ia, reponse),
             Suite::SesDocuments { client, documents } => {
@@ -363,18 +395,6 @@ impl GlucoseApp {
     fn ajouter_le_choisi(&mut self, chemins: &[std::path::PathBuf], reponse: Reponse) {
         if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
             self.ajouter_un_document(chemin);
-        }
-    }
-
-    /// Le texte d'une case s'écrit, si la réponse était oui.
-    fn repondre_a_la_case(
-        &mut self,
-        (board, case, texte): (&str, &str, glucose_core::store::storyboard::Texte),
-        ecrit: Option<String>,
-    ) {
-        if let Some(ecrit) = ecrit {
-            self.store.ecrire_dans_la_case(board, case, texte, &ecrit);
-            self.sonder();
         }
     }
 
@@ -404,7 +424,9 @@ impl GlucoseApp {
         match suite {
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
+            Suite::Essais => self.repondre_aux_essais(reponse),
             Suite::Minicarte => self.repondre_a_la_minicarte(reponse),
+            Suite::Grain => self.repondre_au_grain(reponse),
             #[cfg(target_os = "linux")]
             Suite::Certificats => self.repondre_aux_certificats(reponse),
             _ => self.repondre_aux_reglages(reponse),

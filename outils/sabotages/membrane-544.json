@@ -1,0 +1,77 @@
+[
+  {
+    "nom": "544 : la lentille ne lit que ce que chaque nœud porte",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "        .or_else(herite)\n        .unwrap_or(0.0)",
+    "apres": "        .or_else(|| herite().filter(|_| false))\n        .unwrap_or(0.0)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_544"
+    ]
+  },
+  {
+    "nom": "544 : une membrane ne tient rien de la sienne",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "porte(m.domains(), domaine).or_else(herite)",
+    "apres": "porte(m.domains(), domaine).or_else(|| herite().filter(|_| false))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_544"
+    ]
+  },
+  {
+    "nom": "544 : la membrane l'emporte sur ce que le nœud porte",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "    let poids = porte(n.domaines, regarde.id)\n        .or_else(herite)",
+    "apres": "    let poids = herite()\n        .or_else(|| porte(n.domaines, regarde.id))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_544"
+    ]
+  },
+  {
+    "nom": "544 : les membranes se lisent dans l'ordre du document",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "        for m in meres_d_abord(&meres).into_iter().map(|i| membranes[i]) {",
+    "apres": "        for m in (0..meres_d_abord(&meres).len()).map(|i| membranes[i]) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_544"
+    ]
+  },
+  {
+    "nom": "544 : ce que donnent les membranes ne suit pas le document",
+    "fichier": "crates/glucose-core/src/lentille.rs",
+    "avant": "        if (self.version, self.de.as_str()) != (version, domaine) {",
+    "apres": "        if self.version == 0 || self.de != domaine {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_544"
+    ]
+  }
+]

@@ -11,6 +11,7 @@
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::ui::UiState;
+use glucose_core::store::journal::reste_ici::{reste, tableaux_d_ici};
 use glucose_core::store::Store;
 
 /// Ce que le prochain glisser fait à la photo.
@@ -46,8 +47,8 @@ impl GlucoseApp {
         }
     }
 
-    /// **Arme ce geste, ou le désarme** s'il l'était déjà, et dit quoi tirer. Sans photo choisie qu'on
-    /// puisse changer, rien.
+    /// **Arme ce geste, ou le désarme** s'il l'était déjà. Son nom, au menu, dit quoi tirer. Sans photo choisie
+    /// qu'on puisse changer, rien.
     pub(crate) fn armer_la_photo(&mut self, geste: GesteDePhoto) {
         if !self.s_applique(Commande::ArmerLaPhoto(geste)) {
             return;
@@ -59,12 +60,21 @@ impl GlucoseApp {
                 geste,
                 photos: self.store.selected_image_ids.to_vec(),
             });
-            self.ui.show_toast_a_lire(match geste {
-                GesteDePhoto::Recadrer => "Tire un côté de la photo",
-                GesteDePhoto::Opacite => "Glisse sur la photo : à gauche, elle s'efface",
-            });
         }
         self.sonder();
+    }
+
+    /// **Recadrer cache, et ne retire rien** (fiche 706) : dans un canevas partagé, la photo part entière, avec
+    /// son cadre. Dit une fois par lancement, à la suite du message du geste ; jamais sur un rideau personnel,
+    /// qui ne part pas.
+    pub(crate) fn dire_que_la_photo_reste_entiere(&mut self, tableau: &str) {
+        let part = self.store.partage.is_some()
+            && !reste(tableau, &tableaux_d_ici(&self.store.project, None));
+        if part && !self.ui.photo_entiere_dite {
+            self.ui.photo_entiere_dite = true;
+            self.ui
+                .ajouter_au_toast("Les autres gardent la photo entière.");
+        }
     }
 
     /// **Tourne les photos choisies d'un quart de tour**, d'un seul geste annulable.

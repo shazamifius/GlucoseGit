@@ -42,12 +42,12 @@ pub fn dire(
         ),
         Geste::Partager if attend => (
             "Rideau en train d'être repris",
-            "les autres le voient encore, et tu ne peux pas y écrire, le temps que le canevas partagé réponde",
+            "les autres le voient encore, et tu ne peux pas y écrire, le temps que le partage réponde",
         ),
         Geste::Partager => match ouvert {
             Some(Ouverture::Montre) => (
                 "Rideau montré",
-                "tous ceux de ce canevas le voient, toi seul y écris ; un clic pour en décider",
+                "tous ceux de ce document le voient, toi seul y écris ; un clic pour en décider",
             ),
             _ => (
                 "Rideau à toi seul",

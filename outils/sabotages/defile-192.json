@@ -162,8 +162,8 @@
   {
     "nom": "192 A — le clic ignore le défilement",
     "fichier": "crates/glucose-desktop/src/interactions/text_edit/geometry.rs",
-    "avant": "                let marge = (TEXT_ORIGIN.0, TEXT_ORIGIN.1 - cachees);",
-    "apres": "                let marge = (TEXT_ORIGIN.0, TEXT_ORIGIN.1 + 0.0 * cachees);",
+    "avant": "            (x, y - cachees)",
+    "apres": "            (x, y + 0.0 * cachees)",
     "cmd": [
       "bash",
       "outils/borne.sh",

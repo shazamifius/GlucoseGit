@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "728 — la languette couvre de nouveau « 2 réponses »",
+  "fichier": "crates/glucose-desktop/src/app/non_lus.rs",
+  "avant": "let gauche = rail::bord_pris(&self.ui) + breadcrumb::MARGIN * s;",
+  "apres": "let gauche = breadcrumb::MARGIN * s;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "lu_728"]
+ },
+ {
+  "nom": "728 — sans barre sur le côté, la pastille se décale pour rien",
+  "fichier": "crates/glucose-desktop/src/ui/rail.rs",
+  "avant": "let languette = if ui.rail.actif { LANGUETTE.0 } else { 0.0 };",
+  "apres": "let languette = LANGUETTE.0;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "lu_728"]
+ }
+]

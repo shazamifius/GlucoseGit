@@ -134,8 +134,8 @@
  {
   "nom": "RECENTS-2 — l'appui long sur la palette ne gère rien",
   "fichier": "crates/glucose-desktop/src/interactions/question.rs",
-  "avant": "self.document_a_gerer(&etat, i)",
-  "apres": "self.document_a_gerer(&etat, i).filter(|_| false)",
+  "avant": "self.document_a_gerer(etat, rang)",
+  "apres": "self.document_a_gerer(etat, rang).filter(|_| false)",
   "cmd": [
    "bash",
    "outils/borne.sh",

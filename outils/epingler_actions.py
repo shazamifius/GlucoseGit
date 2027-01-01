@@ -5,7 +5,7 @@ Relançable : ce qui est déjà épinglé ne bouge pas. Pour changer de version,
 dans le commentaire et relancer avec --rafraichir.
 
 `dtolnay/rust-toolchain` choisit sa chaîne d'outils d'après le nom de sa branche (@stable) : épinglé,
-il lui faut `toolchain: stable` en entrée, que ce script ajoute.
+il lui faut `toolchain:` en entrée, que ce script ajoute. Y mettre ensuite le Rust de ce poste (cliquet 26).
 Usage : python3 -I outils/epingler_actions.py [--rafraichir]"""
 import argparse
 import glob

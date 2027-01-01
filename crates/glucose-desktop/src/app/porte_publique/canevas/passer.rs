@@ -35,10 +35,8 @@ impl GlucoseApp {
         let a = accords.iter().find(|a| a.client_id == client_id)?;
         let qui = a.signature();
         Some(Question {
-            titre: format!("Donner à {qui} l'accès par ce canevas ?"),
-            texte: "Aujourd'hui, seul cet appareil lui répond. Par le canevas, chacun de tes appareils le pourra, et toute personne \
-                    qui a son code d'administrateur. Son adresse change : copie la neuve dans son connecteur, et accepte-la une \
-                    fois. L'ancienne marche jusque-là."
+            titre: format!("Donner à {qui} l'accès par ce document ?"),
+            texte: "Aujourd'hui, seul cet appareil lui répond. Par le document, chacun de tes appareils le pourra, et toute personne qui a son code d'administrateur. Son adresse change : copie la neuve dans son connecteur, et accepte-la une fois. L'ancienne marche jusque-là."
                 .into(),
             choix: vec![
                 ("Copier la nouvelle adresse".into(), Reponse::Oui),
@@ -131,7 +129,7 @@ impl GlucoseApp {
         let passage = passages.remove(rang);
         let dit = self.retirer_l_ia(&passage.client_id);
         self.ui.show_toast_a_lire(format!(
-            "Elle travaille maintenant par ce canevas. Sur cet appareil : {dit}"
+            "Elle travaille maintenant par ce document. Sur cet appareil : {dit}"
         ));
         self.sonder();
     }

@@ -75,11 +75,10 @@ fn barres_dans(
         ));
     }
     if let Some(b) = couleurs::layout_barre_de_couleur(store, typo, visible, k) {
-        v.push((
-            "la couleur",
-            b.rect,
-            b.cases.iter().map(|c| c.rect).collect(),
-        ));
+        let contours = b.contours.iter().flat_map(|c| &c.cases);
+        let cases = b.cases.iter().map(|c| c.rect);
+        let toutes = cases.chain(contours.map(|c| c.rect)).collect();
+        v.push(("la couleur", b.rect, toutes));
     }
     v
 }

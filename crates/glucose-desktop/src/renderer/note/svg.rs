@@ -2,16 +2,21 @@
 //! ombre et ses lignes, ou la pilule d'un opérateur ; la même mise en page, les mêmes couleurs.
 
 use super::{
-    document_color, operator_color, sticky_lines, StickyLayout, PILL_BORDER, PILL_FILL_ALPHA,
-    PILL_FONT,
+    document_color, operator_color, serre, sticky_text_layout, StickyLayout, PILL_BORDER,
+    PILL_FILL_ALPHA, PILL_FONT,
 };
+use crate::renderer::card::defile::Defilement;
 use crate::renderer::pass::Pass;
 use crate::renderer::svg::{couleur, n, Svg};
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Annotation;
 
-/// **Écrit ce pense-bête**, s'il en est un.
-pub(in crate::renderer) fn sticky_en_svg(ctx: &Pass, ann: &Annotation, svg: &mut Svg) {
+/// **Écrit ce pense-bête**, s'il en est un, défilé comme à l'écran.
+pub(in crate::renderer) fn sticky_en_svg(
+    ctx: &Pass,
+    (ann, defilement): (&Annotation, &Defilement),
+    svg: &mut Svg,
+) {
     let Annotation::Sticky {
         x,
         y,
@@ -69,24 +74,35 @@ pub(in crate::renderer) fn sticky_en_svg(ctx: &Pass, ann: &Annotation, svg: &mut
     );
     svg.rectangle(decale, layout.radius, (&ombre.0, ombre.1));
     svg.rectangle(boite, layout.radius, (&papier.0, papier.1));
+    let montre = (text.as_str(), defilement.premiere_ligne(ann.id()));
+    lignes_en_svg(ctx, svg, (at, (w as f32, h as f32)), montre, encre);
+}
+
+/// **Les lignes que le papier montre**, à partir de `premiere` s'il défile, et le compte des autres
+/// ([`serre`]).
+fn lignes_en_svg(
+    ctx: &Pass,
+    svg: &mut Svg,
+    (at, taille): ((f32, f32), (f32, f32)),
+    (texte, premiere): (&str, usize),
+    encre: tiny_skia::Color,
+) {
+    let mise = sticky_text_layout(ctx.typography, texte, taille.0);
+    let lignes = (texte, mise.line_count());
+    let papier = serre::papier_de(taille, lignes, premiere).scaled(ctx.scale);
     let style = TextStyle {
-        size: layout.font,
+        size: papier.font,
         color: encre,
         face: Face::Regular,
     };
-    // STICKY-FIT-1 : le papier est fixe, une ligne qui ne tient plus n'est pas écrite.
-    let plancher = at.1 + layout.height - layout.pad;
-    let mut ligne = at.1 + layout.pad;
-    for (debut, fin) in sticky_lines(ctx.typography, text, w as f32) {
-        if ligne + layout.line_height > plancher + 1e-3 {
-            break;
-        }
-        svg.texte(
-            ctx.typography,
-            (at.0 + layout.pad, ligne),
-            &text[debut..fin],
-            style,
+    let f = papier.fenetre;
+    let montrees = (mise.lines.iter()).skip(f.premiere).take(f.visibles);
+    for (k, l) in montrees.enumerate() {
+        let coin = (
+            at.0 + papier.pad_x,
+            at.1 + papier.pad_y + k as f32 * papier.line_height,
         );
-        ligne += layout.line_height;
+        svg.texte(ctx.typography, coin, &texte[l.start..l.end], style);
     }
+    crate::renderer::card::signe::en_vecteurs(ctx, svg, at, &papier, encre);
 }

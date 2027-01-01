@@ -1,0 +1,362 @@
+[
+ {
+  "nom": "BARRE 666 — « Écrire » s'offre deux fois sur une flèche",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "Some(AOuvrir::Texte(_)) if store.selected_arrows().is_empty() => {",
+  "apres": "Some(AOuvrir::Texte(_)) => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_666_chaque"
+  ]
+ },
+ {
+  "nom": "BARRE 666 — le bouton ne lance rien",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "if !self.executer(commande) && a_la_photo {",
+  "apres": "if false && !self.executer(commande) && a_la_photo {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_666_les_boutons"
+  ]
+ },
+ {
+  "nom": "BARRE 666 — « Grouper » s'offre à une flèche",
+  "fichier": "crates/glucose-core/src/store/grouper.rs",
+  "avant": ".any(|a| a.rect().is_some() && self",
+  "apres": "  .any(|a| self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_666_la_reponse_courte"
+  ]
+ },
+ {
+  "nom": "BARRE 666 — une photo choisie ne se groupe plus",
+  "fichier": "crates/glucose-core/src/store/grouper.rs",
+  "avant": "(board.images.iter()).any(|i| self.selected_image_ids.contains(&i.id))",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_666_la_reponse_courte"
+  ]
+ },
+ {
+  "nom": "BARRE 666 — « Répondre » s'offre sans que la loi le dise",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "        au_seul_choix(store, commande).then_some((",
+  "apres": "        true.then_some((",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_666_chaque"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — il se montre là où une flèche touche",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "gene.fleche |= pris.contains(&Some(p.cote));",
+  "apres": "let _ = (&gene, p, &pris);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "plus_666_le_cote"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — il se pose sur un voisin",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "!r.overlaps(carre) || region && r.contains_rect(carre)",
+  "apres": "true || r.overlaps(carre) && region",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "plus_666_il_ne_se_pose"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — la membrane qui l'entoure le cache",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "!r.overlaps(carre) || region && r.contains_rect(carre)",
+  "apres": "!r.overlaps(carre) && (region || !region)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "plus_666_il_ne_se_pose"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — un nœud minuscule en porte",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "if handle_side_px(boite.width.min(boite.height) * zoom).is_none() {",
+  "apres": "if handle_side_px(boite.width.min(boite.height) * zoom).is_none() && zoom < 0.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "plus_666_un_noeud_minuscule"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — le bloc neuf tourne le dos",
+  "fichier": "crates/glucose-core/src/plus.rs",
+  "avant": "Self::Gauche => (x - l, y - h / 2.0),",
+  "apres": "Self::Gauche => (x, y - h / 2.0),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "plus_666_le_bloc_neuf"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — lâché dans le vide, rien ne naît",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "if self.finir_un_plus(&session) {",
+  "apres": "if false && self.finir_un_plus(&session) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_lache_dans_le_vide"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — lâché sur un nœud, un texte naît quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/plus.rs",
+  "avant": "if tire && target_id.is_some() {",
+  "apres": "if tire && target_id.is_some() && self.ui.zen {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_lache_sur_un_noeud"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — Échap laisse la flèche",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "self.abandonner_le_glisser() || self.renoncer_au_trace_d_une_fleche()",
+  "apres": "self.abandonner_le_glisser()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_echap"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — il reste sous un outil",
+  "fichier": "crates/glucose-desktop/src/interactions/plus.rs",
+  "avant": "if en_geste || ferme || self.ui.active_tool != ActiveTool::Select {",
+  "apres": "if en_geste || ferme {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_un_noeud_choisi"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — la sonde l'oublie",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "noter(Morceau::Plus(p.cote), p.carre(demi));",
+  "apres": "let _ = (Morceau::Plus(p.cote), p.carre(demi));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_un_plus_salit"
+  ]
+ },
+ {
+  "nom": "PHOTO 666 — « Recadrer » ne dit pas qu'il est armé",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "(b.arme, b.label) = (true, RECADRAGE[1]);",
+  "apres": "let _ = b;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_666_recadrer_arme"
+  ]
+ },
+ {
+  "nom": "PHOTO 666 — l'opacité armée l'allume aussi",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "if arme != Some(GesteDePhoto::Recadrer) {",
+  "apres": "if arme.is_none() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_666_recadrer_arme"
+  ]
+ },
+ {
+  "nom": "CHERCHER 666 — une fonction qui ne s'applique pas se nomme",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "trouvees_pour(mot, But::Lancer, &|c| self.s_applique(c));",
+  "apres": "trouvees_pour(mot, But::Lancer, &|_| true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chercher_666_seulement"
+  ]
+ },
+ {
+  "nom": "CHERCHER 666 — une lettre seule en nomme",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "if mot.chars().count() < 2 {",
+  "apres": "if mot.chars().count() < 1 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chercher_666_une_fonction"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — il passe avant une poignée",
+  "fichier": "crates/glucose-desktop/src/interactions/plus.rs",
+  "avant": "!self.une_prise_est_en(p.centre)",
+  "apres": "!self.une_prise_est_en(p.centre) || p.centre.0.is_finite()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_un_coin"
+  ]
+ },
+ {
+  "nom": "PLUS 666 — deux doigts font naître un texte",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "if plus && self.un_doigt_est_pose() {",
+  "apres": "if false && plus && self.un_doigt_est_pose() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plus_666_deux_doigts"
+  ]
+ },
+ {
+  "nom": "PHOTO 666 — verrouillée, le bouton se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "if !self.executer(commande) && a_la_photo {",
+  "apres": "if !self.executer(commande) && !a_la_photo {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_666_une_photo"
+  ]
+ },
+ {
+  "nom": "CHERCHER 666 — Entrée lance la fonction",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "focus = rangees.len();",
+  "apres": "focus = 0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chercher_666_entree"
+  ]
+ },
+ {
+  "nom": "CHERCHER 666 — la choisir ne fait rien",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "                self.executer(fonction);",
+  "apres": "                let _ = fonction;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chercher_666_une_fonction"
+  ]
+ }
+]

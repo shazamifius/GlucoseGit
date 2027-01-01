@@ -140,13 +140,32 @@ impl Project {
         self.boards.iter().flat_map(|b| &b.annotations)
     }
 
+    /// Le nom de chaque image et de chaque annotation, de tous les tableaux.
+    pub fn noms_des_noeuds(&self) -> std::collections::HashSet<String> {
+        let images = self.toutes_les_images().map(|i| i.id.clone());
+        let annotations = self.toutes_les_annotations().map(|a| a.id().to_string());
+        images.chain(annotations).collect()
+    }
+
+    /// Les mêmes, chacune avec l'identifiant de son tableau.
+    pub fn annotations_et_leur_tableau(&self) -> impl Iterator<Item = (&str, &Annotation)> {
+        let tableaux = self.boards.iter();
+        tableaux.flat_map(|b| b.annotations.iter().map(move |a| (b.id.as_str(), a)))
+    }
+
     /// Le nombre d'annotations de tous les tableaux.
     pub fn nombre_d_annotations(&self) -> usize {
         self.boards.iter().map(|b| b.annotations.len()).sum()
     }
 
+    /// Le nombre de flèches de tous les tableaux.
+    pub fn nombre_de_fleches(&self) -> usize {
+        let fleche = |a: &&Annotation| matches!(a, Annotation::Arrow { .. });
+        self.toutes_les_annotations().filter(fleche).count()
+    }
+
     pub fn new(name: impl Into<String>) -> Self {
-        let board = Board::new("main", "Canvas Principal");
+        let board = Board::new("main", Board::nom_d_office(1));
         let active_id = board.id.clone();
         Self {
             version: "1.0.0".into(),

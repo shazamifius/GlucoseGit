@@ -143,7 +143,7 @@ impl LayoutMode {
             Self::Masonry => "Masonry (colonnes)",
             Self::Grid => "Grille alignée",
             Self::SameHeight => "Même hauteur",
-            Self::BySlot => "Par mood board",
+            Self::BySlot => "Par planche d'images",
         }
     }
 

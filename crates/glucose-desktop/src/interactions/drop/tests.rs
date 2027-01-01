@@ -323,10 +323,10 @@ fn test_the_accent_table_is_sorted_and_has_no_duplicate() {
 /// toasts, et celui qui a raté s'y compte au lieu de s'annoncer seul au milieu des autres.
 #[test]
 fn test_the_batch_report_counts_both_what_landed_and_what_did_not() {
-    assert_eq!(compte_rendu(1, 0), "1 élément posé");
-    assert_eq!(compte_rendu(3, 0), "3 éléments posés");
-    assert_eq!(compte_rendu(2, 1), "2 éléments posés, 1 illisible");
-    assert_eq!(compte_rendu(1, 2), "1 élément posé, 2 illisibles");
+    assert_eq!(compte_rendu(1, 0), "1 bloc posé");
+    assert_eq!(compte_rendu(3, 0), "3 blocs posés");
+    assert_eq!(compte_rendu(2, 1), "2 blocs posés, 1 illisible");
+    assert_eq!(compte_rendu(1, 2), "1 bloc posé, 2 illisibles");
     assert_eq!(compte_rendu(0, 4), "Aucun des 4 fichiers n'a pu être posé");
     assert_eq!(compte_rendu(0, 0), "", "un lot vide n'a rien à dire");
 }
@@ -377,7 +377,7 @@ fn editeur_234_un_fichier_venu_seul_dit_que_les_autres_manquent() {
     };
     app.poser_le_depot(None, &recolte);
     let dit = app.ui.toast_message();
-    assert_eq!(dit, Some("1 élément posé — les autres manquent"));
+    assert_eq!(dit, Some("1 bloc posé — les autres manquent"));
 }
 
 // ── DEPOT-WEB-5 : l'annonce d'une image qui arrive ─────────────────────────────────────

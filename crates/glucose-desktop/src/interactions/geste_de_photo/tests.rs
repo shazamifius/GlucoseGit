@@ -64,8 +64,6 @@ fn test_654_l_opacite_se_regle_au_doigt() {
         let mut app = choisie();
         if arme {
             app.armer_la_photo(GesteDePhoto::Opacite);
-            // Le message qu'elle affiche ne prend pas le premier appui.
-            app.ui.current_toast = None;
         }
         let avant = image(&app);
         let (x, y) = app.store.viewport().vers_l_ecran((avant.x, avant.y));
@@ -91,4 +89,40 @@ fn test_654_l_opacite_se_regle_au_doigt() {
         );
         assert_eq!(apres.x < avant.x, !arme, "la place, armée = {arme}");
     }
+}
+
+const ENTIERE: &str = "Les autres gardent la photo entière.";
+
+/// Tire le côté droit de la photo, armée ou non pour ce geste ; rend ce que l'écran dit ensuite.
+fn tirer_le_cote(app: &mut GlucoseApp, recadrer: bool) -> bool {
+    app.ui.current_toast = None;
+    app.ui.geste_de_photo = None;
+    if recadrer {
+        app.armer_la_photo(GesteDePhoto::Recadrer);
+    }
+    let boite = image_box(app, "I1");
+    press_handle(app, boite, Handle::Right);
+    drag_by(app, -30.0, 0.0, 5);
+    app.finish_resize();
+    app.ui.toast_message().is_some_and(|t| t.contains(ENTIERE))
+}
+
+/// **Recadrer dans un canevas partagé dit ce que les autres gardent, une fois** (fiche 706) : seul, rien ; en changeant la
+/// taille, rien non plus.
+#[test]
+fn recadrer_706_la_photo_entiere_se_dit_une_fois_aux_autres() {
+    let mut app = choisie();
+    assert!(
+        !tirer_le_cote(&mut app, true),
+        "seul, personne n'en garde rien"
+    );
+    let mut app = choisie();
+    assert!(app.store.partager_ce_canevas("a11"));
+    assert!(!tirer_le_cote(&mut app, false), "une taille ne cache rien");
+    assert!(tirer_le_cote(&mut app, true));
+    assert!(
+        image(&app).crop != Default::default(),
+        "le cas n'est pas exercé"
+    );
+    assert!(!tirer_le_cote(&mut app, true), "une seule fois");
 }

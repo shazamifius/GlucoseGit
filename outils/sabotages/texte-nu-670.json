@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "670 — le papier reste sous un texte nu",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "(ecrit || !self.nu).then_some(self.couleur)",
+  "apres": "Some(self.couleur)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — celui qu'on écrit perd son papier",
+  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
+  "avant": "(ecrit || !self.nu).then_some",
+  "apres": "(!self.nu).then_some",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — le nœud qu'on écrit perd le sien sur la carte graphique",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": ".de(ann, edition)",
+  "apres": ".de(ann, None)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — les textures gardées ne se refont pas",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "        self.texte_nu.hash(&mut h);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — un thème neuf l'oublie",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "        theme.texte_nu = a_l_essai && self.lancement.texte_nu;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — le choix ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/texte_nu_reglage.rs",
+  "avant": "t.trim() == \"oui\"",
+  "apres": "t.trim() == \"OUI\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — le lancement ne le relit pas",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "self.poser_le_texte_nu(super::texte_nu_reglage::retenu(&dossier));",
+  "apres": "let _ = super::texte_nu_reglage::retenu(&dossier);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ },
+ {
+  "nom": "670 — la palette ne fait rien",
+  "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
+  "avant": "Commande::TexteNu => self.basculer_le_texte_nu(),",
+  "apres": "Commande::TexteNu => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "texte_nu_670"
+  ]
+ }
+]

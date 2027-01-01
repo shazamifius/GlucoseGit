@@ -12,6 +12,7 @@ const COPIE: Reponse = Reponse::Choix(1);
 const REDEMANDER: Reponse = Reponse::Choix(2);
 pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
 const SORTIR: Reponse = Reponse::Choix(4);
+pub(super) const ESSAIS: Reponse = Reponse::Choix(11);
 #[cfg(target_os = "linux")]
 pub(super) const CERTIFICATS: Reponse = Reponse::Choix(5);
 
@@ -20,7 +21,14 @@ impl GlucoseApp {
     pub(crate) fn retrouver_les_reglages(&mut self, dossier: std::path::PathBuf) {
         self.ui.minicarte.taille = super::minicarte_reglage::retenue(&dossier);
         self.ui.minicarte.presence = super::minicarte_reglage::presence_retenue(&dossier);
+        self.poser_le_texte_nu(super::texte_nu_reglage::retenu(&dossier));
+        self.poser_l_interface(super::interface_reglage::neuve_retenue(&dossier));
+        self.poser_la_lumiere(super::lumiere_reglage::retenue(&dossier));
+        self.ui.essais = super::essais_reglage::retenus(&dossier);
         self.lancement.reglages = dossier;
+        if self.ui.essais.un_seul() {
+            self.appliquer_le_theme();
+        }
     }
 
     /// La fenêtre : une ligne d'état par réglage, un bouton pour chacun.
@@ -52,6 +60,7 @@ impl GlucoseApp {
         let presence = self.presence_de_la_minicarte();
         let mut choix = vec![
             ("Minicarte…".to_string(), MINICARTE),
+            (self.les_essais_en_bref(), ESSAIS),
             ("Version et mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
@@ -92,6 +101,7 @@ impl GlucoseApp {
             MISES_A_JOUR => self.montrer_les_mises_a_jour(None),
             COPIE => self.montrer_la_copie_md(None),
             MINICARTE => self.montrer_la_minicarte(None),
+            ESSAIS => self.montrer_les_essais(None),
             SORTIR => self.sortir_tous_les_documents(),
             moteur @ (ESSAYER | GARDER | REVENIR) => self.changer_de_moteur(moteur),
             #[cfg(target_os = "linux")]

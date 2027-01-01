@@ -18,7 +18,9 @@
 //! [`super::links`] rend cliquable — et qui refuse déjà tout ce qui n'est ni `http://` ni
 //! `https://`, donc rien de ce qu'une page dépose ici ne peut faire exécuter quoi que ce soit.
 
+mod accueil;
 mod apercu;
+mod attendues;
 mod choix;
 mod relance;
 
@@ -73,6 +75,13 @@ pub struct Arrivees {
     /// **Les copies posées qui attendent leur original**, par numéro de
     /// rapatriement.
     pub copies: apercu::Copies,
+    /// **Les images qui ne sont pas venues**, à redemander (🐞 545).
+    pub attendues: attendues::Attendues,
+    /// **Les partages posés dont le document s'écrit** (🐞 554).
+    pub accueil: accueil::Posees,
+    /// **Les machines d'où l'on a dit oui pour coller**, en minuscules, jusqu'à la fermeture
+    /// ([`crate::interactions::clipboard::ailleurs`]).
+    pub machines: HashSet<String>,
     /// Les numéros annoncés dans un document qu'on a quitté : leur livraison ne se pose nulle part.
     quittes: HashSet<u64>,
 }
@@ -114,10 +123,12 @@ impl GlucoseApp {
         if self.store.in_live_edit() || self.sans_surface() {
             return;
         }
+        self.suivre_les_attendues();
+        self.suivre_l_accueil();
         let du_pont = self.depot.pont.as_ref().map(|d| d.recolter());
         let relances = self.depot.relances.recoltees();
         for depot in du_pont.unwrap_or_default().into_iter().chain(relances) {
-            self.recevoir_le_depot(depot);
+            self.recevoir_et_accuser(depot);
             self.provenance.noter_un_depot();
         }
     }

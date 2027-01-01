@@ -51,7 +51,7 @@ impl Perdu {
             Perdu::Document => "Arrivé après le changement de document : rien n'est posé",
             Perdu::Tableau => "Le tableau où tu l'avais demandé n'existe plus : rien n'est posé",
             Perdu::Membrane => "La membrane où tu l'avais demandé n'existe plus : rien n'est posé",
-            Perdu::Lecteur => "Ton code ne fait que regarder ce canevas : rien n'est posé",
+            Perdu::Lecteur => "Ton code ne fait que regarder ce document : rien n'est posé",
             Perdu::Ouvert => "Ce rideau s'est ouvert aux autres entre-temps : rien n'est posé",
             Perdu::Rideau => "Ce rideau ne s'écrit pas d'ici en ce moment : rien n'est posé",
         }

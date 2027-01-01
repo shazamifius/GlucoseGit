@@ -219,7 +219,9 @@ mod reel {
     use super::{application, profil, reglage, Application, Chaine, Pilote, Profil, Reglage};
     use std::ffi::c_void;
     use windows::core::{s, w};
-    use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    use windows::Win32::System::LibraryLoader::{
+        GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32,
+    };
 
     type Statut = i32;
     type Interroger = unsafe extern "C" fn(u32) -> *mut c_void;
@@ -275,7 +277,8 @@ mod reel {
             // type ci-dessus est la signature que cet en-tête donne à son identifiant. `me.session` vit
             // pendant qu'`ouvrir` l'écrit, et ne sert qu'une fois ouverte.
             unsafe {
-                let dll = LoadLibraryW(w!("nvapi64.dll")).ok()?;
+                let dll =
+                    LoadLibraryExW(w!("nvapi64.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
                 let q = GetProcAddress(dll, s!("nvapi_QueryInterface"))?;
                 let interroger: Interroger = std::mem::transmute(q);
                 let initialiser = appel::<Initialiser>(interroger, 0x0150_E828)?;

@@ -32,8 +32,8 @@
  {
   "nom": "PIPETTE-1 — une lueur sans bord (toute distance la prend)",
   "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-  "avant": "                (d <= portee_de_la_lueur(sens.lueur(a).1, echelle)).then_some((d, couleur))\n",
-  "apres": "                let _ = sens;\n                Some((d, couleur))\n",
+  "avant": "                (d <= portee).then_some((d, couleur))\n",
+  "apres": "                let _ = portee;\n                Some((d, couleur))\n",
   "cmd": [
    "cargo",
    "test",

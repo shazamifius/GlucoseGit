@@ -153,3 +153,55 @@ fn test_la_lecture_cache_les_prises_de_la_case_choisie() {
         "en lecture, la case seule"
     );
 }
+
+/// **Une photo choisie n'y montre pas ses poignées non plus** : choisie ou non, l'image qu'on lit est la même. Hors lecture, le
+/// choix se voit.
+#[test]
+fn test_la_lecture_cache_les_poignees_d_une_photo_choisie() {
+    use glucose_core::types::BoardImage;
+    let (mut store, board) = document();
+    let c = crate::epreuve::les_cases(&store, &board)[1].clone();
+    let (l, h) = (c.width / 3.0, c.height / 3.0);
+    let photo = BoardImage::new("photo", c.x + l, c.y + h, l, h);
+    store.add_image(&board, photo);
+    let mut rendus = |choisie: bool, lue: bool| {
+        store.clear_selection();
+        if choisie {
+            store.set_selected_image_ids(vec!["photo".into()]);
+        }
+        let mut ui = UiState::new();
+        ui.fenetre = crate::ui::fenetre::ModeDeFenetre::Reference;
+        ui.lecture = lue.then(|| lecture((&store, &board), 1));
+        rendre(&store, &mut ui).take()
+    };
+    assert!(
+        rendus(true, false) != rendus(false, false),
+        "hors lecture, le choix se voit"
+    );
+    assert!(
+        rendus(true, true) == rendus(false, true),
+        "en lecture, la case seule"
+    );
+}
+
+/// **536 — des sous-titres trop longs disent qu'ils continuent** (fiche 706) : la dernière ligne et son compte se centrent
+/// ensemble, donc laissent autant de vide des deux côtés. Sans le compte, tout penche à gauche.
+#[test]
+fn bug_536_des_sous_titres_coupes_portent_leur_compte() {
+    let (mut store, board) = document();
+    let id = crate::epreuve::les_cases(&store, &board)[1].id.clone();
+    let longue = "pluie ".repeat(2000);
+    store.ecrire_dans_la_case(&board, &id, Texte::Description, longue.trim());
+    let mut ui = UiState::new();
+    ui.lecture = Some(lecture((&store, &board), 1));
+    let image = rendre(&store, &mut ui);
+    // La dernière ligne, au-dessus de la marge du bas : la case finit à 855, sur toute la largeur.
+    let clairs: Vec<u32> = (0..ECRAN.0)
+        .filter(|&x| (826..844).any(|y| rgb(&image, (x, y)).0 > 150))
+        .collect();
+    let (gauche, droite) = (clairs[0], ECRAN.0 - 1 - clairs[clairs.len() - 1]);
+    assert!(
+        gauche.abs_diff(droite) <= 8,
+        "{gauche} à gauche, {droite} à droite"
+    );
+}

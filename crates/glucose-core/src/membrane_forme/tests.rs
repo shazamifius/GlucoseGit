@@ -542,3 +542,24 @@ fn banc_le_papier_de_deux_mille_petits_noeuds() {
         par_tour.as_secs_f64() * 1e9 / 2000.0
     );
 }
+
+/// **Le pointillé d'un contour se referme** : autant de tirets que de vides, le dernier vide aussi long que les autres, et un tiret
+/// à moins d'un demi-motif de celui qu'on demandait (CONTOUR-1).
+#[test]
+fn contour_709_le_pointille_ferme_n_a_pas_de_couture() {
+    for (largeur, hauteur, rayon) in [(300.0, 180.0, 60.0), (241.0, 87.0, 0.0), (63.0, 53.0, 26.0)]
+    {
+        let f = Arrondi::nouveau(40.0, 30.0, largeur, hauteur, rayon);
+        let p = f.pointille_ferme(7.0);
+        let perimetre: f64 = f.longueurs().iter().sum();
+        let motifs = perimetre / (2.0 * f64::from(p.tiret));
+        assert!((motifs - motifs.round()).abs() < 1e-3, "{motifs} motifs");
+        assert!((p.tiret - 7.0).abs() < 1.0, "{}", p.tiret);
+        // Au bout du tour, juste avant le premier tiret : au bord d'un vide, pas au milieu d'un tiret soudé.
+        let fin = 0.25 * p.tiret;
+        let restes = [p.restes[7] - fin, p.restes[6] - fin];
+        let morceau = if rayon > 0.0 { 7 } else { 6 };
+        let ecart = p.ecart(morceau, restes[7 - morceau]);
+        assert!((ecart - fin).abs() < 1e-2, "{ecart} pour {fin}");
+    }
+}

@@ -7,7 +7,7 @@ use glucose_core::store::Voisine;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
+pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -87,12 +87,12 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
     (
         Commande::ArmerLaPhoto(GesteDePhoto::Recadrer),
         "image.recadrer",
-        "Recadrer",
+        "Recadrer : tire un côté",
     ),
     (
         Commande::ArmerLaPhoto(GesteDePhoto::Opacite),
         "image.opacite",
-        "Régler l'opacité",
+        "Régler l'opacité : glisse sur la photo",
     ),
     (
         Commande::Remettre(Remise::TailleEtAngle),
@@ -170,12 +170,12 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
     (
         Commande::NoeudVoisin(Voisine::Suivante),
         "noeud.suivant",
-        "Nœud suivant",
+        "Bloc suivant",
     ),
     (
         Commande::NoeudVoisin(Voisine::Precedente),
         "noeud.precedent",
-        "Nœud précédent",
+        "Bloc précédent",
     ),
     (Commande::Zoomer, "zoom.plus", "Zoomer"),
     (Commande::Dezoomer, "zoom.moins", "Dézoomer"),
@@ -203,7 +203,7 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
         "liens.montrer",
         "Montrer ses liens",
     ),
-    (Commande::AllerAuNoeud, "liens.aller", "Aller à ce nœud"),
+    (Commande::AllerAuNoeud, "liens.aller", "Aller à ce bloc"),
     (
         Commande::DisposerEnColonnes,
         "disposer-en-colonnes",
@@ -219,6 +219,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
         Commande::OuvrirLeChoisi,
         "ouvrir-le-choisi",
         "Écrire ou entrer",
+    ),
+    (
+        Commande::NommerLaMembrane,
+        "nommer-la-membrane",
+        "Nommer la membrane",
     ),
     (
         Commande::EntrerDansLaMembrane,
@@ -288,6 +293,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
     (Commande::Repondre, "repondre", "Répondre"),
     (Commande::QuoiDeNeuf, "quoi-de-neuf", "Quoi de neuf"),
     (
+        Commande::ReponseSuivante,
+        "reponse-suivante",
+        "Aller à la réponse suivante",
+    ),
+    (
         Commande::OuvrirLEmplacement,
         "emplacement",
         "Ouvrir l'emplacement du document",
@@ -308,7 +318,7 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
         "Exporter en planches…",
     ),
     (Commande::Signets, "signets", "Signets…"),
-    (Commande::NouvelOnglet, "nouvel-onglet", "Nouveau board"),
+    (Commande::NouvelOnglet, "nouvel-onglet", "Nouveau tableau"),
     (
         Commande::ImporterUnDocument,
         "importer-un-document",
@@ -387,6 +397,16 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 110] = [
         Commande::Minicarte,
         "minicarte",
         "Minicarte : sa taille, quand elle se montre…",
+    ),
+    (
+        Commande::TexteNu,
+        "texte-nu",
+        "Texte nu : les textes sans papier, ou avec",
+    ),
+    (
+        Commande::InterfaceNeuve,
+        "interface-neuve",
+        "Interface neuve",
     ),
     (Commande::Reglages, "reglages", "Réglages…"),
     (

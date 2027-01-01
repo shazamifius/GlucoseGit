@@ -82,6 +82,11 @@ fn neuves_562_une_image_promise_laisse_passer_ce_qu_on_ecrit() {
         app.disque.objets.est_scellee("collee:lente")
     });
     assert_eq!(app.disque.objets.lire("collee:lente"), Some(png(1)));
+    assert!(e(&app).synchroniser().is_ok());
+    let o = relu(&chemin);
+    let lente = o.objets[&o.liens["collee:lente"]].offset;
+    let gestes = o.gestes.iter().all(|g| g.tranche.offset < lente);
+    assert!(gestes, "chaque geste est devant ses octets");
 }
 
 /// **Qui demande que tout soit écrit attend les images d'avant, jamais celles d'après** : des photos qui arrivent sans cesse

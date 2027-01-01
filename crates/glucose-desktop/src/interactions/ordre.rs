@@ -423,8 +423,8 @@ fn ce_qui_est_revenu(retour: &Retour) -> String {
     };
     let revenus = des(
         retour.revenus,
-        "nœud revenu à sa place d'avant",
-        "nœuds revenus à leur place d'avant",
+        "bloc revenu à sa place d'avant",
+        "blocs revenus à leur place d'avant",
     );
     let reste = [
         des(
@@ -443,7 +443,7 @@ fn ce_qui_est_revenu(retour: &Retour) -> String {
             "se sont écartés pour leur faire place",
         ),
     ];
-    let aucun = || (retour.a_cote == 0).then(|| "Aucun nœud à remettre".to_string());
+    let aucun = || (retour.a_cote == 0).then(|| "Aucun bloc à remettre".to_string());
     let dits = (revenus.or_else(aucun).into_iter()).chain(reste.into_iter().flatten());
     dits.collect::<Vec<_>>().join(" · ")
 }
@@ -486,8 +486,8 @@ fn ce_qui_est_fait(ordre: &EnOrdre) -> String {
     match ordre.places.len() {
         0 if ordre.retournees.is_empty() => "Déjà rangé : rien n'a bougé".to_string(),
         0 => format!("{fils}flèches remises dans le sens de la lecture"),
-        1 => format!("{fils}1 nœud déplacé"),
-        n => format!("{fils}{n} nœuds déplacés"),
+        1 => format!("{fils}1 bloc déplacé"),
+        n => format!("{fils}{n} blocs déplacés"),
     }
 }
 

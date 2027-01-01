@@ -312,8 +312,8 @@ impl Ressemblances {
             .collect()
     }
 
-    /// Les ressemblances que donne `f` à chaque paire de `n` textes (`f(i, j)` pour `i < j`).
-    pub fn par(n: usize, f: impl Fn(usize, usize) -> f32) -> Self {
+    /// Les ressemblances que donne `f` à chaque paire de `n` textes (`f(i, j)` pour `i < j`, ligne après ligne).
+    pub fn par(n: usize, mut f: impl FnMut(usize, usize) -> f32) -> Self {
         let mut m = vec![0.0; n * n];
         for i in 0..n {
             for j in i + 1..n {

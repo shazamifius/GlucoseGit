@@ -20,6 +20,7 @@ use super::zone::{rgba, Boite, Rectangle};
 use crate::params::ViewPass;
 use crate::renderer::pass::Clip;
 use crate::renderer::scale::{on_pixel_grid, WorldScale};
+use crate::renderer::suite;
 use crate::renderer::surface::{Pixels, Surface};
 use crate::renderer::wrap::wrap_paragraph;
 use crate::renderer::PaintKit;
@@ -258,7 +259,7 @@ fn ecrire(
 }
 
 /// **Un texte dans sa rangée** : coupé à sa largeur, de ligne en ligne depuis `haut`, tant
-/// qu'une ligne tient avant le `bas` de la rangée.
+/// qu'une ligne tient avant le `bas` de la rangée ; ce qui n'y tient pas se compte ([`suite`]).
 fn ecrire_la_rangee(
     p: &mut impl Surface,
     texte: &str,
@@ -268,14 +269,22 @@ fn ecrire_la_rangee(
     let corps = style.size;
     let typo = p.typographie();
     let avance = |_: usize, c: char| typo.advance(c, corps, Face::Regular);
-    let lignes = wrap_paragraph(texte, (droite - gauche).max(0.0), avance);
-    let mut ligne = haut;
-    for (debut, fin) in lignes {
-        if ligne + corps > bas {
-            break;
-        }
-        p.ecrire((gauche, ligne), &texte[debut..fin], style);
-        ligne += corps * 1.3;
+    let largeur = (droite - gauche).max(0.0);
+    let lignes: Vec<&str> = (wrap_paragraph(texte, largeur, avance).into_iter())
+        .map(|(debut, fin)| &texte[debut..fin])
+        .collect();
+    let y = |k: usize| haut + k as f32 * corps * 1.3;
+    let places = (0..lignes.len())
+        .take_while(|k| y(*k) + corps <= bas)
+        .count();
+    let montre = suite::tenir(typo, lignes, (largeur, places), style);
+    for (k, ligne) in montre.lignes.iter().enumerate() {
+        p.ecrire((gauche, y(k)), ligne, style);
+    }
+    if let Some(c) = montre.compte {
+        // Au pied de la dernière ligne, contre le bord droit.
+        let at = (droite - c.largeur, y(places - 1) + corps - c.style.size);
+        p.ecrire(at, &c.mots, c.style);
     }
 }
 

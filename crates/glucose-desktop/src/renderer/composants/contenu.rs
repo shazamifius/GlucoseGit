@@ -22,10 +22,11 @@ pub(super) enum Contenu {
         origine: (f64, f64),
         taille: (f32, f32),
         corps: String,
-        teinte: (u8, u8, u8),
+        /// Sa teinte, et l'encre de ses mots si elle est nue et colorée (fiche 683).
+        teinte: crate::renderer::card::Couleurs,
         /// Le fond que la carte peint sous son texte (LUEUR-3) : le mode Focus le teinte, et la
-        /// texture change avec lui.
-        fond: (u8, u8, u8),
+        /// texture change avec lui. Rien, si elle est nue (fiche 670).
+        fond: Option<(u8, u8, u8)>,
         /// **Les passages qui y brillent**, et leur teinte (PASSAGE-2) : ils sont du contenu —
         /// la place que leurs cadres ouvrent, leur fond, leurs lettres teintées. Survoler une
         /// flèche refait donc la texture de ses deux cartes, une fois ; la quitter, une fois.
@@ -110,8 +111,10 @@ impl Contenu {
             origin: *origine,
             size: *taille,
             body: corps,
-            tint: *teinte,
+            tint: teinte.teinte,
+            encre: teinte.encre,
             fond: *fond,
+            bord: teinte.bord,
             eclaires: eclaires
                 .as_ref()
                 .map(|p| crate::renderer::passages::Eclaires {

@@ -59,13 +59,14 @@ fn ordre(app: &GlucoseApp) -> Vec<String> {
 #[test]
 fn test_l_verrouille_et_deverrouille_la_selection() {
     let mut app = app_with(2);
+    app.ui.current_toast = None;
     touche(&mut app, "l", ModifiersState::empty());
     assert!(image(&app, "i0").locked && image(&app, "i1").locked);
-    assert_eq!(app.ui.toast_message(), Some("Images verrouillées"));
+    assert_eq!(app.ui.toast_message(), None, "le cadre le dit");
 
     touche(&mut app, "l", ModifiersState::empty());
     assert!(!image(&app, "i0").locked);
-    assert_eq!(app.ui.toast_message(), Some("Images déverrouillées"));
+    assert_eq!(app.ui.toast_message(), None);
 }
 
 /// `L` est une lettre nue : tenue par un modificateur, elle ne doit pas verrouiller.

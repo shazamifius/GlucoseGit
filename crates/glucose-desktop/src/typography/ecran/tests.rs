@@ -119,7 +119,7 @@ fn test_grille_1_l_encre_ne_sort_jamais_de_la_boite_du_contour_decale() {
 fn test_grille_1_la_mesure_et_les_avances_ne_changent_pas() {
     let monde = Typography::new();
     let ecran = monde.posee_sur_l_ecran();
-    let texte = "Mood board · Time Machine — été 2026 ✓";
+    let texte = "Planche d'images · Time Machine — été 2026 ✓";
     for size in [11.0, 12.0, 12.5, 15.0] {
         for face in Face::ALL {
             assert_eq!(

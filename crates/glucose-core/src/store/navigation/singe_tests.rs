@@ -43,7 +43,7 @@ fn test_la_pile_de_dossiers_est_bornee_meme_en_boucle() {
         .folders
         .push(boucle);
     let pile = build_folder_stack(&s.project.boards, &racine);
-    assert_eq!(pile.len(), 256, "la garde borne la boucle");
+    assert!(pile.is_empty(), "aucun onglet n'y mène : {pile:?}");
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn test_les_lentilles_et_la_presence() {
         .domains_mut()
         .extend(dans_le_domaine("eau"));
     s.set_domaine_regarde(Some("eau".to_string()));
-    assert_eq!(s.lentilles().domaine, Some("eau"));
+    assert_eq!(s.lentilles().domaine.map(|d| d.id), Some("eau"));
     let board = s.project.boards[0].clone();
     let (dedans, dehors) = (&board.annotations[0], &board.annotations[1]);
     assert_eq!(s.presence(dedans.regard()), 1.0);

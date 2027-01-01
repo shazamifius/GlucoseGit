@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "556 — le curseur déplacé ne coupe rien",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/historique.rs",
+  "avant": "avant.selection != ici || !nature.prolonge(precedente)",
+  "apres": "!nature.prolonge(precedente)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_556"
+  ]
+ },
+ {
+  "nom": "556 — au téléphone, chaque lettre s'annule seule",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "            if ecrit {\n                (self.historique_du_texte)",
+  "apres": "            if false && ecrit {\n                (self.historique_du_texte)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_556"
+  ]
+ },
+ {
+  "nom": "556 — au téléphone, une correction ailleurs suit la frappe",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "if session.selection == Selection::at(r.plage.end) {",
+  "apres": "if session.selection.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_556"
+  ]
+ },
+ {
+  "nom": "557 — le champ efface par caractères",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "map_or(0, |t| lettres(t).count());\n        if tout",
+  "apres": "map_or(0, |t| t.chars().count());\n        if tout",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_557"
+  ]
+ },
+ {
+  "nom": "557 — un accent retiré emporte sa lettre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "let r = &par_lettres_entieres(texte, r);",
+  "apres": "let _ = par_lettres_entieres(texte, r);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_557"
+  ]
+ }
+]

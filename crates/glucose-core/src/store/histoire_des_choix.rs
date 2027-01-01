@@ -25,8 +25,8 @@ use super::Store;
 use crate::types::Id;
 
 /// Les trois listes de ce qui est choisi, d'un seul tenant, et le tableau où elles l'ont été.
-#[derive(Debug, Clone, Default)]
-struct Choisis {
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Choisis {
     tableau: Id,
     images: Choix,
     annotations: Choix,
@@ -57,6 +57,13 @@ impl Choisis {
     }
 }
 
+/// Le choix qu'une réponse a mis de côté, et celui sous lequel elle s'est faite.
+#[derive(Debug)]
+pub struct ChoixEcarte {
+    ecarte: Choisis,
+    remis: Choisis,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct HistoireDesChoix {
     /// Le dernier choix perdu, que `Ctrl+Z` rend.
@@ -68,7 +75,8 @@ pub struct HistoireDesChoix {
 }
 
 impl Store {
-    fn choisis(&self) -> Choisis {
+    /// Ce qui est choisi à cet instant, et où.
+    pub fn choisis(&self) -> Choisis {
         Choisis {
             tableau: self.project.active_board_id.clone(),
             images: self.selected_image_ids.clone(),
@@ -142,15 +150,40 @@ impl Store {
             return false;
         };
         *retour = Some(ici);
-        // Ce que le document a perdu depuis ne se choisit plus (SELECTION-1).
+        self.choisir_encore(&cible);
+        self.histoire_des_choix.vu = Some((self.choisis(), self.version));
+        true
+    }
+
+    /// Choisit ces nœuds-là, sauf ce que le document a perdu depuis : il ne se choisit plus (SELECTION-1).
+    fn choisir_encore(&mut self, ceux: &Choisis) {
         let filtrer = |s: &Self, c: &Choix| -> Choix {
             c.iter().filter(|id| s.id_exists(id)).cloned().collect()
         };
-        self.selected_image_ids = filtrer(self, &cible.images);
-        self.selected_annotation_ids = filtrer(self, &cible.annotations);
-        self.selected_folder_ids = filtrer(self, &cible.dossiers);
-        self.histoire_des_choix.vu = Some((self.choisis(), self.version));
-        true
+        self.selected_image_ids = filtrer(self, &ceux.images);
+        self.selected_annotation_ids = filtrer(self, &ceux.annotations);
+        self.selected_folder_ids = filtrer(self, &ceux.dossiers);
+    }
+
+    /// **Une réponse porte sur ce qu'on avait choisi quand la question s'est posée** (🐞 509), jamais sur ce qu'un collage arrivé
+    /// entre-temps a choisi. Remet ce choix-là ; rend celui d'à présent, à redonner après la réponse ([`Self::redonner_le_choix`]),
+    /// ou rien si c'est le même.
+    pub fn remettre_le_choix(&mut self, alors: &Choisis) -> Option<ChoixEcarte> {
+        let ecarte = self.choisis();
+        if ecarte.montre_comme(alors) {
+            return None;
+        }
+        self.choisir_encore(alors);
+        let remis = self.choisis();
+        Some(ChoixEcarte { ecarte, remis })
+    }
+
+    /// La réponse est faite : le choix écarté revient, sauf si elle en a fait un autre.
+    pub fn redonner_le_choix(&mut self, choix: &ChoixEcarte) {
+        let ici = self.choisis();
+        if ici.est_vide() || ici.montre_comme(&choix.remis) {
+            self.choisir_encore(&choix.ecarte);
+        }
     }
 }
 

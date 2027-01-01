@@ -1,0 +1,227 @@
+[
+  {
+    "nom": "726 : un tirage couvre deux points",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
+    "avant": "niveau.floor() + 1.0;",
+    "apres": "niveau.floor();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_un_grain_fait"
+    ]
+  },
+  {
+    "nom": "723 : le grain n'est plus creusé",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/grain.rs",
+    "avant": "const CREUX: f32 = 0.6;",
+    "apres": "const CREUX: f32 = -0.6;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_un_grain_fait"
+    ]
+  },
+  {
+    "nom": "723 : la carte graphique lit une seule échelle",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu/commun.wgsl",
+    "avant": "+ depart + 37;",
+    "apres": "+ depart;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_les_deux_voies"
+    ]
+  },
+  {
+    "nom": "723 : le bloc allumé garde sa lueur",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/lampe.rs",
+    "avant": "            return 0.0;",
+    "apres": "            return 1.0;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_la_lampe"
+    ]
+  },
+  {
+    "nom": "723 : la carte graphique ignore la lampe",
+    "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+    "avant": " * laisse(ecran.lampe, ecran.portee, l.carte)",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_a_l_ecran"
+    ]
+  },
+  {
+    "nom": "723 : le processeur ignore la lampe",
+    "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+    "avant": "(f32::from(alpha) * reste).round() as u8",
+    "apres": "alpha",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_a_l_ecran"
+    ]
+  },
+  {
+    "nom": "723 : sous un titre, une trace garde toute sa force",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
+    "avant": "const DESSOUS: f32 = 0.25;",
+    "apres": "const DESSOUS: f32 = 1.0;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_une_trace"
+    ]
+  },
+  {
+    "nom": "723 : une trace ignore le titre d'une membrane",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
+    "avant": ".map(Annotation::encre)",
+    "apres": ".map(Annotation::bounds)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_une_trace"
+    ]
+  },
+  {
+    "nom": "723 : la carte graphique pose les traces sur les titres",
+    "fichier": "crates/glucose-desktop/src/present/couches.rs",
+    "avant": "    let cartes = retenues.avant(temps.sous_le_dessus);\n",
+    "apres": "    let cartes = retenues.avant(temps.sous_le_dessus);\n    temps.essais.poser_les_traces(&mut passe);\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_une_trace"
+    ]
+  },
+  {
+    "nom": "723 : cinquante effacements font un mur",
+    "fichier": "crates/glucose-desktop/src/essais/trace.rs",
+    "avant": "        t.force *= part as f32;",
+    "apres": "        let _ = (part, &mut t.force);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_au_meme_endroit"
+    ]
+  },
+  {
+    "nom": "723 : deux tableaux se partagent une lumière",
+    "fichier": "crates/glucose-desktop/src/essais/trace.rs",
+    "avant": "            if a.tableau == b.tableau {",
+    "apres": "            if a.boite.area() > 0.0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_au_meme_endroit"
+    ]
+  },
+  {
+    "nom": "723 : un texte retiré aussitôt laisse une trace",
+    "fichier": "crates/glucose-desktop/src/essais/trace.rs",
+    "avant": "(d.vecu as f64 / JOUR / MARQUE).min(1.0)",
+    "apres": "(d.vecu as f64 / JOUR / MARQUE).sqrt().clamp(0.2, 1.0)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_un_texte_retire"
+    ]
+  },
+  {
+    "nom": "723 : un essai qui ne montre rien se tait",
+    "fichier": "crates/glucose-desktop/src/app/essais_reglage.rs",
+    "avant": "self.pour_paraitre(essai).unwrap_or(phrase)",
+    "apres": "phrase",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_un_essai"
+    ]
+  },
+  {
+    "nom": "723 : au téléphone, les essais s'ouvrent au milieu",
+    "fichier": "crates/glucose-desktop/src/app/essais_reglage.rs",
+    "avant": "            feuille: self.sous_la_bande(),\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_au_telephone"
+    ]
+  },
+  {
+    "nom": "723 : au téléphone, le grain s'ouvre au milieu",
+    "fichier": "crates/glucose-desktop/src/app/grain_reglage.rs",
+    "avant": "            feuille: self.sous_la_bande(),\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_au_telephone"
+    ]
+  }
+]

@@ -515,9 +515,12 @@ impl crate::app::GlucoseApp {
     /// **Une commande qui n'a rien changé ne laisse rien à annuler**, et garde ce qu'on pouvait rétablir : couper quand le
     /// presse-papiers refuse, effacer au tout début du texte (🐞 504).
     fn noter_si_le_texte_a_change(&mut self, avant: Option<(Instant, Nature)>) {
-        let texte = self.editing_session.as_ref().map(|s| s.buffer.as_str());
-        if let Some((avant, nature)) = avant.filter(|(a, _)| texte != Some(a.texte.as_str())) {
-            self.historique_du_texte.noter(avant, nature);
+        let Some(session) = self.editing_session.as_ref() else {
+            return;
+        };
+        if let Some((avant, nature)) = avant.filter(|(a, _)| session.buffer != a.texte) {
+            let laisse = session.selection;
+            self.historique_du_texte.noter(avant, nature, laisse);
         }
     }
 

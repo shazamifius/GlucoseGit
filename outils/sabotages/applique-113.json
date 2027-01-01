@@ -152,8 +152,8 @@
   {
     "nom": "APPLIQUE-1 : grouper une flèche seule (le noyau)",
     "fichier": "crates/glucose-core/src/store/grouper.rs",
-    "avant": "boite_du_groupe(board, &racines(board, &self.choisis_a_grouper())).is_some()",
-    "apres": "!self.choisis_a_grouper().is_empty() || boite_du_groupe(board, &racines(board, &self.choisis_a_grouper())).is_some()",
+    "avant": ".any(|a| a.rect().is_some() && self.selected_annotation_ids.contains(a.id()))",
+    "apres": ".any(|a| self.selected_annotation_ids.contains(a.id()))",
     "cmd": [
       "cargo",
       "test",

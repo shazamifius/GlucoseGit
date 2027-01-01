@@ -212,7 +212,7 @@ fn coller_depuis(d: &Path, app: &mut GlucoseApp, domaines: &[(&str, &str)]) {
     app.suivre_les_echanges(true);
 }
 
-/// **Coller des nœuds d'un autre document pose la même question que l'import** : rien n'est collé
+/// **Coller des blocs d'un autre document pose la même question que l'import** : rien n'est collé
 /// avant la réponse, et renoncer ne laisse rien.
 #[test]
 fn collage_506_un_nom_ne_ailleurs_se_demande_avant_de_coller() {
@@ -223,7 +223,7 @@ fn collage_506_un_nom_ne_ailleurs_se_demande_avant_de_coller() {
     for (reponse, colle) in [(Reponse::Annuler, false), (Reponse::Oui, true)] {
         coller_depuis(&d, &mut app, &[("eau", "L'eau du jeu ralentit. Suite.")]);
         let q = question(&mut app).expect("la question");
-        assert_eq!(q.titre, "Coller des nœuds d'un autre document");
+        assert_eq!(q.titre, "Coller des blocs d'un autre document");
         assert!(
             q.texte.contains("collé : « L'eau du jeu ralentit. »"),
             "{}",

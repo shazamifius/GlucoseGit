@@ -126,9 +126,15 @@ pub struct SceneOverlay<'a> {
     pub curseurs: &'a [CurseurDuPair],
     /// Les IA qui n'ont qu'une membrane, sur la leur (fiche 560).
     pub acces: &'a [MarqueDAcces],
+    /// **Les points de ce qui attend d'être lu** (LU-1) : centre et rayon, à l'écran.
+    pub non_lus: &'a [(f32, f32, f32)],
     /// **Le dossier où lâcher range ce qu'on glisse**, en unités monde (RANGER-2) : il se dessine
     /// comme le fantôme d'un nœud à naître — « ça arrivera ici ».
     pub depot: Option<glucose_core::geometry::Rect>,
+    /// **Les essais allumés sur cet appareil** (fiche 715) : l'écran seul les montre, jamais un export.
+    pub essais: crate::essais::Essais,
+    /// Où des textes effacés ont vécu, quand cet essai est allumé.
+    pub traces: &'a [crate::essais::trace::Trace],
 }
 
 /// **Ce que la main tient**, là où on le voit : sa boîte et le rayon de ses coins, en unités monde.
@@ -174,7 +180,10 @@ impl<'a> SceneOverlay<'a> {
             souris: None,
             curseurs: &[],
             acces: &[],
+            non_lus: &[],
             depot: None,
+            essais: Default::default(),
+            traces: &[],
         }
     }
 }

@@ -19,6 +19,7 @@ impl GlucoseApp {
             let souris = self.souris_dans_le_monde();
             return Dessus {
                 souris,
+                essais: self.ui.essais,
                 ..Dessus::default()
             };
         }
@@ -31,8 +32,14 @@ impl GlucoseApp {
             survole: self.ui.noeud_survole.clone(),
             souris: self.souris_dans_le_monde(),
             curseurs: self.curseurs_des_pairs(),
-            acces: self.marques_montrees(),
+            acces: [
+                self.marques_montrees(),
+                Vec::from_iter(self.pastille_des_reponses()),
+            ]
+            .concat(),
+            non_lus: self.points_des_non_lus(),
             depot: self.boite_du_depot(),
+            essais: self.ui.essais,
         }
     }
 }
@@ -49,8 +56,11 @@ pub(super) struct Dessus {
     souris: Option<(f64, f64)>,
     curseurs: Vec<crate::params::CurseurDuPair>,
     acces: Vec<crate::params::MarqueDAcces>,
+    non_lus: Vec<(f32, f32, f32)>,
     /// Le dossier où lâcher range ce qu'on glisse (RANGER-2).
     depot: Option<glucose_core::geometry::Rect>,
+    /// Les essais allumés (fiche 715), sur le passé aussi : ils ne disent rien du présent.
+    essais: crate::essais::Essais,
 }
 
 impl Dessus {
@@ -74,7 +84,9 @@ impl Dessus {
             souris: self.souris,
             curseurs: &self.curseurs,
             acces: &self.acces,
+            non_lus: &self.non_lus,
             depot: self.depot,
+            essais: self.essais,
             ..SceneOverlay::sans_rien(self.guides(du_geste))
         }
     }

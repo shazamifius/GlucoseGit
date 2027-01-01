@@ -52,9 +52,9 @@ fn decouper<T: Copy + Default + PartialEq>(liste: &[T]) -> impl Iterator<Item = 
     })
 }
 
-/// Les chemins de ce bloc, pour le disque.
+/// Les chemins de ce bloc, tels qu'une autre application les a écrits.
 #[cfg(windows)]
-pub fn chemins(bloc: &[u8]) -> Vec<std::path::PathBuf> {
+pub fn chemins(bloc: &[u8]) -> Vec<super::disque_d_ici::CheminDAutrui> {
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::Globalization::{
         MultiByteToWideChar, CP_ACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS,
@@ -80,7 +80,7 @@ pub fn chemins(bloc: &[u8]) -> Vec<std::path::PathBuf> {
             Chemin::Ancien(a) => elargir(&a),
         })
         .filter(|l| !l.is_empty())
-        .map(|l| std::ffi::OsString::from_wide(&l).into())
+        .map(|l| std::path::PathBuf::from(std::ffi::OsString::from_wide(&l)).into())
         .collect()
 }
 

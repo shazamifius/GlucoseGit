@@ -168,7 +168,7 @@ fn test_l_import_est_un_seul_geste() {
     );
     assert_eq!(store.project.active_board_id, onglets[0]);
     let noms: Vec<&str> = store.onglets().map(|(_, n, _)| n).collect();
-    assert_eq!(noms, ["Canvas Principal", "Ancien projet"]);
+    assert_eq!(noms, ["Tableau 1", "Ancien projet"]);
     assert!(store.undo(), "un geste");
     assert!(store.project == avant, "Ctrl+Z rend le document d'avant");
     assert!(!store.undo(), "et rien d'autre");
@@ -186,10 +186,7 @@ fn test_plusieurs_onglets_gardent_leur_nom() {
         .importer_un_document(autre.project, "Thèse", &Reponses::default(), |_| {})
         .expect("aucun nom en double");
     let noms: Vec<&str> = store.onglets().map(|(_, n, _)| n).collect();
-    assert_eq!(
-        noms,
-        ["Canvas Principal", "Thèse — Idées", "Thèse — Sources"]
-    );
+    assert_eq!(noms, ["Tableau 1", "Thèse — Idées", "Thèse — Sources"]);
 }
 
 /// **Une référence vers ce que le document importé ne contient pas disparaît** — même si le

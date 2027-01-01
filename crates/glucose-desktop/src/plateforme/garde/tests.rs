@@ -56,7 +56,7 @@ fn garde_376_la_porte_ouverte_est_gardee_et_la_notification_la_ferme() {
     );
     let dit = app.ui.question.as_ref().map(|(q, _)| q.texte.clone());
     assert!(
-        dit.is_some_and(|t| t.starts_with("Fermée.")),
+        dit.is_some_and(|t| t.starts_with("Fermé.")),
         "son dialogue resté ouvert se redit fermé"
     );
     app.ui.question = None;
@@ -123,7 +123,7 @@ fn garde_376_android_declare_la_garde_et_les_deux_bords_se_repondent() {
     assert!(pont.contains("fn Java_com_glucose_app_MainActivity_recevoirLaPorteFermee("));
     let service = lire("android/app/src/main/java/com/glucose/app/PorteOuverte.java");
     assert!(service.contains("FOREGROUND_SERVICE_TYPE_SPECIAL_USE"));
-    assert!(service.contains("\"Fermer la porte\""));
+    assert!(service.contains("\"Fermer l'accès\""));
 }
 
 /// **La garde ne vit que là où Glucose vit** (essayé au téléphone virtuel) : Glucose balayé des

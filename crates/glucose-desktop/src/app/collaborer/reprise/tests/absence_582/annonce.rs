@@ -175,19 +175,21 @@ fn retour_407_un_geste_pendant_un_tour_en_fait_un_autre() {
     );
 }
 
+/// Un geste d'ici, que le retour voit une fois relu : il recommence.
+fn recommencer(app: &mut GlucoseApp) {
+    let avant = tours(app);
+    ecrire(app, &format!("n{avant}"), "pendant");
+    while tours(app) == avant {
+        app.suivre_le_canevas_partage();
+    }
+    app.store.begin_live_edit();
+    app.revenir_une_fois_annonce();
+}
+
 /// **Qui écrit sans s'arrêter l'apprend** (🐞 407) : son retour recommence à chaque geste, et les autres ne voient rien de lui. Un message
 /// venu entre-temps garde sa place, et le retour posé retire le sien.
 #[test]
 fn retour_407_un_retour_qui_recommence_dit_ce_qu_il_attend() {
-    let recommencer = |app: &mut GlucoseApp| {
-        let avant = tours(app);
-        ecrire(app, &format!("n{avant}"), "pendant");
-        while tours(app) == avant {
-            app.suivre_le_canevas_partage();
-        }
-        app.store.begin_live_edit();
-        app.revenir_une_fois_annonce();
-    };
     let mut app = annonce(&dossier("retour-407-pause"), cinq_gestes);
     app.suivre_le_canevas_partage();
     app.store.begin_live_edit();
@@ -203,6 +205,20 @@ fn retour_407_un_retour_qui_recommence_dit_ce_qu_il_attend() {
     app.store.end_live_edit();
     mener(&mut app);
     assert_ne!(app.ui.toast_message(), Some(PAUSE));
+}
+
+/// 🐞 407 — Un message venu pendant le premier tour reste à l'écran quand le retour se met à attendre une pause.
+#[test]
+fn retour_407_un_retour_qui_attend_ne_couvre_aucun_message() {
+    let mut app = annonce(&dossier("retour-407-couvre"), cinq_gestes);
+    app.suivre_le_canevas_partage();
+    app.store.begin_live_edit();
+    une_seconde_plus_tard(&mut app);
+    assert_eq!(app.ui.toast_message(), Some(CINQ), "un seul tour");
+    app.ui.show_toast("autre chose");
+    app.store.end_live_edit();
+    recommencer(&mut app);
+    assert_eq!(app.ui.toast_message(), Some("autre chose"));
 }
 
 /// 🐞 407 — **Glucose fermé au milieu d'un retour, puis rouvert** : rien ne manque, rien n'est en double.

@@ -10,6 +10,7 @@
 use super::boutons::TopbarButtonDef;
 use super::rideaux::infobulle::peindre;
 use super::{UiAction, UiState};
+use crate::commandes::barre::{du_bouton, Chemin};
 use crate::commandes::dire::raccourci_a_montrer;
 use crate::commandes::Commande;
 use crate::params::Pointer;
@@ -132,14 +133,11 @@ pub fn muet_sous(
         .filter(|b| b.label.is_empty() || precision(&b.action).is_some())
 }
 
-/// La commande d'un bouton, s'il en a une que le clavier connaît.
+/// La commande d'un bouton : sa touche se lit dans la bulle (fiche 689).
 fn commande(action: &UiAction) -> Option<Commande> {
-    match action {
-        UiAction::SelectTool(outil) => Some(Commande::Outil(*outil)),
-        UiAction::AddImages => Some(Commande::ImporterDesImages),
-        UiAction::ToggleTimeMachine => Some(Commande::TimeMachine),
-        UiAction::ExportMenu => Some(Commande::Exporter),
-        _ => None,
+    match du_bouton(action) {
+        Chemin::Commande(c) => Some(c),
+        Chemin::SurCeQuOnTouche | Chemin::PasFait => None,
     }
 }
 

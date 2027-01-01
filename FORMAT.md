@@ -148,7 +148,7 @@ Les **largeurs** disent, pour chaque membrane, la part de l'écran que prennent 
 entrée les dit toutes, la dernière vaut. Sans elle, c'est la part que dit la fiche du premier rideau. Un auteur déclaré deux
 fois est tel que sa dernière entrée le dit.
 
-L'**arrivée** dit quand on a rejoint le canevas partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
+L'**arrivée** dit quand on a rejoint le document partagé d'un autre ; la première vaut. Un geste daté de cet instant ou d'avant
 s'est fait avant qu'on arrive : son heure est celle où il a été reçu, pas celle où il s'est fait.
 
 Le **rang du geste** d'une note ou d'un retrait compte les seuls gestes (nature 2), à partir de zéro. Il les compte tous depuis le début
@@ -263,22 +263,43 @@ fin comptent des octets du texte ; s'ils ne tombent pas sur la citation, c'est e
 
 **réserve** (ce qu'une autre version, ou un autre programme, a écrit dans ce nœud) : sa longueur en octets (`compte`), puis, si
 elle n'est pas nulle, `[ nom: texte, tient à: u8, valeur ]`, la `valeur` étant un `compte` et autant d'octets. Les noms se
-suivent dans l'ordre de leurs octets, chacun une fois ; autrement, c'est une erreur.
+suivent dans l'ordre de leurs octets, chacun une fois ; autrement, c'est une erreur. Sa longueur couvre le compte et les champs,
+exactement. Seuls les textes, les post-it, les flèches, les membranes et les images ont une réserve.
+
+**Un champ de réserve nouveau, même connu de Glucose, ne fait monter ni le schéma du nœud ni celui du conteneur** : une réserve non
+vide exige 17, une vide n'exige rien.
 
 * **Gardez ce que vous ne connaissez pas**, tel quel, là où il est.
 * **Changez le nœud, et retirez ce qui n'est plus vrai.** `tient à` dit de quoi un champ dépend. 0 : de rien, il reste toujours.
   1 : de ce que le nœud dit ; il part si son texte, sa couleur, ses domaines, ses bouts, son image changent, pas s'il bouge.
   Toute autre valeur : de tout ; il part au moindre changement, et une copie du nœud ne l'emporte pas. Écrivez 2.
 * Ne comptent pas comme un changement : la hauteur d'un texte, le bout d'une flèche accroché à un nœud, les rideaux d'une membrane.
-* **Pour y écrire un champ à vous**, mettez devant son nom une adresse qui vous appartient (`exemple.org/traduction`) : un nom sans
-  barre est à Glucose. Un champ qui nomme un autre nœud tient à tout. N'y mettez rien que vous ne diriez pas à tous ceux
-  d'un canevas partagé : il part chez eux.
+* **Pour y écrire un champ à vous**, mettez devant son nom une adresse qui vous appartient, puis une barre :
+  `exemple.org/traduction`. Un nom sans barre est à Glucose, et Glucose seul en écrit ; les siens sont écrits plus bas, dès qu'ils
+  naissent. Un champ qui nomme un autre nœud tient à tout. N'y mettez rien que vous ne diriez pas à tous ceux d'un document
+  partagé : il part chez eux.
+* **Un nom ne change jamais de sens** : un sens nouveau, même chez vous, prend un nom nouveau, et un nom retiré ne ressert jamais.
+* **Un nom s'écrit** en minuscules sans accent, chiffres, tirets, points et barres, 128 octets au plus, sans morceau vide entre deux
+  barres. Qui lit garde quand même les noms écrits autrement.
+* **La valeur** est de préférence un mot lisible, en UTF-8 : un sens nouveau y prend un mot nouveau, et qui ne connaît pas un mot le
+  garde. Une valeur qui n'est pas un mot commence par un octet, sa version ; si vous ne la connaissez pas, gardez le champ sans le lire.
 * **Pour qu'un champ survive chez qui ne le connaît pas, demandez-vous qui le pleurerait.** Une version qui ne le connaît pas ne sait
   que le garder ou le retirer.
   * Il se recalcule (une capture, une mesure) : 1 ou 2, selon ce qu'il décrit. Il partira souvent, et vous le referez.
   * Quelqu'un l'a écrit, ou choisi : **0, toujours**, même s'il parle du texte. Mettez alors *dedans* de quoi savoir s'il est encore
     vrai, une empreinte des mots qu'il commentait par exemple. Il survit à tout, et c'est vous qui jugez en le relisant.
   * Une valeur dont une part est écrite et l'autre calculée fait deux champs : ensemble, la seconde emporterait la première.
+
+**Les champs que Glucose écrit** dans la réserve d'un texte. Ils tiennent à 0, et leur valeur est un mot en UTF-8, sans longueur
+devant : celle du champ suffit.
+
+* `contour` : `rond` (coins ronds, sans trait), `carre` (coins vifs, un trait plein), `pointille` (coins ronds, un trait en tirets), `nu` (ni papier, ni trait, ni
+  halo : les mots seuls). Absent : personne n'a choisi, dessinez-le comme vos autres textes. **Un mot que vous ne connaissez pas
+  se dessine rond, et se garde.**
+* `halo` : `0`, éteint. Absent, ou toute autre valeur : allumé.
+
+Ce sont deux champs pour que deux personnes puissent changer l'un et l'autre en même temps. Revenir à l'ordinaire les retire : un
+document où personne n'a rien choisi reste lisible par les versions d'avant 17.
 
 **poids** (un domaine posé sur un nœud) : `domaine: texte`, `poids: f64`, de 0 à 1
 
@@ -382,7 +403,7 @@ tableau que son modèle.
 
 ## Ce qui n'est pas dans ce fichier
 
-Le texte en cours de frappe, les réglages, les codes d'un canevas partagé et les accès donnés aux IA vivent dans le
+Le texte en cours de frappe, les réglages, les codes d'un document partagé et les accès donnés aux IA vivent dans le
 dossier de Glucose. Le fichier porte en revanche **son histoire** : un texte effacé s'y trouve encore. Pour donner
 un document sans son passé, exportez-le.
 
@@ -392,7 +413,8 @@ un document sans son passé, exportez-le.
 
 * Ce qui est écrit reste lisible : une version nouvelle ouvre tous les schémas d'avant, depuis le 1.
 * Un numéro donné (une nature, une édition, une relation) ne change jamais de sens.
-* Un champ nouveau s'ajoute avec un numéro de schéma de plus, et un document ne prend ce numéro que s'il s'en sert.
+* Un champ nouveau s'ajoute avec un numéro de schéma de plus, et un document ne prend ce numéro que s'il s'en sert. Un champ de la
+  réserve n'en demande aucun : elle est faite pour cela.
 * Une sorte nouvelle de jalon, de lien ou de vue prendra une **nature nouvelle, de 0x80 ou plus** : toute version la saute, ouvre le
   document, et la recopie telle quelle quand elle récrit le fichier. Les natures 4, 5 et 6 ne prennent plus rien de nouveau.
 * À la 2.0, un genre inconnu dans une de ces trois entrées (un autre logiciel a pu l'écrire) se gardera de la même façon, au lieu de

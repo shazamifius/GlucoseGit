@@ -54,10 +54,10 @@ fn refus_265_couper_sans_pouvoir_ecrire_copie_et_le_dit() {
     for (ecrivain, attendu, retires) in [
         (
             false,
-            "1 nœud copié. Rien n'est retiré : ton code ne fait que regarder",
+            "1 bloc copié. Rien n'est retiré : ton code ne fait que regarder",
             0,
         ),
-        (true, "1 nœud coupé", 1),
+        (true, "1 bloc coupé", 1),
     ] {
         let (mut app, t) = devant_une_note(ecrivain);
         let combien = |app: &GlucoseApp| app.store.board(&t).unwrap().annotations.len();

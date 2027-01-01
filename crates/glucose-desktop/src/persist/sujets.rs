@@ -99,7 +99,7 @@ pub struct EnAttente {
 impl EnAttente {
     fn titre(&self) -> String {
         match self.contenu {
-            Contenu::Lot(_) => "Coller des nœuds d'un autre document".into(),
+            Contenu::Lot(_) => "Coller des blocs d'un autre document".into(),
             _ => format!("Importer « {} »", self.nom),
         }
     }

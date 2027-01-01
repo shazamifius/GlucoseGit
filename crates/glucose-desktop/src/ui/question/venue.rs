@@ -35,7 +35,11 @@ impl Suite {
             | Suite::CopieMd
             | Suite::MisesAJour
             | Suite::Minicarte
+            | Suite::Essais
+            | Suite::Grain
             | Suite::Reglages
+            | Suite::PremierContour(_)
+            | Suite::CEstMoi { .. }
             | Suite::Canevas
             | Suite::Sujets
             | Suite::Rejoindre
@@ -55,6 +59,7 @@ impl Suite {
             | Suite::ArreterLExport
             | Suite::FlecheEnDouble { .. }
             | Suite::OuvrirLaTuile(_)
+            | Suite::Ailleurs(_)
             | Suite::EcrireLaCase { .. }
             | Suite::Dater { .. }
             | Suite::Palette(_)

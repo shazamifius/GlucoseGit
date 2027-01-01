@@ -58,7 +58,7 @@ fn entrees_d_onglet(store: &Store) -> Vec<Def> {
         defs.push(Some((MenuAction::SupprimerOnglet, "Supprimer", "×")));
     }
     defs.push(None);
-    defs.push(Some((MenuAction::NouvelOnglet, "Nouveau board", "+")));
+    defs.push(Some((MenuAction::NouvelOnglet, "Nouveau tableau", "+")));
     defs.push(Some((
         MenuAction::AjouterUnDocument,
         "Importer un document…",
@@ -72,11 +72,14 @@ pub(super) fn entrees(
     ui: &UiState,
     menu: Option<&MenuDesOnglets>,
 ) -> Option<Vec<Entree>> {
-    if menu == Some(&MenuDesOnglets::Liste) {
-        return Some(entrees_de_la_liste(store));
-    }
-    if menu == Some(&MenuDesOnglets::Champ) {
-        return Some(vec![Some((MenuAction::Paste, Cow::Borrowed("Coller"), ""))]);
+    match menu {
+        Some(MenuDesOnglets::Liste) => return Some(entrees_de_la_liste(store)),
+        Some(MenuDesOnglets::Champ) => {
+            return Some(vec![Some((MenuAction::Paste, Cow::Borrowed("Coller"), ""))]);
+        }
+        // Ceux-là s'ouvrent en panneau ([`crate::ui::neuve::panneau`]).
+        m if crate::ui::neuve::panneau::est_un_panneau(m) => return None,
+        _ => {}
     }
     let mut defs = if menu.is_some() {
         entrees_d_onglet(store)
@@ -107,15 +110,7 @@ pub(super) fn entrees(
     // Ce que la loi dit sans objet se retire (APPLIQUE-1) ; les gestes d'un onglet, qui portent
     // son nom et non une commande, restent. Les filets qui ne séparent plus rien, la mise en page
     // les tait d'elle-même : elle ne pose un filet qu'entre deux groupes non vides (`en_colonnes`).
-    defs.retain(|def| {
-        def.is_none_or(|(action, ..)| match action.commande() {
-            Some(c) => {
-                let au_passe = c.se_fait_dans_le_passe() || c.choisit_ou_copie();
-                (!ui.au_passe || au_passe) && s_applique(store, ui, c)
-            }
-            None => !ui.au_passe,
-        })
-    });
+    defs.retain(|def| def.is_none_or(|(action, ..)| garde(store, ui, action)));
     Some(
         defs.into_iter()
             .map(|d| d.map(|(a, l, k)| (a, Cow::Borrowed(l), k)))
@@ -123,11 +118,22 @@ pub(super) fn entrees(
     )
 }
 
+/// **La loi garde-t-elle cette entrée ?** Une commande sans objet se retire ; le passé regardé ne se change pas.
+pub(in crate::ui) fn garde(store: &Store, ui: &UiState, action: MenuAction) -> bool {
+    match action.commande() {
+        Some(c) => {
+            let au_passe = c.se_fait_dans_le_passe() || c.choisit_ou_copie();
+            (!ui.au_passe || au_passe) && s_applique(store, ui, c)
+        }
+        None => !ui.au_passe || !action.change_le_document(),
+    }
+}
+
 /// **Dans la fenêtre des liens** (LIEN-3, fiche 102) : aller au nœud choisi, en montrer les liens,
 /// fermer — elle ne change rien au document, et le menu n'offre rien qui le change.
 fn entrees_de_la_fenetre() -> Vec<Def> {
     vec![
-        Some((MenuAction::AllerAuNoeud, "Aller à ce nœud", "Clic")),
+        Some((MenuAction::AllerAuNoeud, "Aller à ce bloc", "Clic")),
         Some((
             MenuAction::MontrerLesLiens,
             "Montrer ses liens",
@@ -244,14 +250,18 @@ fn entrees_sans_clavier(store: &Store, ui: &UiState) -> [Def; 3] {
         Some((MenuAction::TournerDUnQuart, "Tourner de 90°", "")),
         Some((
             MenuAction::ArmerLaPhoto(GesteDePhoto::Recadrer),
-            dit(GesteDePhoto::Recadrer, "Recadrer", "Finir de recadrer"),
+            dit(
+                GesteDePhoto::Recadrer,
+                "Recadrer : tire un côté",
+                "Finir de recadrer",
+            ),
             "",
         )),
         Some((
             MenuAction::ArmerLaPhoto(GesteDePhoto::Opacite),
             dit(
                 GesteDePhoto::Opacite,
-                "Régler l'opacité",
+                "Régler l'opacité : glisse sur la photo",
                 "Finir de régler l'opacité",
             ),
             "",
@@ -396,8 +406,8 @@ fn entrees_des_operateurs() -> [Def; 6] {
 fn entrees_pour_commencer() -> Vec<Def> {
     vec![
         Some((MenuAction::Ecrire, "Écrire ici", "")),
-        Some((MenuAction::Relier, "Relier deux nœuds", "")),
-        Some((MenuAction::Entourer, "Entourer des nœuds", "")),
+        Some((MenuAction::Relier, "Relier deux blocs", "")),
+        Some((MenuAction::Entourer, "Entourer des blocs", "")),
         None,
     ]
 }

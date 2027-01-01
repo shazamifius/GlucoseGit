@@ -24,6 +24,7 @@
 //! passages qui brillent ([`SensDesTextes::lueur`]) : elle s'écrivait en deux copies, et la lueur
 //! d'un passage prenait une autre teinte que sa carte.
 
+use super::card::Fonds;
 use crate::parente::Avis;
 use glucose_core::arrow::aspect::Teintes;
 use glucose_core::couleur::{Oklch, DIFFERENCE_A_PEINE_VISIBLE};
@@ -51,7 +52,9 @@ pub struct SensDesTextes {
     /// **Le dégradé de chaque paire de couleurs**, retenu, avec la dernière image qui l'a demandé
     /// ([`SensDesTextes::degrade`]).
     degrades: RefCell<HashMap<(Rgb, Rgb), (Teintes, u64)>>,
-    /// L'image en cours, pour les dégradés.
+    /// **L'encre de chaque couleur choisie** sur ces fonds, retenue de même ([`SensDesTextes::encre`]).
+    encres: RefCell<HashMap<(Rgb, Fonds), (Rgb, u64)>>,
+    /// L'image en cours, pour les dégradés et les encres.
     image: Cell<u64>,
     /// **Avance quand une couleur montrée change** (🐞 114) : ce qui garde une image des textes
     /// (la mini-carte) la refait sur elle, et seulement sur elle.
@@ -67,6 +70,7 @@ impl Default for SensDesTextes {
             parente: Default::default(),
             avis: None,
             degrades: RefCell::new(HashMap::new()),
+            encres: RefCell::new(HashMap::new()),
             image: Cell::new(0),
             revision: 0,
         }
@@ -184,6 +188,18 @@ impl SensDesTextes {
         self.lueur(ann).0
     }
 
+    /// **L'encre d'un texte nu** (fiche 683) : la couleur qu'on lui a choisie, lisible sur ces fonds ; rien s'il n'en porte pas.
+    ///
+    /// Retenue comme un dégradé : elle cherche une clarté dans Oklch, et un document n'a que quelques couleurs.
+    pub(crate) fn encre(&self, ann: &Annotation, fonds: Fonds) -> Option<Rgb> {
+        let choisie = choisie(ann)?;
+        let mut encres = self.encres.borrow_mut();
+        let (encre, vue) = (encres.entry((choisie, fonds)))
+            .or_insert_with(|| (glucose_core::couleur::encre(choisie, &fonds), 0));
+        *vue = self.image.get();
+        Some(*encre)
+    }
+
     /// Le gris de ce dont l'IA ne dit rien.
     pub(crate) fn gris(&self) -> Rgb {
         self.gris
@@ -209,12 +225,13 @@ impl SensDesTextes {
         teintes
     }
 
-    /// **Une image commence** : les dégradés que la précédente n'a pas demandés s'oublient.
+    /// **Une image commence** : les dégradés et les encres que la précédente n'a pas demandés s'oublient.
     pub(crate) fn nouvelle_image(&self) {
         let image = self.image.get();
         self.degrades
             .borrow_mut()
             .retain(|_, (_, vue)| *vue == image);
+        (self.encres.borrow_mut()).retain(|_, (_, vue)| *vue == image);
         self.image.set(image + 1);
     }
 

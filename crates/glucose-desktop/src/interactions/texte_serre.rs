@@ -1,5 +1,5 @@
 //! **Les gestes d'un texte serré qui défile** (🐞 192 A, fiche 438 ; le dessin :
-//! `renderer/card/defile.rs`, le signe : `renderer/card/signe.rs`).
+//! `renderer/card/defile.rs`, le signe : `renderer/card/signe.rs`), post-it compris (fiche 706).
 //!
 //! * **La molette** le fait défiler s'il est sélectionné ou en saisie, et sous le pointeur ;
 //!   ailleurs, le canevas la garde (le choix).

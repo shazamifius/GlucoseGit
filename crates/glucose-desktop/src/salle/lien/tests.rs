@@ -118,9 +118,9 @@ fn la_sortie_dit_le_premier_echec_de_chaque_serie_puis_le_retour() {
     coupure.perdue();
     assert_eq!(
         coupure
-            .echec("le relais refuse l'ouverture : 503")
+            .echec("le serveur refuse l'ouverture : 503")
             .as_deref(),
-        Some("pas relié (le relais refuse l'ouverture : 503) ; il réessaie")
+        Some("pas relié (le serveur refuse l'ouverture : 503) ; il réessaie")
     );
     assert!(
         coupure.relie().is_some(),
@@ -313,11 +313,11 @@ struct Tombe;
 
 impl Canal for Tombe {
     fn envoyer(&mut self, _: &str) -> Result<(), String> {
-        Err("le relais a fermé la connexion".into())
+        Err("le serveur a fermé la connexion".into())
     }
 
     fn recevoir(&mut self, _: Duration) -> Result<Option<String>, String> {
-        Err("le relais a fermé la connexion".into())
+        Err("le serveur a fermé la connexion".into())
     }
 }
 
@@ -486,14 +486,14 @@ fn partage_5_un_morceau_d_un_autre_n_en_fait_pas_la_mienne() {
 #[test]
 fn effacer_503_seul_le_410_du_relais_dit_effacee() {
     for (raison, effacee) in [
-        ("le relais refuse l'ouverture : HTTP/1.1 410 Gone", true),
-        ("le relais refuse l'ouverture : 410", true),
+        ("le serveur refuse l'ouverture : HTTP/1.1 410 Gone", true),
+        ("le serveur refuse l'ouverture : 410", true),
         (
-            "le relais refuse l'ouverture : HTTP/1.1 403 Forbidden",
+            "le serveur refuse l'ouverture : HTTP/1.1 403 Forbidden",
             false,
         ),
         (
-            "le relais refuse l'ouverture : HTTP/1.1 503 dans 410 s",
+            "le serveur refuse l'ouverture : HTTP/1.1 503 dans 410 s",
             false,
         ),
         ("connexion : 410", false),

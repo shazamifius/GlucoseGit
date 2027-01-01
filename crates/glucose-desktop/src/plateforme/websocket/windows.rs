@@ -17,17 +17,16 @@
 use super::Canal;
 use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
-use crate::plateforme::telechargement_windows::{raison, statut, Poignee};
+use crate::plateforme::telechargement_windows::{raison, requete, statut, Poignee};
 use crate::plateforme::DELAI;
 use std::sync::{mpsc, Arc, OnceLock};
 use std::time::Duration;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::{
-    WinHttpAddRequestHeaders, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
-    WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
-    WinHttpWebSocketCompleteUpgrade, WinHttpWebSocketQueryCloseStatus, WinHttpWebSocketReceive,
-    WinHttpWebSocketSend, WinHttpWebSocketShutdown, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
-    WINHTTP_ADDREQ_FLAG_ADD, WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS,
+    WinHttpAddRequestHeaders, WinHttpConnect, WinHttpOpen, WinHttpReceiveResponse,
+    WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts, WinHttpWebSocketCompleteUpgrade,
+    WinHttpWebSocketQueryCloseStatus, WinHttpWebSocketReceive, WinHttpWebSocketSend,
+    WinHttpWebSocketShutdown, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ADDREQ_FLAG_ADD,
     WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, WINHTTP_WEB_SOCKET_BUFFER_TYPE,
     WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE, WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE,
     WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE,
@@ -85,21 +84,7 @@ pub(super) fn ouvrir(
             0,
         ))
         .ou("connexion")?;
-        let drapeaux = if adresse.securise {
-            WINHTTP_FLAG_SECURE
-        } else {
-            WINHTTP_OPEN_REQUEST_FLAGS(0)
-        };
-        let requete = Poignee(WinHttpOpenRequest(
-            connexion.0,
-            &HSTRING::from("GET"),
-            &HSTRING::from(adresse.chemin.as_str()),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            core::ptr::null(),
-            drapeaux,
-        ))
-        .ou("requete")?;
+        let requete = requete(&connexion, adresse, "GET")?;
         WinHttpSetOption(Some(requete.0), WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, None)
             .map_err(|e| raison("websocket", &e))?;
         for (nom, valeur) in entetes {
@@ -164,7 +149,7 @@ fn recevoir_sans_fin(
             if let Some(code) = code_de_fermeture(liaison) {
                 let _ = ferme_par.set(code);
             }
-            Some(Err("le relais a fermé la connexion".to_string()))
+            Some(Err("le serveur a fermé la connexion".to_string()))
         } else {
             let est_texte = sorte == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE
                 || sorte == WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE;

@@ -22,12 +22,24 @@ pub mod sortir;
 /// Le nom des documents que le téléphone range d'office, suivi de leur numéro.
 const NOM: &str = "Canevas";
 
-/// **Le premier nom libre** de ce dossier : `Canevas 1.glucose`, puis 2, puis 3…
-pub(crate) fn nom_libre(dossier: &Path) -> PathBuf {
+/// **Les noms où ranger, dans l'ordre** : `Canevas 1.glucose`, puis 2, puis 3… Ceux qu'on voit pris sont sautés d'avance, sans
+/// que la sûreté en dépende ([`GlucoseApp::ranger_sous`]).
+fn noms_libres(dossier: &Path) -> impl Iterator<Item = PathBuf> {
+    let dossier = dossier.to_path_buf();
     (1u32..)
-        .map(|n| dossier.join(format!("{NOM} {n}.{FILE_EXTENSION}")))
-        .find(|chemin| !chemin.exists())
-        .unwrap_or_else(|| dossier.join(format!("{NOM}.{FILE_EXTENSION}")))
+        .map(move |n| dossier.join(format!("{NOM} {n}.{FILE_EXTENSION}")))
+        .filter(|chemin| !chemin.exists())
+}
+
+/// Le poids de ce fichier, s'il est là.
+fn taille(chemin: &Path) -> Option<u64> {
+    std::fs::metadata(chemin).ok().map(|m| m.len())
+}
+
+/// Prend ce nom d'un seul geste, d'un fichier vide ; un nom pris est refusé.
+fn reserver(place: &Path) -> std::io::Result<()> {
+    let mut neuf = std::fs::OpenOptions::new();
+    neuf.write(true).create_new(true).open(place).map(drop)
 }
 
 /// Le nom d'un document, tel que la liste le montre : son fichier, sans l'extension.
@@ -140,8 +152,44 @@ impl GlucoseApp {
         let dossier = self.disque.documents.clone();
         // Un dossier qui ne se crée pas, l'écriture le dira : c'est elle qui rend compte.
         let _ = std::fs::create_dir_all(&dossier);
-        self.save_to(nom_libre(&dossier));
-        !self.is_dirty()
+        self.ranger_sous(noms_libres(&dossier))
+    }
+
+    /// **DOCUMENTS-3 — ranger n'écrase jamais** (fiche 693) : le document prend le premier de ces noms que rien ne porte, et
+    /// c'est le geste même qui le refuse. Regarder d'abord laissait un trou : une autre fenêtre, une synchronisation, un
+    /// raccourci vers un disque débranché, que `exists` ne voit pas.
+    fn ranger_sous(&mut self, noms: impl IntoIterator<Item = PathBuf>) -> bool {
+        for place in noms {
+            if self.disque.ecriture.is_none() {
+                match reserver(&place) {
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    // Réservé, il y naît ; refusé, l'enregistrement dit pourquoi.
+                    _ => return self.naitre_a_sa_place(place),
+                }
+            }
+            self.changer_le_nom_du_document(place.clone());
+            if self.project_path.as_deref() == Some(place.as_path()) {
+                return !self.is_dirty();
+            }
+            // Refusé, et rien ne porte ce nom, ou seulement notre copie, posée et pas reprise : c'est le disque qui refuse. C'est
+            // dit, et un autre nom n'y changerait rien.
+            let brouillon = self.disque.ecriture.as_ref().map(|e| e.chemin.as_path());
+            let la_notre = taille(&place) == brouillon.and_then(taille);
+            if la_notre || std::fs::symlink_metadata(&place).is_err() {
+                return false;
+            }
+        }
+        false
+    }
+
+    /// **Un travail dont aucun brouillon n'a pu naître** naît sur ce nom réservé ; refusé là aussi, le nom se rend.
+    fn naitre_a_sa_place(&mut self, place: PathBuf) -> bool {
+        self.save_to(place.clone());
+        let ne = self.project_path.as_deref() == Some(place.as_path());
+        if !ne && std::fs::metadata(&place).is_ok_and(|m| m.len() == 0) {
+            let _ = std::fs::remove_file(&place);
+        }
+        ne && !self.is_dirty()
     }
 }
 

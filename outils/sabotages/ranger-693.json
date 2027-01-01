@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "693 — ranger écrase un nom pris entre-temps",
+  "fichier": "crates/glucose-desktop/src/persist/documents.rs",
+  "avant": "self.changer_le_nom_du_document(place.clone());",
+  "apres": "self.save_to(place.clone());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_693"
+  ]
+ },
+ {
+  "nom": "693 — un document sans brouillon naît par-dessus un autre",
+  "fichier": "crates/glucose-desktop/src/persist/documents.rs",
+  "avant": "neuf.write(true).create_new(true).open(place)",
+  "apres": "neuf.write(true).create(true).open(place)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_693"
+  ]
+ },
+ {
+  "nom": "693 — un nom pris arrête le rangement",
+  "fichier": "crates/glucose-desktop/src/persist/documents.rs",
+  "avant": "la_notre || std::fs::symlink_metadata(&place).is_err()",
+  "apres": "la_notre || !place.is_dir()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_693"
+  ]
+ }
+]

@@ -43,9 +43,6 @@ pub(super) fn telecharger_par(
 ) -> Result<Etape, super::Refus> {
     let mut reponse = agent_de_la_piste(par, adresse, piste, passe)?
         .get(&url(adresse))
-        .config()
-        .max_redirects(0)
-        .build()
         .call()
         .map_err(|e| raison(&e, adresse, Some(piste), passe))?;
     let statut = reponse.status().as_u16();
@@ -165,7 +162,7 @@ fn demander_le_nom(
     systeme.resolve(uri, config, delai)
 }
 
-/// Par où passer, sous quel nom, et les délais de chaque étape.
+/// Par où passer, sous quel nom, et les délais de chaque étape. Un renvoi se rend à l'appelant, comme toute réponse.
 fn reglages(
     par: Option<&Mandataire>,
     attente: std::time::Duration,
@@ -178,6 +175,7 @@ fn reglages(
         .timeout_recv_response(Some(attente))
         .user_agent(passe.nom_de_client())
         .http_status_as_error(false)
+        .max_redirects(0)
         // Toujours dit, même sans mandataire : sinon la bibliothèque relit l'environnement à sa façon.
         .proxy(par.map(relayer).transpose()?)
         .tls_config(confiance())

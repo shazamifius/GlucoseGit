@@ -200,7 +200,7 @@ fn badge(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
 pub(super) fn restaurer_quoi(ui: &TempsUi) -> &'static str {
     match ui.du_noeud() {
         _ if ui.pour_tous() => "Restaurer pour tous",
-        Some(_) => "Restaurer ce nœud",
+        Some(_) => "Restaurer seulement ceci",
         None => "Restaurer cet état",
     }
 }
@@ -219,7 +219,7 @@ fn compte(
     let gauche = format!("{n} GESTE{}", if n > 1 { "S" } else { "" });
     let mut debut = frame.x + brush.px(14.0);
     if let (Some(o), Some(noeud)) = (layout.noeud, &ui.noeud) {
-        let lui = format!("CE NŒUD · {}", noeud.points.len());
+        let lui = format!("CECI · {}", noeud.points.len());
         for (r, texte, actif) in [(o.tout, &gauche, !noeud.seul), (o.lui, &lui, noeud.seul)] {
             if brush.hovered(r) {
                 brush.fill(pixmap, r, brush.px(3.0), theme.bg_hover);

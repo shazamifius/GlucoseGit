@@ -15,6 +15,7 @@ mod croisements;
 pub(crate) use croisements::rien_a_reprendre;
 mod derniere_garde;
 mod donner;
+mod ecran;
 mod ecrits;
 mod effacer;
 mod empreinte;
@@ -183,9 +184,8 @@ impl CanevasPartage {
 }
 
 const PAS_DE_RESEAU: &str = "Ce Glucose n'a pas de réseau ici.";
-const PAS_PARTAGE: &str = "Ce canevas n'a pas pu se partager : il reste ici, à toi seul.";
-const SALLE_VIDE: &str = "Ce code ne mène encore à aucun canevas : vérifie qu'il est entier, ou \
-                          demande-en un autre. Glucose attend qu'il arrive.";
+const PAS_PARTAGE: &str = "Ce document n'a pas pu se partager : il reste ici, à toi seul.";
+const SALLE_VIDE: &str = "Ce code ne mène encore à aucun document partagé : vérifie qu'il est entier, ou demande-en un autre. Glucose attend qu'il arrive.";
 
 /// **Les curseurs qui se montrent** : ceux des autres qui regardent ce tableau-ci, de leur couleur.
 fn curseurs_sur(pairs: &[&Pair], tableau: &str) -> Vec<crate::params::CurseurDuPair> {
@@ -486,8 +486,7 @@ impl GlucoseApp {
             }
             if self.lancement.agents.partage.is_none() {
                 self.ui.ajouter_au_toast(
-                    "Le canevas partagé est prêt, mais ce que tu as écrit en l'attendant n'est pas enregistré : tu y \
-                     entreras une fois que ce sera fait.",
+                    "Le document partagé est prêt, mais ce que tu as écrit en l'attendant n'est pas enregistré : tu y entreras une fois que ce sera fait.",
                 );
             }
             return;

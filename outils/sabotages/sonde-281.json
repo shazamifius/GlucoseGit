@@ -284,8 +284,8 @@
  {
   "nom": "fiche 281 : une couleur posée ne demande pas la sonde",
   "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
-  "avant": "        self.store.end_live_edit();\n        self.sonder();\n",
-  "apres": "        self.store.end_live_edit();\n",
+  "avant": "        self.store.colorer_la_selection(couleur);\n        self.store.end_live_edit();\n        self.sonder();\n",
+  "apres": "        self.store.colorer_la_selection(couleur);\n        self.store.end_live_edit();\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

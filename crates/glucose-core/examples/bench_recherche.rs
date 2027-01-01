@@ -1,5 +1,5 @@
 //! **Ce que coûte une recherche** (`Ctrl+F`, fiche 89) : un document de `n` textes d'environ deux
-//! cents lettres, et trois recherches — un mot qui répond souvent, un mot rare, un mot absent.
+//! cents lettres, et quatre recherches — un mot qui répond souvent, un mot rare, deux mots, deux mots mal écrits (fiche 688).
 //!
 //! ```text
 //! cargo run --release -p glucose-core --example bench_recherche -- 24000
@@ -36,12 +36,23 @@ fn main() {
         store.add_annotation(&board, Annotation::text(format!("n{i}"), 0.0, 0.0, texte));
     }
     let debut = Instant::now();
-    let index = Index::du(&store.project);
+    let mut index = Index::du(&store.project);
     println!(
         "{n} textes : l'index, une fois par version du document, {:.1} ms",
         debut.elapsed().as_secs_f64() * 1000.0
     );
-    for requete in ["eau", "rare-introuvable", "galaxie vitesse"] {
+    let debut = Instant::now();
+    index.rejoindre(&store);
+    println!(
+        "{n} textes : l'index rejoint un document qui n'a pas changé, {:.1} ms",
+        debut.elapsed().as_secs_f64() * 1000.0
+    );
+    for requete in [
+        "eau",
+        "rare-introuvable",
+        "galaxie vitesse",
+        "galaxi vitese",
+    ] {
         let mut meilleur = f64::MAX;
         let mut trouves = Vec::new();
         for _ in 0..5 {

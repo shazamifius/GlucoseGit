@@ -497,7 +497,7 @@ impl GlucoseApp {
             .partition(|d| !d.appel.portee.machine && d.appel.client == signature);
         agents.attente = autres;
         for d in siens {
-            refuser(d, signature, "l'utilisateur lui a retiré sa porte");
+            refuser(d, signature, "l'utilisateur lui a retiré son accès");
         }
     }
 

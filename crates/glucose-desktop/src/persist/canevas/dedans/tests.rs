@@ -75,10 +75,7 @@ fn excalidraw_522_un_dessin_entre_dans_un_onglet_neuf() {
     assert_eq!(text, ILLISIBLE);
     assert_eq!(source_id.as_deref(), Some(b.images[0].id.as_str()));
     assert_eq!(target_id.as_deref(), Some(b.annotations[0].id()));
-    assert!(
-        dit.contains("3 photo(s)") && dit.contains(ILLISIBLE),
-        "{dit}"
-    );
+    assert!(dit.contains("3 photos") && dit.contains(ILLISIBLE), "{dit}");
     let avant = app.store.project.boards.len();
     app.store.undo();
     assert_eq!(app.store.project.boards.len(), avant - 1, "un seul geste");

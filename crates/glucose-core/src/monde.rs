@@ -167,15 +167,17 @@ pub fn phrase_du_monde(ramenes: &[Ramene]) -> Option<String> {
         .count();
     let poids = (poids > 0).then(|| {
         format!(
-            "{poids} nœud(s) portaient un domaine d'un poids impossible (il va de 0 à 1) : retiré"
+            "Un domaine d'un poids impossible (il va de 0 à 1) est retiré de {}",
+            crate::compter::compte(poids, "bloc")
         )
     });
     let monde = (!loins.is_empty()).then(|| {
         let loin = loins.iter().copied().fold(0.0, f64::max);
         format!(
-            "{} nœud(s) hors du monde de Glucose (±{MONDE} px) ou de taille impossible, le plus \
-             loin à {loin:e} px : ramené(s) à son bord",
-            loins.len()
+            "{} hors du monde de Glucose (±{MONDE} px) ou de taille impossible, le plus \
+             loin à {loin:e} px : {} à son bord",
+            crate::compter::compte(loins.len(), "bloc"),
+            crate::compter::accorde(loins.len(), "ramené")
         )
     });
     let phrases: Vec<String> = monde

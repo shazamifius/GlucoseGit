@@ -116,6 +116,8 @@ pub struct Defilement {
     /// Les flèches la lisent à chaque image, à chaque bout ; elle s'oublie avec les murs, quand le
     /// document change.
     montrees: std::cell::RefCell<HashMap<String, (Rect, f64)>>,
+    /// Ceux qui ont quelque chose sous eux, et gardent leur papier (fiche 676).
+    pub(in crate::renderer) poses: super::poses::Poses,
     /// Le reste d'un cran de pavé, entre deux lignes (comme la palette).
     pub(crate) molette: crate::dock::molette::Molette,
 }
@@ -125,11 +127,17 @@ impl Defilement {
     pub fn poser_les_murs(&mut self, board: &glucose_core::types::Board) {
         self.murs = glucose_core::store::pousser::murs_du_tableau(board);
         self.montrees.get_mut().clear();
+        self.poses.perimer();
     }
 
     /// Les murs du tableau dessiné.
     pub fn murs(&self) -> &[Rect] {
         &self.murs
+    }
+
+    /// Ce texte a-t-il quelque chose sous lui ?
+    pub fn est_pose(&self, id: &str) -> bool {
+        self.poses.contient(id)
     }
 
     /// **Le défilement de la carte `id`**, dont la boîte enregistrée est `boite`.
@@ -302,7 +310,8 @@ pub(crate) fn hauteur_poussee(
 impl crate::renderer::Renderer {
     /// **La carte du texte `ann` telle qu'elle se montre**, en unités monde : coupée comme on la
     /// lit, ou comme on l'écrit si `edition` la tient (MODE-1), dans sa place ([`dans_sa_place`]).
-    /// `None` si ce n'est pas un texte. Les gestes la lisent ici — la molette, l'étiquette, le clic
+    /// Un post-it a la sienne ([`crate::renderer::note::serre`]). `None` si ce n'est ni l'un ni
+    /// l'autre. Les gestes la lisent ici — la molette, l'étiquette, le clic
     /// dans le texte, la frappe — : ce qu'ils visent est ce que le dessin montre.
     ///
     /// [`dans_sa_place`]: CardLayout::dans_sa_place
@@ -312,7 +321,8 @@ impl crate::renderer::Renderer {
         edition: Option<&TextEditSession>,
     ) -> Option<CardLayout> {
         let glucose_core::types::Annotation::Text { text, .. } = ann else {
-            return None;
+            let lus = (&self.typography, &self.defilement);
+            return crate::renderer::note::serre::papier_montre(lus, ann, edition);
         };
         let boite = ann.rect()?;
         let (corps, mode) = match edition.filter(|e| e.ann_id == ann.id()) {

@@ -242,8 +242,8 @@
  {
   "nom": "276 — la frappe n'entre pas au document avant la page",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
-  "avant": "        self.poser_ce_qui_est_ecrit();\n        if self.livrer",
-  "apres": "        if self.livrer",
+  "avant": "        self.poser_ce_qui_est_ecrit();\n        let a_la_page",
+  "apres": "        let a_la_page",
   "cmd": [
    "cargo",
    "test",
@@ -287,8 +287,8 @@
  {
   "nom": "276 — choisir laisse la frappe ouverte",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
-  "avant": "        self.commit_editing();\n        let page",
-  "apres": "        let page",
+  "avant": "        self.commit_editing();\n        if choix == Choix::Lien",
+  "apres": "        if choix == Choix::Lien",
   "cmd": [
    "cargo",
    "test",

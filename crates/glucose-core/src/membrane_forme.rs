@@ -214,6 +214,14 @@ impl Arrondi {
             restes,
         }
     }
+
+    /// **Le pointillé d'un tour qui se referme** : le tiret le plus proche de `tiret` dont un nombre entier de motifs fait le
+    /// tour. Le dernier vide finit où commence le premier tiret, sans tiret plus long que les autres.
+    pub fn pointille_ferme(&self, tiret: f32) -> Pointille {
+        let perimetre: f64 = self.longueurs().iter().sum();
+        let motifs = (perimetre / (2.0 * f64::from(tiret))).round().max(1.0);
+        self.pointille((perimetre / (2.0 * motifs)) as f32)
+    }
 }
 
 /// Le motif d'un pointillé, prêt à être lu en un point du bord.
@@ -306,6 +314,15 @@ impl Membrane {
                 pointille: None,
                 alpha: 0.0,
             },
+            teinte,
+        }
+    }
+
+    /// **Un bord seul** : rien ne se remplit, le trait est tout ce qu'on voit (le contour d'un texte, CONTOUR-1).
+    pub fn trait_seul(bord: Bord, teinte: [f32; 3]) -> Self {
+        Self {
+            remplissages: [(bord.forme, 0.0); 3],
+            bord,
             teinte,
         }
     }

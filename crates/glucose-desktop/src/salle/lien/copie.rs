@@ -237,7 +237,7 @@ pub(super) enum EtatDeLaCopie {
 }
 
 /// Pourquoi le fil se relie à nouveau, la copie coupée ou vidée.
-const RELIRE: &str = "la copie d'ici ne vaut plus : la salle redonne la suite";
+const RELIRE: &str = "la copie d'ici ne vaut plus : le partage redonne la suite";
 
 impl Fil {
     /// **Trouve la copie de cette salle**, avant la première connexion : seul celui qui part de zéro s'en sert.

@@ -52,6 +52,28 @@ pub fn dossier_d_etat() -> PathBuf {
     )
 }
 
+/// **Le dossier de ce qui ne dure pas** — une copie, le relevé d'une session : le cache de l'utilisateur sous Linux, son
+/// dossier temporaire ailleurs. Une épreuve n'écrit pas dans son cache.
+pub fn dossier_passager() -> PathBuf {
+    #[cfg(target_os = "linux")]
+    if !cfg!(test) {
+        let xdg = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from);
+        if let Some(cache) = cache_du_compte(xdg, std::env::home_dir()) {
+            return cache;
+        }
+    }
+    std::env::temp_dir()
+}
+
+/// Le cache de Glucose dans ce compte : `$XDG_CACHE_HOME`, que la norme XDG ignore s'il n'est pas absolu, sinon `~/.cache`.
+#[cfg(target_os = "linux")]
+pub(crate) fn cache_du_compte(xdg: Option<PathBuf>, personnel: Option<PathBuf>) -> Option<PathBuf> {
+    let entier = |d: &PathBuf| d.is_absolute();
+    let cache = xdg.filter(entier);
+    let cache = cache.or_else(|| Some(personnel.filter(entier)?.join(".cache")));
+    cache.map(|d| d.join("glucose"))
+}
+
 /// Le nom d'un document qui n'a pas encore de fichier : celui du lancement, et celui de `Ctrl+N`.
 pub const NOM_D_UN_DOCUMENT_NEUF: &str = "Glucose Native";
 
@@ -107,6 +129,10 @@ pub const LANCEMENT: &str = "lancement.verrou";
 pub const EPINGLES: &str = "documents-epingles.txt";
 /// Les vignettes de cette liste (RECENTS-3), chacune nommée par [`nom_d_une_vignette`].
 pub const VIGNETTES: &str = "vignettes";
+/// Ce qu'il a lu de chaque document, sur cet appareil et nulle part ailleurs (LU-1), nommé par [`nom_des_lus`].
+pub const LUS: &str = "lus";
+/// Les autres appareils que la personne a reconnus pour siens.
+pub const MOI: &str = "mes-appareils.txt";
 
 /// L'empreinte d'un chemin : FNV-1a, qui ne change jamais d'une exécution à l'autre.
 fn empreinte(cle: &str) -> u64 {
@@ -146,6 +172,11 @@ pub fn nom_d_une_video_recue(cle: &str) -> String {
 /// **Le nom de fichier d'une vignette**, pour le chemin de son document.
 pub fn nom_d_une_vignette(document: &str) -> String {
     format!("{:016x}.png", empreinte(document))
+}
+
+/// **Le nom de fichier de ce qui est lu d'un document**, pour son chemin : une empreinte, qui ne dit rien de lui.
+pub fn nom_des_lus(document: &str) -> String {
+    format!("{:016x}.txt", empreinte(document))
 }
 
 #[cfg(test)]

@@ -2216,6 +2216,39 @@ fn test_le_lecteur_des_mots_personnels_ne_confond_pas_une_reponse_attendue_et_un
     }
 }
 
+/// **GitHub compile avec le Rust d'ici.** Il prenait le dernier paru : le 31/12, une règle de clippy neuve du jour a refusé une version
+/// déjà vérifiée. Le jour où ce poste change de Rust, cette épreuve tombe, et les deux changent ensemble.
+#[test]
+fn test_cliquet_26_github_a_le_rust_d_ici() {
+    let dit = std::process::Command::new("rustc")
+        .arg("--version")
+        .output();
+    let dit = String::from_utf8(dit.expect("rustc répond").stdout).expect("en clair");
+    let ici = dit.split(' ').nth(1).expect("une version");
+    let dossier = racine_du_workspace().join(".github/workflows");
+    let mut lus = 0;
+    for fichier in fs::read_dir(dossier).expect("les vérifications") {
+        let chemin = fichier.expect("un fichier").path();
+        let texte = fs::read_to_string(&chemin).expect("lisible");
+        for l in texte.lines() {
+            let Some(la) = l.trim().strip_prefix("toolchain: ") else {
+                continue;
+            };
+            lus += 1;
+            let ce_jour = la == "nightly"; // Le fuzz ne se compile qu'avec elle.
+            assert!(
+                ce_jour || la == ici,
+                "{} : Rust {la}, ici {ici}",
+                chemin.display()
+            );
+        }
+    }
+    assert!(
+        lus > 0,
+        "plus aucun Rust ne se lit : cette épreuve est aveugle"
+    );
+}
+
 /// Cliquet 21 : une cible de fuzz est complète, ou n'est pas. Sans graines, `cargo fuzz` s'arrête avant
 /// d'essayer un seul fichier ; hors de la matrice, personne ne la lance.
 #[test]

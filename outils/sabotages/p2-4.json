@@ -483,7 +483,7 @@
     "nom": "la bande reste en lecture",
     "fichier": "crates/glucose-desktop/src/ui.rs",
     "avant": "        if self.sans_interface() {",
-    "apres": "        if self.reference {",
+    "apres": "        if self.en_reference() {",
     "cmd": [
       "cargo",
       "test",

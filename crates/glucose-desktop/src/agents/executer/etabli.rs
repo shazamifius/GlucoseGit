@@ -92,7 +92,11 @@ impl<'a> Etabli<'a> {
     pub(super) fn trouver(&self, requete: &str) -> Vec<Trouve> {
         let mut trouves = match self.index {
             Some(index) => index.chercher(requete),
-            None => Index::du(&self.store.project).chercher(requete),
+            None => {
+                let mut index = Index::default();
+                index.rejoindre(self.store);
+                index.chercher(requete)
+            }
         };
         // Son tableau porte le titre de sa membrane : il n'est pas un résultat de plus.
         trouves.retain(|t| self.chez.is_none() || t.id.is_some());

@@ -66,15 +66,18 @@ use super::TextEditSession;
 use crate::renderer::math::MathRenderer;
 use crate::typography::Typography;
 
+pub(in crate::renderer) mod contour;
 pub(in crate::renderer) mod de_loin;
 pub(crate) mod defile;
 mod dessus;
+mod encre;
 pub(crate) mod gris;
 mod habit;
 pub(crate) mod hauteurs;
 pub(crate) mod libre;
 mod memoire;
 mod ornament;
+mod poses;
 pub(crate) mod signe;
 mod texte_seul;
 pub use memoire::{AMesurer, Mesuree, MisesEnPage};
@@ -85,9 +88,10 @@ mod numeros;
 use super::toile::Prises;
 pub(crate) use defile::{boite_montree, hauteur_poussee};
 use dessus::dessiner_les_ornements;
+pub(crate) use encre::{Couleurs, Fonds};
 use glucose_core::text::{BlockKind, Selection};
 use habit::draw_card_papier;
-pub(super) use habit::{forme_de_la_carte, papier};
+pub(super) use habit::{forme_de_la_carte, papier, papier_du, Papier};
 pub(crate) use montrer::descendu_jusqu_au_montre;
 use ornament::{draw_code_plate, draw_ornament, draw_separation};
 pub(crate) use texte_seul::peindre_le_texte_seul;
@@ -228,9 +232,13 @@ pub(super) struct TextCard<'a> {
     pub size: (f32, f32),
     pub body: &'a str,
     pub tint: (u8, u8, u8),
+    /// L'encre de ses mots, quand elle est nue et qu'on lui a choisi une couleur ([`encre`], fiche 683).
+    pub encre: Option<(u8, u8, u8)>,
     /// Le papier : ce que la carte peint sous son texte — le gris sombre et neutre des blocs,
-    /// partout ([`papier`], PAPIER-1).
-    pub fond: (u8, u8, u8),
+    /// partout ([`papier`], PAPIER-1) ; rien, si elle est nue (fiche 670).
+    pub fond: Option<(u8, u8, u8)>,
+    /// Ce qui l'entoure : son contour, son halo ([`contour`], fiche 709).
+    pub bord: contour::Bord,
     pub selected: bool,
     pub editing: Option<&'a TextEditSession>,
     /// Les passages qui y brillent (PASSAGE-2) : la mise en page leur ouvre la place, et la
@@ -364,6 +372,7 @@ fn poser(ctx: &Pass, card: &TextCard) -> Option<(std::rc::Rc<TextLayout>, CardLa
     );
     let layout = CardLayout::text_card(card.size.0, card.size.1, text.line_count())
         .dans_sa_place(card.defile)
+        .au_contour(card.bord.tour.contour)
         .scaled(ctx.scale);
     let (wx, wy) = ctx.vp.vers_l_ecran((card.origin.0, card.origin.1));
     let (sx, sy) = (wx as f32, wy as f32);
@@ -381,7 +390,7 @@ fn dessiner_le_contenu(
     text: &TextLayout,
     card: &TextCard,
 ) {
-    draw_card_papier(pixmap, at, layout, card);
+    draw_card_papier(ctx, pixmap, at, layout, card);
     // SCALE-2 — sous le seuil, une lettre ne se lit plus : la carte montre le gris de chaque
     // ligne (GRIS-1, fiche 95), jamais un cadre vide. Serrée, sa fenêtre seule (🐞 192 A).
     let detail = ctx.scale.draws_detail();
@@ -393,7 +402,7 @@ fn dessiner_le_contenu(
         }
     });
     if detail {
-        signe::poser(ctx, pixmap, at, layout);
+        signe::poser(ctx, pixmap, at, layout, ctx.theme.text_muted);
     }
 }
 
@@ -509,12 +518,13 @@ fn draw_text_line(
 /// le vert et le rouge d'une formule qu'on écrit), la teinte d'un passage qui brille — lues
 /// une fois, pour le canevas et pour le dessin vectoriel.
 fn encre_de_la_ligne(ctx: &Pass, line: &VisualLine, card: &TextCard) -> Ink {
-    let text_ink = ink_of(line.kind, ctx.theme);
+    let text_ink = card.encre_de(line.kind, ctx.theme);
     Ink {
         text: text_ink,
         link: ctx.theme.link,
         marker: marker_ink(ctx.math, ctx.theme, line, card.body, card.editing.is_some()),
         erreur: ctx.theme.danger,
+        en_code: ink_of(line.kind, ctx.theme),
         code: ctx.theme.code,
         eclat: card.eclaires.map_or(text_ink, |e| {
             let (r, g, b) = e.teinte;

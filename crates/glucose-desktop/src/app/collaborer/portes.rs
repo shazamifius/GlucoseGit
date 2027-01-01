@@ -59,7 +59,10 @@ impl GlucoseApp {
                     liste.push(choix("Limiter le lien…", limiter::LIMITER));
                 }
                 if effacer::peut_effacer(cp) {
-                    liste.push(choix("Effacer ce canevas du relais…", effacer::EFFACER));
+                    liste.push(choix(
+                        "Effacer ce partage de notre serveur…",
+                        effacer::EFFACER,
+                    ));
                 }
                 liste.push(choix("Quitter le partage", QUITTER));
                 (self.etat_du_partage(cp), liste)
@@ -129,11 +132,7 @@ impl GlucoseApp {
     /// — et sa mise en garde —, et qui a la porte, à qui la retirer.
     pub(super) fn montrer_les_ia_de_collaborer(&mut self) {
         let texte = format!(
-            "{}.\n\nLa porte aux IA publiques : Claude.ai, ou une autre IA qui parle MCP, y entre \
-             après ton accord ; elle ne voit que le document ouvert. {}\n\nGemini, l'IA de \
-             Google : elle te répond dans un tiroir et travaille dans ce document, avec ta \
-             propre clé.\n\nChaque geste d'une IA est signé de son nom et s'annule par \
-             {}.",
+            "{}.\n\nL'accès d'une IA : Claude.ai, ou une autre IA de l'extérieur (MCP), entre après ton accord ; elle ne voit que le document ouvert. {}\n\nGemini, l'IA de Google : elle te répond dans un tiroir et travaille dans ce document, avec ta propre clé.\n\nChaque geste d'une IA est signé de son nom et s'annule par {}.",
             majuscule(&self.etat_des_ia()),
             self.qui_a_la_porte(),
             self.dire_annuler()
@@ -142,9 +141,9 @@ impl GlucoseApp {
             titre: "Collaborer › IA".into(),
             texte,
             choix: vec![
-                choix("La porte aux IA publiques…", PORTE),
+                choix("L'accès d'une IA…", PORTE),
                 choix("Parler à Gemini, avec ta clé…", super::api::MENU),
-                choix("Les IA du nuage…", LES_IA_DU_NUAGE),
+                choix("Les IA en ligne…", LES_IA_DU_NUAGE),
                 choix("Retour", RETOUR),
                 choix("Fermer", Reponse::Annuler),
             ],
@@ -189,16 +188,21 @@ impl GlucoseApp {
         dit
     }
 
-    /// Le canevas partagé : le lien, son nom, qui est là, les photos qui attendent, ce que son
-    /// code permet.
-    fn etat_du_partage(&self, cp: &CanevasPartage) -> String {
+    /// Le lien, en une phrase.
+    pub(super) fn ou_en_est_le_lien(&self, cp: &CanevasPartage) -> String {
         use crate::agents::publique::lien::EtatDuLien;
-        let lien = match cp.lien.etat() {
-            EtatDuLien::Relie if cp.entree.attend() => "Relié ; le canevas arrive…".into(),
+        match cp.lien.etat() {
+            EtatDuLien::Relie if cp.entree.attend() => "Relié ; le document arrive…".into(),
             EtatDuLien::Relie => "Relié.".to_string(),
             EtatDuLien::EnRoute => "Il se relie…".to_string(),
             EtatDuLien::Hors(r) => dire_hors_ligne(&r),
-        };
+        }
+    }
+
+    /// Le canevas partagé : le lien, son nom, qui est là, les photos qui attendent, ce que son
+    /// code permet.
+    fn etat_du_partage(&self, cp: &CanevasPartage) -> String {
+        let lien = self.ou_en_est_le_lien(cp);
         let pouvoir = if cp.code.peut_ecrire() {
             ""
         } else {
@@ -228,8 +232,8 @@ impl GlucoseApp {
     /// La porte du nuage et la clé Google, en une ligne.
     fn etat_des_ia(&self) -> String {
         let porte = match self.lancement.agents.publique {
-            Some(_) => "la porte aux IA publiques est ouverte",
-            None => "la porte aux IA publiques est fermée",
+            Some(_) => "l'accès des IA est ouvert",
+            None => "l'accès des IA est fermé",
         };
         let cle = match self.cle_google() {
             Some(_) => "ta clé Google est branchée",
@@ -256,10 +260,10 @@ mod tests;
 /// attendant : elle est fermée, son lien a expiré (fiche 255), ou le code n'est pas le bon.
 fn dire_hors_ligne(raison: &str) -> String {
     if raison.contains(" 403") {
-        return "La salle refuse ce code : elle a été fermée, son lien a expiré, l'administrateur \
-                t'a fermé la porte, ou le code n'est pas le bon. « Quitter le partage », puis demande un code neuf."
+        return "Ce code n'ouvre plus ce document : le partage est arrêté, le code a expiré, ton accès a été \
+                retiré, ou il manque une lettre. « Quitter le partage », puis demande un code neuf."
             .to_string();
     }
     crate::plateforme::websocket::plein::dire(raison, crate::app::agents::a_present())
-        .unwrap_or_else(|| format!("Pas relié ({raison}) : il réessaie."))
+        .unwrap_or_else(|| format!("Pas relié ({raison}). Ce que tu écris reste ici, et partira dès que le lien revient."))
 }

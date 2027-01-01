@@ -142,7 +142,7 @@
  {
   "nom": "422 — un document tenu ne se gère plus",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "        if !self.un_document_se_gere_sous(a.depart) {\n            return true;\n        }\n",
+  "avant": "        if !self.une_rangee_se_tient_sous(a.depart) {\n            return true;\n        }\n",
   "apres": "        if a.sous.liste {\n            return true;\n        }\n",
   "cmd": [
    "bash",

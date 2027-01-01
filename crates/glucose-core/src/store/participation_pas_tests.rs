@@ -1,6 +1,7 @@
 //! **Deux appareils glissent les mêmes nœuds et finissent d'accord** (🐞 355) : rien ne se dit remplacé à tort, et rouvrir sans
 //! avoir rien changé n'écrit rien.
 
+use super::retour_tests::ecart::revenir_lecteur;
 use super::retour_tests::{ce_que_rouvrir_ecrit, ferme, rentrer};
 use super::tests::{depart, Salle};
 use crate::hasard::Hasard;
@@ -166,4 +167,50 @@ fn pas_355_au_retour_une_decimale_ne_croise_personne() {
         }
     }
     assert!(separes > 0, "l'épreuve ne sépare rien");
+}
+
+/// La photo « id » du fichier de celui-ci est à moins d'un pas de là où les autres la voient.
+fn a_une_decimale_pres(s: &mut Store, id: &str) {
+    let photo = (s.project.boards[0].images.iter_mut()).find(|i| i.id == id);
+    let photo = photo.expect("elle est là");
+    let avant = photo.x;
+    photo.x += PAS / 4.0;
+    assert!(
+        photo.x > avant && photo.x - avant < PAS,
+        "rien ne les sépare"
+    );
+}
+
+/// **Une décimale n'est pas un écart** : celle qui ne fait que regarder revient, et rien de ce qu'elle voit ne se dit refusé. Le
+/// compte se fait au bit près, sur un passé commun déjà aux décimales d'ici.
+#[test]
+fn pas_355_une_decimale_ne_se_compte_pas_comme_un_ecart() {
+    let (salle, alice, _) = depart();
+    let vues = salle.lettres.len();
+    let mut alice = ferme(&alice);
+    a_une_decimale_pres(&mut alice, "a");
+    let revenu = revenir_lecteur(&salle, &mut alice, vues, "a7");
+    assert_eq!(revenu.ecarts, Vec::<String>::new());
+}
+
+/// **Une place venue d'un autre appareil n'est pas à moi pour une décimale** : la photo reçue, puis supprimée là-bas sans moi, part
+/// d'ici aussi. Le passé commun la tient de la lettre ; à une décimale d'ici, elle passerait pour changée de ma main, et reviendrait.
+#[test]
+fn pas_355_une_photo_recue_a_une_decimale_pres_part_avec_la_salle() {
+    let (salle, alice, bob) = depart();
+    let vues = salle.lettres.len();
+    let (mut salle, mut tous) = (salle, [alice, bob]);
+    tous[0].add_image("main", BoardImage::new("recue", 600.0, 0.0, 120.0, 90.0));
+    tout_arrive(&mut salle, &mut tous);
+    tout_arrive(&mut salle, &mut tous);
+    let [mut alice, bob] = tous;
+    let mut bob = ferme(&bob);
+    a_une_decimale_pres(&mut bob, "recue");
+    alice.select_image("recue".into(), false);
+    alice.delete_selected("main");
+    salle.poster(&mut alice);
+    let croises = rentrer(&salle, &mut bob, vues, "b9");
+    assert!(croises.is_empty(), "{croises:?}");
+    let images = &bob.project.boards[0].images;
+    assert!(images.iter().all(|i| i.id != "recue"), "elle revient");
 }

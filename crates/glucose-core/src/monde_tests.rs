@@ -67,7 +67,7 @@ fn test_409_un_document_hors_du_monde_y_revient_et_le_dit() {
     assert_eq!((bulle.left, bulle.width), (-MONDE, TAILLE_MAX));
     let phrase = phrase_du_monde(&ramenes).expect("il le dit");
     assert!(
-        phrase.starts_with("4 nœud(s)") && phrase.contains("8388608"),
+        phrase.starts_with("4 blocs") && phrase.contains("8388608"),
         "{phrase}"
     );
 }
@@ -214,12 +214,12 @@ fn bug_188_l_epaisseur_ramenee_se_dit_avec_ses_mots() {
         .push(fleche("epaisse", 7.5));
     let phrase = phrase_du_monde(&store.project.ramener_au_monde()).expect("il le dit");
     assert!(
-        phrase.starts_with(
-            "4 nœud(s) hors du monde de Glucose (±8388608 px) ou de taille impossible"
-        ) && phrase.ends_with(
-            " ; Une flèche avait une épaisseur de 7,5, qu'aucun geste ne pose : elle est \
+        phrase
+            .starts_with("4 blocs hors du monde de Glucose (±8388608 px) ou de taille impossible")
+            && phrase.ends_with(
+                " ; Une flèche avait une épaisseur de 7,5, qu'aucun geste ne pose : elle est \
                  dessinée à 5. Le fichier la garde telle quelle tant que tu ne la changes pas."
-        ),
+            ),
         "{phrase}"
     );
 }

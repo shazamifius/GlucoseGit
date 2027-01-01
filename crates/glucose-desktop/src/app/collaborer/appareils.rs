@@ -76,7 +76,7 @@ fn ligne(a: &Appareil, maintenant: u64) -> String {
         _ => "regarde",
     };
     let la = if a.banni {
-        "porte fermée".into()
+        "accès fermé".into()
     } else if a.en_ligne {
         "en ligne".into()
     } else {
@@ -94,7 +94,7 @@ fn ligne(a: &Appareil, maintenant: u64) -> String {
 fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse)>) {
     let mut choix: Vec<(String, Reponse)> = Vec::new();
     let texte = match liste {
-        None => "La salle répond…".to_string(),
+        None => "Le partage répond…".to_string(),
         Some(l) => {
             let mut lignes = Vec::new();
             for (rang, a) in l.appareils.iter().take(MONTRES).enumerate() {
@@ -111,7 +111,7 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
                         choix.push((format!("Retirer les IA à {}", nom(a)), reponse));
                     }
                     let reponse = Reponse::De(Famille::AppareilAFermer, rang);
-                    choix.push((format!("Fermer la porte à {}…", nom(a)), reponse));
+                    choix.push((format!("Fermer l'accès à {}…", nom(a)), reponse));
                 }
             }
             let autres = l.appareils.len().saturating_sub(MONTRES);
@@ -119,14 +119,13 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
                 lignes.push(format!("… et {autres} plus anciens."));
             }
             if l.anonymes > 0 {
-                lignes.push(format!(
-                    "Et {} connexion(s) d'un Glucose plus ancien, sans nom : fermer la porte à \
-                     quelqu'un les fait sortir aussi.",
-                    l.anonymes
-                ));
+                lignes.push(match l.anonymes {
+                    1 => "Et une connexion d'un Glucose plus ancien, sans nom : fermer l'accès à quelqu'un la fait sortir aussi.".into(),
+                    n => format!("Et {n} connexions d'un Glucose plus ancien, sans nom : fermer l'accès à quelqu'un les fait sortir aussi."),
+                });
             }
             if !l.nouveaux {
-                lignes.push("\nLa porte est fermée aux appareils jamais vus.".into());
+                lignes.push("\nL'accès est fermé aux appareils jamais vus.".into());
                 choix.push(("Laisser entrer de nouveaux appareils".into(), NOUVEAUX));
             }
             choix.push(if l.ia_libre {
@@ -166,9 +165,7 @@ fn quelqu_un_est_dehors(cp: &CanevasPartage) -> bool {
 fn question_des_nouveaux() -> Question {
     Question {
         titre: "Laisser entrer de nouveaux appareils".into(),
-        texte: "Un appareil à qui tu as fermé la porte a encore le code : ouverte aux nouveaux, elle \
-                le laisse revenir sous un autre nom. Pour l'écarter pour de bon, change les codes, et \
-                donne les nouveaux à qui doit rester."
+        texte: "Un appareil à qui tu as fermé l'accès a encore le code : ouvert aux nouveaux, l'accès le laisse revenir sous un autre nom. Pour l'écarter pour de bon, change les codes, et donne les nouveaux à qui doit rester."
             .into(),
         choix: vec![
             ("Changer les codes…".into(), super::changer::CHANGER),
@@ -319,13 +316,10 @@ impl GlucoseApp {
             cp.qui_entre.vise = Some(a.id);
         }
         let question = Question {
-            titre: format!("Fermer la porte à {qui}"),
-            texte: "Cet appareil sort et n'entre plus ; les codes des autres ne changent pas. \
-                    Pour qu'il ne revienne pas sous une identité neuve, la porte se ferme aussi \
-                    aux appareils jamais vus : tu la rouvres d'un clic quand tu veux. Ce que cet \
-                    appareil a déjà reçu y reste."
+            titre: format!("Fermer l'accès à {qui}"),
+            texte: "Cet appareil sort et n'entre plus ; les codes des autres ne changent pas. Pour qu'il ne revienne pas sous une identité neuve, l'accès se ferme aussi aux appareils jamais vus : tu le rouvres d'un clic quand tu veux. Ce que cet appareil a déjà reçu y reste."
                 .into(),
-            choix: vec![("Fermer la porte".into(), CONFIRMER), (RETOUR.into(), QUI)],
+            choix: vec![("Fermer l'accès".into(), CONFIRMER), (RETOUR.into(), QUI)],
             ..Default::default()
         };
         self.demander(question, Suite::Collaborer);

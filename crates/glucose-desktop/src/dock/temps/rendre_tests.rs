@@ -1,4 +1,4 @@
-//! « Restaurer ce nœud » : ce que la ligne dit, où elle se pose, et ce que chaque clic demande.
+//! « Restaurer ce bloc » : ce que la ligne dit, où elle se pose, et ce que chaque clic demande.
 
 use super::super::*;
 use super::{en_mots, CORPS};
@@ -135,7 +135,7 @@ fn rendre_571_pour_tous_le_bouton_change() {
         ),
         (
             ui(true, Some(rend(Quoi::Contenu, false))),
-            ("Restaurer ce nœud", true),
+            ("Restaurer seulement ceci", true),
         ),
         (
             ui(false, Some(rend(Quoi::Contenu, true))),
@@ -143,7 +143,7 @@ fn rendre_571_pour_tous_le_bouton_change() {
         ),
         (
             ui(true, Some(Err(RienARendre::Pareil))),
-            ("Restaurer ce nœud", false),
+            ("Restaurer seulement ceci", false),
         ),
     ];
     for (u, attendu) in cas {

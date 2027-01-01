@@ -38,7 +38,7 @@ pub fn boutons(ui: &UiState, largeur: f32) -> Vec<(Bouton, [f32; 4])> {
     }
     let l = LARGEUR * ui.scale();
     let y = ui.marge_du_haut();
-    let h = if ui.rail.actif {
+    let h = if ui.la_barre_est_ailleurs() {
         ui.header_height()
     } else {
         ui.topbar_height()
@@ -81,6 +81,8 @@ pub fn dessiner(
         if let Some(fond) = Rect::from_xywh(x, y, l, h) {
             let couleur = if survole == Some(bouton) {
                 theme.border_subtle
+            } else if ui.neuve.is_some() {
+                theme.bg_canvas
             } else {
                 theme.bg_header
             };

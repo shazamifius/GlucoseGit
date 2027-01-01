@@ -64,7 +64,7 @@ fn verifier(app: &GlucoseApp) {
     assert!(app.vol.cible().is_some(), "la vue va voir la membrane");
     assert_eq!(app.store.selected_annotation_ids, [id.as_str()]);
     let dit = app.ui.toast_message().expect("un message");
-    assert_eq!(dit, "5 éléments posés, 1 illisible — les plus récentes");
+    assert_eq!(dit, "5 blocs posés, 1 illisible — les plus récentes");
 }
 
 #[test]

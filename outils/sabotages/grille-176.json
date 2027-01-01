@@ -1,8 +1,8 @@
 [
   {
     "nom": "🐞 176 — la translation entière en f32, sans sa phase",
-    "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-    "avant": "vue_x: super::scene::grid::phase(vp.x, pas, vp.scale),",
+    "fichier": "crates/glucose-desktop/src/renderer/voies/fond.rs",
+    "avant": "vue_x: crate::renderer::scene::grid::phase(vp.x, pas, vp.scale),",
     "apres": "vue_x: vp.x as f32,",
     "cmd": [
       "bash",
@@ -21,8 +21,8 @@
   },
   {
     "nom": "🐞 176 — la phase en y oubliée",
-    "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-    "avant": "vue_y: super::scene::grid::phase(vp.y, pas, vp.scale),",
+    "fichier": "crates/glucose-desktop/src/renderer/voies/fond.rs",
+    "avant": "vue_y: crate::renderer::scene::grid::phase(vp.y, pas, vp.scale),",
     "apres": "vue_y: (vp.y - 1e9) as f32,",
     "cmd": [
       "bash",

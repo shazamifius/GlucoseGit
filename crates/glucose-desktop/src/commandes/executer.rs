@@ -9,7 +9,7 @@ use crate::interactions::detourer::Maniere;
 use crate::interactions::zoom_clavier::Zoom;
 use glucose_core::store::{StackMove, Voisine};
 
-use Commande::{Collaborer, CopieMd, Minicarte, MisesAJour, OublierLesAgents, Reglages};
+use Commande::{Collaborer, CopieMd, Minicarte, MisesAJour, OublierLesAgents, Reglages, TexteNu};
 
 impl GlucoseApp {
     /// **Exécute cette commande** ; rend `false` si elle ne s'applique pas (APPLIQUE-1, la loi
@@ -59,8 +59,7 @@ impl GlucoseApp {
             Commande::Grouper => return self.grouper_la_selection(),
             C::ToutChoisir | C::ChoisirLesRelies => self.sur_la_selection(commande),
             C::Dupliquer | C::Supprimer | C::Empiler => self.sur_la_selection(commande),
-            Commande::PremierPlan => self.restack(StackMove::Front),
-            Commande::ArrierePlan => self.restack(StackMove::Back),
+            C::PremierPlan | C::ArrierePlan | C::Verrouiller => self.sur_la_selection(commande),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
             C::RetirerLesBordures | C::Retourner(_) | C::Video(_) => self.sur_les_images(commande),
             C::Detourer | C::Remettre(_) | C::Affichage(_) => self.sur_les_images(commande),
@@ -70,7 +69,6 @@ impl GlucoseApp {
             C::EnregistrerLeScript | C::EnregistrerLeScriptSous => self.sur_le_script(commande),
             C::MontrerLAncienScript => self.sur_le_script(commande),
             Commande::Echelle(vers) => self.changer_l_echelle(vers),
-            Commande::Verrouiller => self.toggle_lock(),
             Commande::Pousser(sens, dix) => self.nudge(sens.pas(), dix),
             C::Aligner(_) | C::Distribuer(_) | C::Normaliser(_) => self.ordonner(commande),
             // La vue, faite à part (le cliquet des 80 lignes).
@@ -84,7 +82,7 @@ impl GlucoseApp {
             Commande::AllerAuNoeud => return self.aller_au_noeud_montre(),
             C::DisposerEnColonnes | C::Ranger | C::DefaireLeRangement => self.agencer(commande),
             Commande::EntrerDansLaMembrane => self.entrer_dans_la_membrane(),
-            Commande::OuvrirLeChoisi => return self.ouvrir_le_choisi(),
+            C::OuvrirLeChoisi | C::NommerLaMembrane => return self.ouvrir(commande),
             Commande::SortirDeLaMembrane => _ = self.sortir_de_la_membrane(),
             Commande::ModeReference => self.basculer_le_mode_reference(),
             Commande::PleinEcran => self.basculer_le_plein_ecran(),
@@ -99,19 +97,20 @@ impl GlucoseApp {
             Commande::Outil(outil) => self.prendre_l_outil(outil),
             Commande::Dater => self.demander_la_date(),
             Commande::Repondre => self.repondre_au_noeud_choisi(),
-            Commande::QuoiDeNeuf => self.montrer_ce_qui_est_neuf(),
+            C::QuoiDeNeuf | C::ReponseSuivante => self.montrer_du_neuf(commande),
             Commande::OuvrirLEmplacement => self.ouvrir_l_emplacement(),
             C::StoryboardDeLaSelection | C::LireLeStoryboard => self.sur_le_storyboard(commande),
             C::ExporterLesPlanches => self.sur_le_storyboard(commande),
             C::Signets | C::JournalTechnique | C::VoirCeQuiPart => self.acces(commande),
             Commande::Relation(rang) => return self.qualifier_les_fleches(rang),
             Commande::Operateur(voulu) => return self.poser_l_operateur(voulu),
-            Commande::Couleur(rang) => return self.colorer_la_selection(rang),
+            C::Couleur(_) | C::Entourer(_) => return self.sur_la_couleur(commande),
             Commande::RoueDeCouleur => return self.ouvrir_la_roue(),
             C::Chercher | C::Palette => self.sur_la_recherche(commande),
             C::ResultatSuivant | C::ResultatPrecedent => self.sur_la_recherche(commande),
-            OublierLesAgents | Collaborer | CopieMd => self.acces(commande),
-            MisesAJour | Minicarte | Reglages => self.acces(commande),
+            OublierLesAgents | Collaborer | CopieMd | C::InterfaceNeuve => self.acces(commande),
+            MisesAJour | Minicarte | TexteNu | Reglages => self.acces(commande),
+            C::Barre(_) => self.acces(commande),
         }
         self.sonder();
         true
@@ -124,7 +123,19 @@ impl GlucoseApp {
             Commande::ChoisirLesRelies => _ = self.store.choisir_les_relies(),
             Commande::Dupliquer => self.duplicate_selection(),
             Commande::Empiler => self.ordonner(commande),
+            Commande::PremierPlan => self.restack(StackMove::Front),
+            Commande::ArrierePlan => self.restack(StackMove::Back),
+            Commande::Verrouiller => self.toggle_lock(),
             _ => self.delete_selection(),
+        }
+    }
+
+    /// **La couleur, le contour et le halo de ce qui est choisi** : ce que porte la barre de couleur.
+    fn sur_la_couleur(&mut self, commande: Commande) -> bool {
+        match commande {
+            Commande::Couleur(rang) => self.colorer_la_selection(rang),
+            Commande::Entourer(voulu) => self.entourer_la_selection(voulu),
+            _ => false,
         }
     }
 
@@ -157,14 +168,17 @@ impl GlucoseApp {
     }
 
     /// **Les fenêtres des accès et des copies** : les agents de cette machine, Collaborer, la copie
-    /// de secours en `.md`.
+    /// de secours en `.md` ; et ce que seul un bouton savait faire.
     fn acces(&mut self, commande: Commande) {
         match commande {
             Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
             Commande::Collaborer => self.montrer_collaborer(),
             Commande::MisesAJour => self.montrer_les_mises_a_jour(None),
             Commande::Minicarte => self.montrer_la_minicarte(None),
+            Commande::TexteNu => self.basculer_le_texte_nu(),
+            Commande::InterfaceNeuve => self.basculer_l_interface(),
             Commande::Reglages => self.montrer_les_reglages(),
+            Commande::Barre(b) => self.faire_la_barre(b),
             Commande::Signets => self.montrer_les_signets(),
             Commande::JournalTechnique => self.revoir_la_telemetrie(),
             Commande::VoirCeQuiPart => self.voir_ce_qui_part(),

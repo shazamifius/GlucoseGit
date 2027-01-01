@@ -3,7 +3,7 @@
 
 use crate::app::GlucoseApp;
 use crate::ui::question::{Champ, Question, Reponse, Suite};
-use glucose_core::store::storyboard::Texte;
+use glucose_core::store::storyboard::{ChampVu, Texte};
 
 impl GlucoseApp {
     /// **Tab dans un texte d'une case** : il s'enregistre, et le même texte de la suivante
@@ -11,10 +11,19 @@ impl GlucoseApp {
     /// ou un tableur (fiche 65 § 9). Après la dernière, la question se referme. Rend vrai si la
     /// question posée écrivait dans une case.
     pub(crate) fn decrire_la_voisine(&mut self, arriere: bool) -> bool {
-        let Some((_, Suite::EcrireLaCase { board, case, texte })) = &self.ui.question else {
+        let Some((
+            _,
+            Suite::EcrireLaCase {
+                board,
+                case,
+                texte,
+                champ,
+            },
+        )) = &self.ui.question
+        else {
             return false;
         };
-        let texte = *texte;
+        let texte = self.le_texte_d_a_present((board, case), (*texte, champ.as_ref()));
         // Ce qu'on y colle n'est pas encore là : on ne quitte pas la case sans lui (COLLER-5).
         if self.un_collage_va_a_la_question() {
             return true;
@@ -34,11 +43,49 @@ impl GlucoseApp {
         };
         let voisine = voisine.and_then(|r| cases.get(r)).map(|c| c.id.clone());
         self.repondre_a_la_question(Some(Reponse::Oui));
-        if let Some(id) = voisine {
+        if let (Some(id), Some(texte)) = (voisine, texte) {
             self.ecrire_la_case(&id, texte);
         }
         self.sonder();
         true
+    }
+
+    /// **Le texte qu'on écrivait, là où il est à présent** : la description y est toujours, un champ se retrouve par son nom
+    /// (🐞 508). `None` : la case ou le champ n'y sont plus.
+    fn le_texte_d_a_present(
+        &self,
+        (board, case): (&str, &str),
+        (texte, champ): (Texte, Option<&ChampVu>),
+    ) -> Option<Texte> {
+        let sb = &self.store.storyboard_de_la_case(board, case)?.id;
+        match champ {
+            Some(vu) => (self.store.retrouver_le_champ((board, sb), vu)).map(Texte::Champ),
+            None => Some(texte),
+        }
+    }
+
+    /// Le texte d'une case s'écrit, s'il y en a un ; sa place partie pendant qu'on tapait, il reste à copier.
+    pub(crate) fn repondre_a_la_case(
+        &mut self,
+        (board, case): (&str, &str),
+        (texte, champ): (Texte, Option<ChampVu>),
+        ecrit: Option<String>,
+    ) {
+        let Some(ecrit) = ecrit else {
+            return;
+        };
+        match self.le_texte_d_a_present((board, case), (texte, champ.as_ref())) {
+            Some(texte) => self.store.ecrire_dans_la_case(board, case, texte, &ecrit),
+            None if ecrit.trim().is_empty() => {}
+            None => self.rendre_les_mots(
+                (
+                    "Ce champ n'est plus là",
+                    "Quelqu'un a changé ce storyboard pendant que tu écrivais",
+                ),
+                ecrit,
+            ),
+        }
+        self.sonder();
     }
 
     /// **Écrit l'un des textes d'une case** : sa description, ou un champ du storyboard — la
@@ -86,10 +133,15 @@ impl GlucoseApp {
             ],
             ..Default::default()
         };
+        let champ = match texte {
+            Texte::Champ(rang) => self.store.voir_le_champ((&board, &case.storyboard), rang),
+            Texte::Description => None,
+        };
         let suite = Suite::EcrireLaCase {
             board,
             case: case.id,
             texte,
+            champ,
         };
         self.demander(question, suite);
     }
@@ -135,10 +187,11 @@ impl GlucoseApp {
             choix,
             ..Default::default()
         };
+        let champ = rang.and_then(|r| self.store.voir_le_champ((&board, &sb), r));
         let suite = Suite::NommerLeChamp {
             board,
             storyboard: sb,
-            rang,
+            champ,
         };
         self.demander(question, suite);
     }
@@ -146,10 +199,16 @@ impl GlucoseApp {
     /// **La réponse à « nommer un champ »** : un nom vide ne nomme rien.
     pub(crate) fn repondre_au_champ(
         &mut self,
-        (board, sb, rang): (&str, &str, Option<usize>),
-        reponse: Reponse,
-        nom: Option<String>,
+        (board, sb): (&str, &str),
+        vu: Option<ChampVu>,
+        (reponse, nom): (Reponse, Option<String>),
     ) {
+        let rang = (vu.as_ref()).and_then(|vu| self.store.retrouver_le_champ((board, sb), vu));
+        if vu.is_some() && rang.is_none() && reponse != Reponse::Annuler {
+            let dit = "Ce champ a changé pendant que la question attendait : rien n'est fait.";
+            self.dire_ce_qui_manque(dit.into());
+            return;
+        }
         let nom = nom.map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
         match (reponse, rang, nom) {
             (Reponse::Non, Some(r), _) => self.store.retirer_le_champ((board, sb), r),

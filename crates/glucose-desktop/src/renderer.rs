@@ -76,6 +76,7 @@ mod date;
 mod debord_tests;
 mod decision;
 pub mod domain;
+pub(crate) mod essais;
 pub(crate) mod estompe;
 pub mod export;
 mod fenetre_d_ancrage;
@@ -101,6 +102,7 @@ pub mod note;
 pub mod pass;
 pub mod passages;
 pub mod photo;
+pub(crate) mod plus;
 pub mod predicate;
 pub mod reduites;
 pub mod richtext;
@@ -110,6 +112,7 @@ pub mod scale;
 pub mod scene;
 pub mod sens;
 pub mod storyboard;
+mod suite;
 mod surface;
 pub mod svg;
 pub mod toile;
@@ -360,6 +363,7 @@ impl Renderer {
             self.spatial_version = store.version;
             self.active_board_id = board.id.clone();
         }
+        self.tenir_les_poses(board);
     }
 
     /// **Ce qu'une flèche lit pour contourner** (FLECHE-5) : les itinéraires retenus et le geste
@@ -389,7 +393,9 @@ impl Renderer {
         // **Barre ou rail, avant toute chose** (fiche 55) : la scène se pose sous la bande, et
         // la bande dépend du rail. Décidé dans l'interface, il arrivait une image trop tard — la
         // première image plaçait le canevas sous une barre qui n'existait plus à la seconde.
-        crate::ui::rail::decider(ui, &self.typography, store, ecran.0 as f32);
+        let taille = (ecran.0 as f32, ecran.1 as f32);
+        crate::ui::neuve::decider(ui, &self.typography, store, taille);
+        self.theme.feuille_entiere = ui.neuve.is_some();
         self.remettre_d_accord(store, ecran);
     }
 
@@ -555,7 +561,7 @@ impl Renderer {
                 },
                 pixmap,
                 (store, pass, kit),
-                (cadrage, overlay.editing, &self.reduites.sous_vues),
+                (cadrage, &overlay, &self.reduites.sous_vues),
                 header_h,
             );
         }

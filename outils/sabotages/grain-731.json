@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "731 : le grain redevient doux",
+    "fichier": "crates/glucose-desktop/src/essais/grain.rs",
+    "avant": "Self::Franc => [3.75, 0.8, 0.5],",
+    "apres": "Self::Franc => [3.75, 0.3, 0.5],",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_le_grain_est"
+    ]
+  },
+  {
+    "nom": "731 : le grain crie",
+    "fichier": "crates/glucose-desktop/src/essais/grain.rs",
+    "avant": "Self::Franc => [3.75, 0.8, 0.5],",
+    "apres": "Self::Franc => [9.0, 1.2, 0.5],",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_le_grain_est"
+    ]
+  }
+]

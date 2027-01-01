@@ -209,3 +209,36 @@ fn clavier_334_toucher_ailleurs_garde_la_derniere_lettre() {
     let nom = app.store.active_board().map(|b| b.name.to_string());
     assert_eq!(nom.as_deref(), Some("Recettes"));
 }
+
+/// **La scène du 557** : dans un nom d'onglet, de domaine, effacer un « é » décomposé, un emoji à teinte, un drapeau n'efface qu'eux ;
+/// le clavier qui ne retire que l'accent laisse la lettre.
+#[test]
+fn neuve_557_effacer_une_lettre_n_en_mange_pas_deux() {
+    let noms = |c: &Frappe| matches!(c, Frappe::Onglet(_) | Frappe::Domaine(_));
+    for champ in tous().into_iter().filter(noms) {
+        for lettre in ["e\u{301}", "\u{1F44D}\u{1F3FD}", "\u{1F1EB}\u{1F1F7}"] {
+            let (mut app, faux) = sur_petit_ecran("un nœud", 0.0);
+            ouvrir(&mut app, &champ);
+            un_tour(&mut app, &faux);
+            let entier = format!("ab{lettre}");
+            faux.taper(&entier, entier.encode_utf16().count());
+            un_tour(&mut app, &faux);
+            assert_eq!(ecrit(&app), (entier.clone(), entier.len()), "{champ:?}");
+            faux.taper("ab", 2);
+            un_tour(&mut app, &faux);
+            assert_eq!(
+                ecrit(&app),
+                ("ab".into(), 2),
+                "{champ:?} : {lettre:?} seul s'en va"
+            );
+        }
+        let (mut app, faux) = sur_petit_ecran("un nœud", 0.0);
+        ouvrir(&mut app, &champ);
+        un_tour(&mut app, &faux);
+        for (texte, ou) in [("abe\u{301}", 4), ("abe", 3), ("abe\u{301}", 4)] {
+            faux.taper(texte, ou);
+            un_tour(&mut app, &faux);
+            assert_eq!(ecrit(&app), (texte.into(), texte.len()), "{champ:?}");
+        }
+    }
+}

@@ -153,7 +153,7 @@ impl Accord {
                 format!("{quoi}{}", ou.en_mots())
             }
             Droits::Membrane(_) => "lire et écrire dans une seule membrane".into(),
-            Droits::Canevas(_) => "ce que ce canevas lui donne".into(),
+            Droits::Canevas(_) => "ce que ce document lui donne".into(),
         };
         let duree = match self.duree {
             Duree::CetteFois => "pour cette fois",

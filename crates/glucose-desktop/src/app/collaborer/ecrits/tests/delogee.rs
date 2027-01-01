@@ -52,7 +52,10 @@ fn delogee_330_le_noeud_supprime_par_un_autre_rend_le_texte() {
     assert_ne!(id, "c1");
     assert_eq!(place(&bob.app, &id), avant, "à la place du nœud");
     let dit = bob.app.ui.toast_message().unwrap_or_default().to_string();
-    assert!(dit.contains("supprimé par quelqu'un d'autre"), "{dit}");
+    assert!(
+        dit.contains("Quelqu'un d'autre vient de supprimer"),
+        "{dit}"
+    );
     bob.app
         .apply_text_command(Command::Insert(", et la suite".into()), false);
     bob.app.commit_editing();
@@ -229,7 +232,7 @@ fn delogee_331_la_lecture_seule_laisse_le_texte_a_copier() {
         assert_eq!(
             textes(&bob.app, &ici),
             ["à plusieurs"],
-            "le canevas est intact"
+            "le document est intact"
         );
     }
 }

@@ -237,6 +237,14 @@ pub(super) fn poignees_du_groupe(input: &PickInput) -> Option<Vec<PickCandidate>
     Some(out)
 }
 
+/// **Ce point tombe-t-il sur une prise de ce qui est choisi ?** Rien d'autre n'est mesuré : demander toute la pile sous un point
+/// chercherait le tracé de chaque flèche qui passe là.
+pub fn est_sur_une_prise(input: &PickInput) -> bool {
+    let mut prises = Vec::new();
+    collect_handles(input, &mut prises);
+    !prises.is_empty()
+}
+
 /// Collecte les poignees sous le curseur. Utilisee aussi par `candidates`.
 ///
 /// Une sélection de deux nœuds ou plus n'a que les poignées de son groupe.

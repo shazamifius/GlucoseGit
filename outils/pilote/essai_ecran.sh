@@ -100,5 +100,5 @@ sleep 1; echo "fin $(n)" >> "$G"
 o 'fin\n'; sleep 0.5
 fermer
 for _ in $(seq 20); do grep -q "^CODE" "$S" 2>/dev/null && break; sleep 0.5; done
-cp /tmp/glucose-chronique/derniere-session.txt "$B/chronique.txt" 2>/dev/null
+cp "$B/maison/cache/glucose/glucose-chronique/derniere-session.txt" "$B/chronique.txt" 2>/dev/null
 echo "ESSAI FINI $B"

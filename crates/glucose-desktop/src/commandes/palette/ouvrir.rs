@@ -195,6 +195,8 @@ pub(super) fn rangee(document: &Document, dossier: Option<String>) -> (String, P
         introuvable: document.sorte == Sorte::Introuvable,
         eclats: Vec::new(),
         rails: Vec::new(),
+        groupe: None,
+        dessous: false,
         tuile: None,
     };
     (nom_de(&document.chemin), precision)

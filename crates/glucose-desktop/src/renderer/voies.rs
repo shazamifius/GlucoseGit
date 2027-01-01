@@ -9,7 +9,7 @@
 //! ferait perdre de vue qu'elles doivent rester d'accord.
 
 use super::reduites::SousVue;
-use super::{folder, grille, halo, pass, scene, Couche, PaintKit, Regard, Renderer};
+use super::{essais, folder, grille, halo, pass, scene, Couche, PaintKit, Regard, Renderer};
 use crate::params::ViewPass;
 use crate::params::{Pointer, SceneOverlay};
 use crate::renderer::{Cadrage, TextEditSession};
@@ -21,12 +21,15 @@ use tiny_skia::PixmapMut;
 
 mod confie;
 pub mod cran;
+mod fond;
 mod lot;
+mod lumiere;
 mod minimisees;
 pub(in crate::renderer) mod recolte;
 mod tenue;
 use super::composants::Retard;
 pub use confie::{APoser, Confie};
+pub(crate) use fond::fond_a_peindre;
 use glucose_core::quadtree::Vu;
 pub use lot::{Lot, LotEnPlace, Similitude};
 use recolte::{composants_de_texte, poses_des_photos, Recolte};
@@ -54,20 +57,27 @@ pub(super) fn dessiner_sous_les_photos(
     fond: grille::Fond<'_>,
     pixmap: &mut PixmapMut,
     (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
-    (cadrage, saisie, sous_vues): (Cadrage, Option<&TextEditSession>, &[SousVue]),
+    (cadrage, overlay, sous_vues): (Cadrage, &SceneOverlay<'_>, &[SousVue]),
     header_h: f32,
 ) -> bool {
+    let saisie = overlay.editing;
     // 4. Membranes. Leur FORME se peint ici quand le processeur porte le fond, et sur la
     // carte sinon (MEMB-FORME-1) ; leurs titres, poignées et réglettes, ici sur les deux voies.
     let membranes = if cadrage.couche.porte_le_fond() {
         let fond_visible = grille::poser_le_fond(fond, pixmap, cadrage);
+        // Les traces sont dans la feuille : sous les membranes, et sous tout le reste (fiche 723).
+        essais::poser(pixmap, overlay, (store, kit), (pass, cadrage.zone, true));
         // Le sol des régions, puis ce qui doit rester visible dans une membrane — la grille, le
         // corps des zones d'un gabarit et des cases (PRESET-1) —, puis les frontières (REGION-1).
         // La carte graphique pose les mêmes listes dans le même ordre.
         let entre = |p: &mut PixmapMut| {
             if fond_visible && cadrage.reperes {
-                let ecran = (p.width(), p.height(), header_h);
-                scene::grid::draw_grid(p, &pass.vp, ecran, cadrage.zone);
+                let haut = fond::haut_de_la_grille(kit.theme, header_h);
+                let ecran = (p.width(), p.height(), haut);
+                let taille = (p.width(), p.height());
+                let effaces =
+                    fond::points_effaces((store, kit), (pass, sous_vues), (saisie, taille));
+                scene::grid::draw_grid(p, &pass.vp, ecran, (cadrage.zone, &effaces));
             }
             crate::perf::stage("grid");
             let ecran = (p.width() as f32, p.height() as f32);
@@ -184,8 +194,9 @@ fn dessiner_le_monde_sur_les_photos(
             pixmap,
             (store, kit),
             (pass, overlay.designees, overlay.editing),
-            cadrage.zone,
+            (cadrage.zone, essais::lampe(&overlay, (store, kit), pass)),
         );
+        essais::poser(pixmap, &overlay, (store, kit), (pass, cadrage.zone, false));
         crate::perf::stage("halos");
     }
     // 6. Annotations (cartes de texte, pense-betes, fleches + edition in-place). Sur la voie
@@ -235,6 +246,7 @@ fn dessiner_les_choix(
         return;
     }
     super::handles::dessiner_le_cadre_du_groupe(kit, pixmap, store, pass);
+    super::plus::dessiner((kit, pass), pixmap, &ui.plus);
     // La zone de gabarit choisie : ses prises, comme celles d'un nœud choisi (PRESET-1).
     let choisie = ui.zones.choisie.as_deref();
     super::zone::orner_la_zone_choisie(pixmap, kit.theme, (store, pass), choisie);
@@ -268,6 +280,7 @@ fn dessiner_ce_qui_vient_d_ailleurs(
 ) {
     super::arrivage::dessiner_les_arrivages(kit, pixmap, overlay.arrivages, vue);
     super::acces::dessiner(kit, pixmap, overlay.acces, vue.1);
+    super::acces::dessiner_les_points(kit, pixmap, overlay.non_lus);
     super::curseurs::dessiner_les_curseurs(kit, pixmap, overlay.curseurs, vue);
 }
 
@@ -306,32 +319,6 @@ fn dessiner_les_reperes_du_geste(
     }
 }
 
-/// **Le fond de cette image**, tel que la carte a besoin de le connaître.
-///
-/// Rien n'est décidé ici : le pas de la grille, le rayon d'un point, son opacité et son
-/// extinction viennent du socle ([`super::scene::grid`]), qui les tient de la fiche 06.
-pub(crate) fn fond_a_peindre(
-    theme: &super::Theme,
-    vp: &Viewport,
-    header_h: f32,
-) -> crate::present::fond_gpu::Fond {
-    let canvas = theme.bg_canvas;
-    let (pas, rayon, opacite) = super::scene::grid::grid_params(vp).unwrap_or((0.0, 0.0, 0.0));
-    crate::present::fond_gpu::Fond {
-        rouge: canvas.red(),
-        vert: canvas.green(),
-        bleu: canvas.blue(),
-        echelle: vp.scale as f32,
-        vue_x: super::scene::grid::phase(vp.x, pas, vp.scale),
-        vue_y: super::scene::grid::phase(vp.y, pas, vp.scale),
-        pas: pas as f32,
-        rayon,
-        opacite,
-        gris: f32::from(super::scene::grid::grid_grey()) / 255.0,
-        header: header_h,
-    }
-}
-
 /// **Les lueurs que l'écran montre**, et où chacune se pose : la couleur et la sûreté que l'IA a
 /// données à chaque texte (PARENTE-2), lues comme la voie processeur les lit ([`halo::draw_halos`]).
 ///
@@ -349,15 +336,20 @@ pub(super) fn lueurs_a_poser(
     // À toute échelle, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
     // du document — un nœud en glissade, un nœud qu'on édite.
     for ann in recolte::a_dessiner(board, pass, (edition, retard)) {
-        let eclat = halo::Eclat::de(ann, designees);
+        let papier = super::card::papier_du(kit).de(ann, edition);
+        let eclat = halo::Eclat::de(ann, designees).sur(papier);
+        let eclat = eclat.allume(store.est_allume(ann.id()));
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
         let Some(montree) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
         else {
             continue;
         };
-        let (teinte, surete) = kit.sens.lueur(ann);
+        let (teinte, surete) = halo::lueur_montree(store, kit, ann);
         let alpha = halo::alpha_montre(eclat, surete, store.presence(ann.regard()));
+        if alpha == 0 {
+            continue;
+        }
         let Some(boite) = halo::halo_geometry(montree, (&pass.vp, pass.echelle()), cadre, eclat)
         else {
             continue;
@@ -490,6 +482,13 @@ impl Renderer {
             (pass, overlay.designees, edition),
             (ecran, retard),
         );
+        let lumieres = essais::lumieres(overlay, (store, kit), (pass, edition));
+        let lumiere = lumiere::lumiere_a_poser(
+            &self.pavage,
+            (store, kit, pass),
+            (overlay.designees, edition),
+            (ecran, retard),
+        );
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
         let zones = premier_rang((store, kit), pass, ecran);
@@ -503,6 +502,8 @@ impl Renderer {
         crate::perf::stage("fleches");
         Confie {
             lueurs,
+            lumieres,
+            lumiere,
             zones,
             membranes,
             fleches,
@@ -582,6 +583,8 @@ impl Renderer {
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);
         crate::perf::stage("composants");
         confie.fond = Some(fond_a_peindre(&self.theme, &vp, header_h));
+        let vues = (pass, &self.reduites.sous_vues[..]);
+        confie.points_effaces = fond::points_effaces((store, kit), vues, (edition, taille));
         (confie.lot, confie.lot_propose) = (lot, lot_propose);
         // Les panneaux, le releve des bandes et le lisere appartiennent a la peinture : la chrome
         // se dessine APRES le renderer, donc rien de juste ne peut en etre dit ici.

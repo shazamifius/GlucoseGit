@@ -298,6 +298,15 @@ impl GlucoseApp {
         s_attrape.then_some(cadre)
     }
 
+    /// Une prise de ce qui est choisi — poignée, bande de rotation — est-elle en ce point ?
+    pub(crate) fn une_prise_est_en(&self, point: (f64, f64)) -> bool {
+        self.store.active_board().is_some_and(|board| {
+            let noeuds = self.noeuds_du_rendu(board);
+            let entree = self.entree_du_clic(board, point, Some(&noeuds));
+            glucose_core::hit_priority::est_sur_une_prise(&entree)
+        })
+    }
+
     /// Résout l'élément sous le clic à l'aide de hit_priority.
     pub fn pick_candidate_at(&self, wx: f64, wy: f64) -> Option<PickCandidate> {
         self.pick_candidates_at(wx, wy).into_iter().next()

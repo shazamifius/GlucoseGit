@@ -281,3 +281,189 @@ fn ctrl_f_pendant_la_saisie_valide_et_cherche() {
         assert_eq!(etat(&app).but, but);
     }
 }
+
+/// Les fonctions que la recherche nomme, telles qu'elle les écrit.
+fn fonctions(app: &GlucoseApp) -> Vec<String> {
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    (q.choix.iter())
+        .filter(|(_, r)| matches!(r, Reponse::De(crate::ui::question::Famille::Fonction, _)))
+        .map(|(l, _)| l.clone())
+        .collect()
+}
+
+/// **`Ctrl+F` trouve aussi une fonction** (fiche 666), sous les textes : Entrée va au texte, la fonction attend qu'on la choisisse.
+#[test]
+fn chercher_666_une_fonction_se_trouve_sous_les_textes() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &board,
+        Annotation::text("mot", 50.0, 400.0, "Grouper les photos"),
+    );
+    app.store.set_selected_annotation_ids(vec!["pres".into()]);
+    app.executer(Commande::Chercher);
+    assert_eq!(fonctions(&app), ["Toutes les fonctions…"], "rien d'écrit");
+    ecrire(&mut app, "g");
+    assert!(fonctions(&app).is_empty(), "une lettre ne nomme rien");
+    ecrire(&mut app, "grouper");
+    let dites = fonctions(&app);
+    assert!(
+        dites
+            .iter()
+            .any(|f| f.starts_with("Grouper dans une membrane")),
+        "{dites:?}"
+    );
+    assert!(dites.len() <= 3);
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    assert_eq!(
+        q.choix[q.focus].1,
+        Reponse::Choix(0),
+        "le texte en évidence"
+    );
+    assert!(
+        matches!(q.choix[0].1, Reponse::Choix(0)),
+        "et le texte d'abord"
+    );
+    let combien = |app: &GlucoseApp| app.store.active_board().expect("").annotations.len();
+    let avant = combien(&app);
+    let rang = (q.choix.iter())
+        .find(|(l, _)| l.starts_with("Grouper dans"))
+        .expect("elle")
+        .1;
+    app.repondre_a_la_question(Some(rang));
+    assert_eq!(
+        combien(&app),
+        avant + 1,
+        "elle a groupé ce qui était choisi"
+    );
+}
+
+/// Ce qui ne s'applique pas ne se nomme pas, et la recherche ne se propose pas elle-même.
+#[test]
+fn chercher_666_seulement_ce_qui_s_applique() {
+    let mut app = app();
+    app.store.clear_selection();
+    app.executer(Commande::Chercher);
+    ecrire(&mut app, "grouper");
+    assert!(
+        !fonctions(&app)
+            .iter()
+            .any(|f| f.starts_with("Grouper dans")),
+        "rien de choisi"
+    );
+    ecrire(&mut app, "chercher");
+    assert!(!fonctions(&app).iter().any(|f| f.starts_with("Chercher…")));
+}
+
+/// **Sans texte trouvé, Entrée ne lance rien** : la fonction se voit, il faut la choisir.
+#[test]
+fn chercher_666_entree_ne_lance_jamais_une_fonction() {
+    let mut app = app();
+    app.store.set_selected_annotation_ids(vec!["pres".into()]);
+    app.executer(Commande::Chercher);
+    ecrire(&mut app, "supprimer");
+    assert!(!fonctions(&app).is_empty(), "elle se voit");
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    assert!(q.choix.get(q.focus).is_none(), "rien en évidence");
+}
+
+/// Rien d'écrit, la dernière rangée mène à toutes les fonctions.
+#[test]
+fn chercher_666_toutes_les_fonctions() {
+    let mut app = app();
+    app.executer(Commande::Chercher);
+    app.repondre_a_la_question(Some(Reponse::De(crate::ui::question::Famille::Fonction, 0)));
+    assert_eq!(etat(&app).but, But::Lancer);
+}
+
+/// **Un grand document n'arrête pas la fenêtre** (INDEX-2) : elle s'ouvre avant qu'il soit lu, dit qu'il se lit, et montre ce qu'elle
+/// trouve sans qu'on retape rien. Un document qui change ensuite ne vide pas la liste.
+#[test]
+fn index_704_un_grand_document_se_lit_pendant_qu_on_ecrit() {
+    let mut app = app();
+    let b = app.store.active_board_mut().expect("un tableau");
+    for i in 0..60_000 {
+        let dit = format!("La version {i} du plan {}", i % 700);
+        b.annotations
+            .push(Annotation::text(format!("t{i}"), 0.0, 0.0, dit));
+    }
+    app.executer(Commande::Chercher);
+    assert!(
+        app.ui.index_de_recherche.lu().is_none(),
+        "elle s'ouvre avant"
+    );
+    ecrire(&mut app, "version 59999");
+    let dit = |app: &GlucoseApp| {
+        app.ui
+            .question
+            .as_ref()
+            .expect("la palette")
+            .0
+            .texte
+            .clone()
+    };
+    assert_eq!(dit(&app), "Je lis le document…");
+    let mut images = 0;
+    while app.ui.index_de_recherche.lu().is_none() {
+        app.suivre_la_palette();
+        images += 1;
+        assert!(images < 100_000, "il ne finit pas");
+    }
+    assert!(images > 1, "{images}");
+    assert!(dit(&app).starts_with("1 résultat."), "{}", dit(&app));
+
+    let un = app.store.project.active_board_id.clone();
+    let neuf = Annotation::text("neuf", 0.0, 0.0, "La version 59999 encore");
+    app.store.add_annotation(&un, neuf);
+    ecrire(&mut app, "version 5999");
+    assert!(!dit(&app).starts_with("Je lis"), "la liste d'avant reste");
+    while app.ui.index_de_recherche.lu().is_none() {
+        app.suivre_la_palette();
+    }
+    assert!(dit(&app).starts_with("17 résultats."), "{}", dit(&app));
+}
+
+/// **L'interface neuve ne perd aucun bouton de l'ancienne barre** : le mot écrit dessus, tapé dans « Chercher », nomme sa fonction, au
+/// PC et au téléphone, rien de choisi comme quelque chose de choisi. Tous ceux qui manquent se disent d'un coup.
+#[test]
+fn chercher_708_chaque_bouton_de_l_ancienne_barre_se_tape() {
+    use crate::commandes::barre::{du_bouton, Chemin};
+    let ancienne = GlucoseApp::new();
+    let typo = &ancienne.renderer.typography;
+    let barre = crate::ui::boutons::layout_topbar(3000.0, &ancienne.ui, typo, 2);
+    let (mut manquent, mut vus) = (Vec::new(), 0);
+    for (telephone, choisi) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut app = app();
+        app.ui.neuve = Some(Default::default());
+        app.ui.documents_ranges = telephone;
+        app.store.clear_selection();
+        if choisi {
+            app.store.set_selected_annotation_ids(vec!["pres".into()]);
+        }
+        app.executer(Commande::Chercher);
+        for b in &barre.buttons {
+            let Chemin::Commande(voulue) = du_bouton(&b.action) else {
+                assert_eq!(b.nom, "Trans-domaines", "le seul qui n'est pas fait");
+                continue;
+            };
+            if !app.s_applique(voulue) {
+                // Un seul texte choisi : le bouton aussi répond qu'il n'y a rien à ranger.
+                assert_eq!((b.nom, choisi), ("Ranger", true));
+                continue;
+            }
+            ecrire(&mut app, b.nom);
+            let dites = etat(&app).fonctions;
+            let montrees = fonctions(&app).len();
+            vus += 1;
+            if !dites.iter().take(montrees).any(|c| *c == voulue) {
+                let dites: Vec<_> = dites.iter().map(|c| c.nom()).collect();
+                manquent.push(format!(
+                    "« {} » (téléphone {telephone}, choisi {choisi}) : {dites:?}",
+                    b.nom
+                ));
+            }
+        }
+    }
+    assert!(vus > 60, "{vus} boutons tapés");
+    assert!(manquent.is_empty(), "{}", manquent.join("\n"));
+}

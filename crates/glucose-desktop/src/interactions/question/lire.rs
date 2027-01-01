@@ -9,7 +9,7 @@ impl GlucoseApp {
         let (question, _) = self.ui.question.as_ref()?;
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let screen = self.screen_frame(largeur, hauteur);
-        let ecran = (self.ui.ecran_visible((screen.width, screen.height))).cotes();
+        let ecran = self.ui.ecran_de_la_question((screen.width, screen.height));
         let typo = &self.renderer.typography;
         Some(placer(question, typo, ecran, screen.scale))
     }

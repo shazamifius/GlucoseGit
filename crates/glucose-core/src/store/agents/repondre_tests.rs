@@ -269,3 +269,33 @@ fn mcp_repondre_ses_membranes_englobantes_ne_debordent_pas() {
         "dessous, derrière le voisin"
     );
 }
+
+/// **Du côté montré, et de lui seul** (fiche 676) : face au milieu du côté ; un voisin pousse plus loin, jamais ailleurs.
+#[test]
+fn plus_676_la_place_reste_du_cote_montre() {
+    use crate::plus::Cote;
+    let taille = (240.0, 100.0);
+    for cote in Cote::TOUS {
+        let (mut store, board, t) = une_note();
+        let place = |s: &Store| {
+            let p = s.place_de_ce_cote(&board, "n", taille, cote);
+            let p = p.expect("une place");
+            Rect::new(p.x, p.y, taille.0, taille.1)
+        };
+        let seule = place(&store);
+        let (x, y) = cote.poser(cote.au_large(cote.milieu(t), ECART), taille);
+        assert_eq!((seule.left, seule.top), (x, y), "{cote:?}");
+        let c = seule.center();
+        let voisin = crate::types::BoardImage::new("v", c.x, c.y, 300.0, 300.0);
+        store.add_image(&board, voisin);
+        let v = store.image(&board, "v").expect("le voisin").rect();
+        let poussee = place(&store);
+        let au_dela = match cote {
+            Cote::Droite => poussee.left >= v.right(),
+            Cote::Dessous => poussee.top >= v.bottom(),
+            Cote::Gauche => poussee.right() <= v.left,
+            Cote::Dessus => poussee.bottom() <= v.top,
+        };
+        assert!(au_dela, "{cote:?} : {poussee:?} contre {v:?}");
+    }
+}

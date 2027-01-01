@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "🐞 508 — le rang d'alors sert encore",
+  "fichier": "crates/glucose-core/src/store/storyboard/champ_vu.rs",
+  "avant": "        if noms == vu.noms {",
+  "apres": "        if vu.rang < noms.len() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_508"
+  ]
+ },
+ {
+  "nom": "🐞 508 — le premier homonyme est pris",
+  "fichier": "crates/glucose-core/src/store/storyboard/champ_vu.rs",
+  "avant": "premier.filter(|_| rangs.next().is_none())",
+  "apres": "premier",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_508"
+  ]
+ },
+ {
+  "nom": "🐞 508 — on écrit au rang d'alors",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard/ecrire.rs",
+  "avant": "Some(vu) => (self.store.retrouver_le_champ((board, sb), vu)).map(Texte::Champ),",
+  "apres": "Some(_) => Some(texte),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_508"
+  ]
+ },
+ {
+  "nom": "🐞 508 — les mots sans place se perdent",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard/ecrire.rs",
+  "avant": "None if ecrit.trim().is_empty() => {}",
+  "apres": "None if ecrit.len() < 1000 => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_508"
+  ]
+ },
+ {
+  "nom": "🐞 509 — la question ne retient rien",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "question.choisis = Some(self.store.choisis());",
+  "apres": "question.choisis = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_509"
+  ]
+ },
+ {
+  "nom": "🐞 509 — ce qui vient de se coller n'est plus choisi",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "self.store.redonner_le_choix(&ecarte);",
+  "apres": "let _ = ecarte;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_509"
+  ]
+ },
+ {
+  "nom": "🐞 509 — un nœud parti se choisit",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "c.iter().filter(|id| s.id_exists(id)).cloned().collect()",
+  "apres": "{ let _ = s; c.iter().cloned().collect() }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_509"
+  ]
+ },
+ {
+  "nom": "🐞 509 — le choix de la réponse se perd",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "if ici.est_vide() || ici.montre_comme(&choix.remis) {",
+  "apres": "if ici.est_vide() || !ici.est_vide() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_509"
+  ]
+ }
+]

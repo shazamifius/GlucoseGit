@@ -58,7 +58,7 @@ nix develop "$racine" --no-write-lock-file -c env -u DISPLAY -u NIRI_SOCKET HOME
   > "$sortie/sortie.txt" 2>&1
 code=$?
 echo "CODE $code" >> "$sortie/sortie.txt"
-cp "$temp/glucose-chronique/derniere-session.txt" "$sortie/chronique.txt" 2>/dev/null
+cp "$maison/cache/glucose/glucose-chronique/derniere-session.txt" "$sortie/chronique.txt" 2>/dev/null
 journal=$(ls -t "$maison/state/glucose/journal-technique/"20*.txt 2>/dev/null | head -1)
 [ -n "$journal" ] && cp "$journal" "$sortie/journal.txt"
 

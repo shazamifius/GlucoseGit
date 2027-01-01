@@ -182,6 +182,14 @@ pub struct Theme {
     /// gris »*, *« le gris sombre et neutre des blocs d'aujourd'hui »* — la valeur du canevas, sur
     /// laquelle un bloc se posait. La couleur qu'on choisit pour un texte va à son halo (fiche 105).
     pub card_paper: Color,
+    /// **Texte nu** (fiche 670) : au repos, un texte se pose sans son papier. Un réglage de l'utilisateur, pas une couleur : il
+    /// n'est dans aucune couche, et son papier garde la sienne pour le moment où l'on écrit.
+    pub texte_nu: bool,
+    /// **La feuille va jusqu'en haut de l'écran** (fiche 708) : sa grille passe sous la bande de l'interface neuve, qui la
+    /// redessine. Posé avant chaque image par le rendu, comme elle s'allume.
+    pub feuille_entiere: bool,
+    /// **La lumière de loin** (fiche 675), son réglage : elle n'éclaire que des textes nus ([`Theme::eclaire`]).
+    pub lumiere_de_loin: bool,
     /// Le fond d'un texte sélectionné pendant une saisie. Bleu, et non blanc : la chrome est
     /// monochrome (fiche 06 § 1.3) mais une sélection de texte est du **contenu**, et le blanc
     /// translucide se confondrait avec l'encre du texte qu'elle doit laisser lisible.

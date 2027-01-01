@@ -3,7 +3,7 @@
 //! nom à gauche et sa précision à droite.
 
 use super::fenetre::Montree;
-use super::{cerner, dans, filet, rails, remplir, BOUTON, PAD};
+use super::{cerner, dans, filet, interrupteurs, rails, remplir, PAD};
 use super::{Placee, Question, Rangee, Reponse};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -12,6 +12,8 @@ use tiny_skia::{Color, PixmapMut};
 /// La largeur d'une liste qui situe ses réponses : celle de la palette de VS Code (600 points),
 /// où un nom et son dossier tiennent sur une ligne.
 pub(super) const LARGEUR_LISTE: f32 = 600.0;
+/// Le corps d'une précision écrite sous le nom, en part de celui du nom.
+const PETIT: f32 = 0.82;
 
 /// **Ce qu'une réponse dit de plus**, à droite de son nom, en encre discrète : le dossier d'un
 /// document et depuis quand il n'a pas été touché. Introuvable, la rangée entière se dit en rouge.
@@ -25,6 +27,10 @@ pub struct Precision {
     /// **Les membranes du résultat**, de la plus lointaine à la plus proche (fiche 270) : un rail
     /// chacune, à gauche du nom.
     pub rails: Vec<super::rails::Rail>,
+    /// **Le titre du groupe qui commence à cette réponse** (fiche 688), au-dessus d'elle et de ses membranes.
+    pub groupe: Option<String>,
+    /// **Sous le nom, et non à sa droite** (fiche 708) : le nom prend toute la largeur, ce qu'on en dit de plus passe dessous.
+    pub dessous: bool,
     /// **La vignette et l'étoile d'un document** (RECENTS-3) ; aucune ailleurs que dans leur liste.
     pub tuile: Option<super::tuiles::Tuile>,
 }
@@ -36,15 +42,17 @@ fn precision_de(precisions: &[(Reponse, Precision)], reponse: Reponse) -> Option
         .map(|(_, p)| p)
 }
 
-/// La place des noms de membranes qui s'écrivent au-dessus d'une réponse (fiche 270).
+/// La place de ce qui s'écrit au-dessus d'une réponse : le titre de son groupe, les noms de ses membranes (fiche 270).
 fn noms_au_dessus(precision: Option<&Precision>, corps: f32) -> f32 {
-    precision.map_or(0.0, |p| rails::hauteur_des_noms(&p.rails, corps))
+    precision.map_or(0.0, |p| {
+        rails::hauteur_des_noms(&p.rails, corps) + rails::hauteur_du_groupe(&p.groupe, corps)
+    })
 }
 
 /// **La hauteur de la réponse de ce rang**, les noms de ses membranes compris.
 pub(super) fn hauteur_de(q: &Question, rang: usize, corps: f32, s: f32) -> f32 {
     let precision = precision_de(&q.precisions, q.choix[rang].1);
-    noms_au_dessus(precision, corps) + BOUTON * s
+    noms_au_dessus(precision, corps) + interrupteurs::hauteur(q, q.choix[rang].1) * s
 }
 
 /// **Place ces rangées** l'une sous l'autre depuis `haut`. La rangée d'une réponse ne compte pas les
@@ -66,8 +74,8 @@ pub(super) fn placer(
             };
             let precision = precision_de(&q.precisions, *reponse);
             haut += noms_au_dessus(precision, corps);
-            let rangee = (x, haut, largeur, BOUTON * s);
-            haut += BOUTON * s;
+            let rangee = (x, haut, largeur, interrupteurs::hauteur(q, *reponse) * s);
+            haut += rangee.3;
             let avance = |c| typo.advance(c, corps, Face::Regular);
             // Une réponse précisée se coupe au dessin, à la place que sa précision lui laisse.
             let libelle = match precision.is_some() {
@@ -88,7 +96,8 @@ pub(super) fn dessiner(
     s: f32,
 ) {
     let x = p.carte.0;
-    for (rang, (rangee, libelle, reponse)) in p.boutons.iter().enumerate() {
+    for (rang, bouton) in p.boutons.iter().enumerate() {
+        let (rangee, libelle, reponse) = bouton;
         // Un nom se lit avec la rangée qu'il annonce : le filet passe au-dessus de lui.
         let precision = precision_de(&p.precisions, *reponse);
         let haut = rangee.1 - noms_au_dessus(precision, p.corps.1);
@@ -103,6 +112,9 @@ pub(super) fn dessiner(
         // Ce qu'Entrée donnerait : le filet blanc de la sélection, en retrait des filets.
         if rang == p.focus {
             cerner(pixmap, *rangee, (3.0 * s).round(), theme.selection_frame);
+        }
+        if interrupteurs::dessiner(pixmap, p, (typo, theme), bouton, s) {
+            continue;
         }
         let ecrire = |pixmap: &mut PixmapMut, texte: &str, gauche: f32, (color, face)| {
             let haut = rangee.1 + (rangee.3 - p.corps.1) / 2.0;
@@ -189,10 +201,15 @@ fn rangee_precisee(
     ecrire: &dyn Fn(&mut PixmapMut, &str, f32, Encre),
 ) {
     // Les rails prennent la gauche de la rangée ; le nom commence après eux.
-    let decal = rails::pas(corps) * precision.rails.len() as f32;
+    let colonnes = precision.rails.iter().filter(|r| !r.est_un_titre()).count();
+    let decal = rails::pas(corps) * colonnes as f32;
     rails::dessiner(pixmap, &precision.rails, rangee, corps);
     let encre = (typo, theme);
     rails::dessiner_les_noms(pixmap, encre, &precision.rails, (rangee, marge), corps);
+    if let Some(titre) = &precision.groupe {
+        let haut = rangee.1 - noms_au_dessus(Some(precision), corps);
+        rails::dessiner_le_groupe(pixmap, encre, titre, (rangee, marge, haut), corps);
+    }
     let decalee = (rangee.0 + decal, rangee.1, rangee.2 - decal, rangee.3);
     let decalee = super::tuiles::reserver(decalee, precision.tuile.as_ref(), marge);
     let rangee = &decalee;
@@ -204,6 +221,16 @@ fn rangee_precisee(
     let surplus = (eclats.iter())
         .map(|&(a, b)| largeur(&libelle[a..b], Face::Bold) - largeur(&libelle[a..b], Face::Regular))
         .sum();
+    if precision.dessous {
+        let dessous = (rangee, marge, interieur);
+        return sur_deux_lignes(
+            pixmap,
+            (typo, theme),
+            corps,
+            dessous,
+            (&libelle, &eclats, precision),
+        );
+    }
     let place = precisee(
         typo,
         corps,
@@ -222,6 +249,36 @@ fn rangee_precisee(
     }
     let gauche = place.gauche_de_la_precision;
     ecrire(pixmap, &place.precision, gauche, (encre, Face::Regular));
+}
+
+/// Le nom sur toute la largeur, ce qu'on cherchait en gras ; dessous, plus petite et plus pâle, sa précision.
+fn sur_deux_lignes(
+    pixmap: &mut PixmapMut,
+    (typo, theme): (&Typography, &Theme),
+    corps: f32,
+    (rangee, marge, interieur): (&Rangee, f32, f32),
+    (nom, eclats, precision): (&str, &[(usize, usize)], &Precision),
+) {
+    let ecrire = |pixmap: &mut PixmapMut, texte: &str, (x, y), size: f32, (color, face)| {
+        typo.draw_text(pixmap, texte, x, y, TextStyle { size, color, face });
+        typo.measure_text(texte, size, face).0
+    };
+    let milieu = rangee.1 + rangee.3 / 2.0;
+    let petit = corps * PETIT;
+    let avance = |c| typo.advance(c, corps, Face::Bold);
+    let nom = crate::renderer::wrap::tronquer(nom, interieur, avance);
+    let mut x = rangee.0 + marge;
+    for (morceau, eclat) in morceaux(&nom, eclats) {
+        let encre = match eclat {
+            true => (theme.text_accent, Face::Bold),
+            false => (theme.text_primary, Face::Regular),
+        };
+        x += ecrire(pixmap, morceau, (x, milieu - corps * 1.2), corps, encre);
+    }
+    let avance = |c| typo.advance(c, petit, Face::Regular);
+    let dit = crate::renderer::wrap::tronquer(&precision.texte, interieur, avance);
+    let ici = (rangee.0 + marge, milieu + corps * 0.25);
+    ecrire(pixmap, &dit, ici, petit, (theme.text_muted, Face::Regular));
 }
 
 /// **Le mot trouvé se lit** : une phrase dont le premier éclat tomberait au-delà du premier tiers de

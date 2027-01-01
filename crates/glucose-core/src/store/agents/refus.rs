@@ -40,7 +40,7 @@ pub enum Refus {
     NomVide,
     /// On ne range que dans un dossier de ce tableau (RANGER-1).
     PasUnDossier(String),
-    /// Un dossier ne se range pas en lui-même (RANGER-1).
+    /// Un dossier ne se range ni en lui-même (RANGER-1), ni dans ce qu'il ouvre (🐞 505).
     DansSoiMeme(String),
     /// Une flèche ne relie pas un nœud à lui-même : la main non plus ne le peut pas (ARROW-2,
     /// BOUT-1 ; trouvé par le singe, fiche 230 § 4).
@@ -110,7 +110,10 @@ impl std::fmt::Display for Refus {
                 "« {id} » est un dossier : aucune membrane ne le porte, il se place par « x » et « y »"
             ),
             Self::PasUnDossier(d) => write!(f, "« {d} » n'est pas un dossier de ce tableau"),
-            Self::DansSoiMeme(d) => write!(f, "le dossier « {d} » ne se range pas en lui-même"),
+            Self::DansSoiMeme(d) => write!(
+                f,
+                "« {d} » ne se range ni en lui-même, ni dans ce qu'il contient, ni dans son miroir"
+            ),
             Self::SurSoiMeme(n) => write!(f, "une flèche ne relie pas « {n} » à lui-même"),
             Self::Verrouillee(i) => write!(
                 f,

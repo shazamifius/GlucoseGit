@@ -14,6 +14,7 @@
 
 use crate::agents::executer::neuf::Nouvelles;
 use crate::app::GlucoseApp;
+use crate::commandes::Commande;
 
 /// Ce qu'une lecture a trouvé, compté pour la phrase.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -25,6 +26,16 @@ pub(crate) struct Compte {
 }
 
 impl GlucoseApp {
+    /// Ce que les autres ont changé, ou la plus ancienne réponse qu'il n'a pas lue.
+    pub(crate) fn montrer_du_neuf(&mut self, commande: Commande) {
+        match commande {
+            Commande::ReponseSuivante => {
+                self.aller_a_la_reponse_suivante();
+            }
+            _ => self.montrer_ce_qui_est_neuf(),
+        }
+    }
+
     /// **« Quoi de neuf »** : choisit et cadre ce que les autres ont changé sur ce tableau depuis
     /// son dernier geste, et le dit.
     pub(crate) fn montrer_ce_qui_est_neuf(&mut self) {
@@ -87,12 +98,15 @@ pub(crate) fn phrase(c: &Compte, depuis: Option<String>) -> String {
     if c.ici + c.ailleurs + c.retires == 0 {
         return format!("{quand} : rien de neuf");
     }
-    let mut s = format!("{quand} : {} ici", noeuds(c.ici));
+    let mut s = format!("{quand} : {} ici", changements(c.ici));
     if !c.qui.is_empty() {
         s.push_str(&format!(", par {}", c.qui.join(", ")));
     }
     if c.ailleurs > 0 {
-        s.push_str(&format!(" ; {} sur d'autres tableaux", noeuds(c.ailleurs)));
+        s.push_str(&format!(
+            " ; {} sur d'autres tableaux",
+            changements(c.ailleurs)
+        ));
     }
     if c.retires > 0 {
         let r = if c.retires > 1 { "retirés" } else { "retiré" };
@@ -104,11 +118,11 @@ pub(crate) fn phrase(c: &Compte, depuis: Option<String>) -> String {
     s
 }
 
-fn noeuds(n: usize) -> String {
+fn changements(n: usize) -> String {
     match n {
-        0 => "aucun nœud".to_string(),
-        1 => "1 nœud".to_string(),
-        n => format!("{n} nœuds"),
+        0 => "aucun changement".to_string(),
+        1 => "1 changement".to_string(),
+        n => format!("{n} changements"),
     }
 }
 

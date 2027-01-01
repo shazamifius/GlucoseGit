@@ -28,7 +28,7 @@ use crate::interactions::video::Choix;
 use crate::interactions::zoom_clavier::Zoom;
 use crate::ui::UiState;
 use glucose_core::store::colonnes::ADisposer;
-use glucose_core::store::{Store, Voisine};
+use glucose_core::store::{StackMove, Store, Voisine};
 use glucose_core::types::Annotation;
 
 impl GlucoseApp {
@@ -38,8 +38,10 @@ impl GlucoseApp {
     pub(crate) fn s_applique(&self, commande: Commande) -> bool {
         match commande {
             Commande::SortirDeLaMembrane => self.focus.membrane().is_some(),
+            Commande::Barre(b) => self.la_barre_s_applique(b),
             // Une histoire se lit dans le fichier du document (fiche 203).
             Commande::QuoiDeNeuf => self.disque.ecriture.is_some(),
+            Commande::ReponseSuivante => self.non_lus.reponses() > 0,
             // Un brouillon n'a pas d'emplacement à lui : « Enregistrer » lui en donnera un (233).
             Commande::OuvrirLEmplacement => self.emplacement_du_document().is_some(),
             // Au bout de l'échelle, ou déjà à 100 %, le zoom ne ferait rien (fiche 222).
@@ -106,11 +108,13 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::AllerAuNoeud
         | C::EntrerDansLaMembrane
         | C::OuvrirLeChoisi
+        | C::NommerLaMembrane
         | C::TournerDUnQuart
         | C::ArmerLaPhoto(_)
         | C::Relation(_)
         | C::Operateur(_)
         | C::Couleur(_)
+        | C::Entourer(_)
         | C::RoueDeCouleur => selon_le_choix(store, ui, commande),
         C::Annuler
         | C::Retablir
@@ -137,7 +141,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
             (ui.rangement.as_ref()).is_some_and(|r| r.fait.tableau() == store.active_board_id())
         }
         C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
-        C::Distribuer(_) | C::NoeudVoisin(_) => false,
+        C::Distribuer(_) | C::NoeudVoisin(_) | C::ReponseSuivante | C::Barre(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus
         // s'offrirait sans rien faire : l'épreuve « la loi dit vrai » la joue dans chaque scène,
         // et sa liste des commandes toujours offertes est écrite à part (`tests::toujours`).
@@ -155,6 +159,28 @@ fn la_video_peut_entrer(store: &Store, ui: &UiState) -> bool {
     })
 }
 
+/// **Ce que le choix décide seul**, sans rien de l'interface : la barre d'action, qui ne connaît que
+/// le document, lit la même loi que le menu et la palette (fiche 666).
+pub(crate) fn au_seul_choix(store: &Store, commande: Commande) -> bool {
+    if store.fenetre_des_liens().is_some() {
+        return false;
+    }
+    match commande {
+        C::Grouper => store.peut_grouper_la_selection(),
+        C::Repondre => {
+            !store.lecteur()
+                && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()
+        }
+        C::OuvrirLeChoisi => crate::interactions::ouvrir_le_choisi::a_ouvrir(store).is_some(),
+        C::NommerLaMembrane => crate::interactions::ouvrir_le_choisi::a_nommer(store).is_some(),
+        // Une photo verrouillée refuse qu'on la change : le proposer mentirait.
+        C::TournerDUnQuart | C::ArmerLaPhoto(_) => (store.selected_image_ids.iter())
+            .filter_map(|id| store.image(&store.project.active_board_id, id))
+            .any(|i| !i.locked),
+        _ => false,
+    }
+}
+
 /// **Ce que le choix décide**, pour les commandes qui portent sur lui. La fenêtre des liens
 /// ouverte, seules celles qui la regardent s'offrent : les autres la fermeraient d'abord.
 fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
@@ -164,7 +190,9 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
     let noeuds = !store.selected_image_ids.is_empty() || !store.selected_annotation_ids.is_empty();
     match commande {
         // Un dossier seul ne se copie, ne se duplique ni ne s'empile encore (DOSSIER-1).
-        C::Copier | C::Couper | C::Dupliquer | C::PremierPlan | C::ArrierePlan => noeuds,
+        C::Copier | C::Couper | C::Dupliquer => noeuds,
+        C::PremierPlan => change_l_ordre(store, StackMove::Front),
+        C::ArrierePlan => change_l_ordre(store, StackMove::Back),
         // Une zone de gabarit ou une case choisie se retire seule.
         C::Supprimer => {
             store.compte_de_la_selection() > 0
@@ -175,7 +203,6 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         // Deux nœuds au moins, l'un pas encore sur le bord (fiche 223).
         C::Aligner(s) => store.peut_aligner_la_selection(&store.project.active_board_id, s.bord()),
         C::Empiler => store.peut_empiler_la_selection(&store.project.active_board_id),
-        C::Grouper => store.peut_grouper_la_selection(),
         C::ChoisirLesRelies => store.peut_choisir_les_relies(),
         C::Normaliser(m) => store.peut_normaliser_la_selection(&store.project.active_board_id, m),
         C::RemplacerParLImage => !liens_choisis(store).is_empty(),
@@ -185,9 +212,6 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::EnregistrerLeScriptSous => ui.script_a_son_fichier,
         C::MontrerLAncienScript => ui.ancien_du_script,
         C::Dater => noeuds,
-        C::Repondre => {
-            !store.lecteur() && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()
-        }
         C::SuivreLeLien => une_fleche_seule(store),
         // Une flèche sans coude n'a rien à redresser : la proposer mentirait.
         C::RedresserLaFleche => store.selected_arrows().iter().any(|a| {
@@ -198,7 +222,6 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
             .any(|id| store.peut_montrer_les_liens(id)),
         C::AllerAuNoeud => noeud_montre_choisi(store).is_some(),
         C::EntrerDansLaMembrane => !store.membranes_de_la_selection().is_empty(),
-        C::OuvrirLeChoisi => crate::interactions::ouvrir_le_choisi::a_ouvrir(store).is_some(),
         // Même déjà portée, une relation reste offerte : sinon le chiffre qui la pose volerait au
         // signet du même chiffre, la commande suivante de son accord.
         C::Relation(_) => !store.selected_arrows().is_empty(),
@@ -208,15 +231,9 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
             .iter()
             .any(|a| matches!(a, Annotation::Sticky { operator, .. } if *operator != voulu)),
         // Une couleur que tout ce qui est choisi porte déjà est sans objet, comme un opérateur.
-        C::Couleur(rang) => {
-            let voulue = match rang.map(crate::ui::couleurs::teinte) {
-                Some(None) => return false,
-                Some(teinte) => teinte,
-                None => None,
-            };
-            store.couleurs_choisies().iter().any(|c| *c != voulue)
-        }
+        C::Couleur(rang) => change_la_couleur(store, rang),
         C::RoueDeCouleur => !store.couleurs_choisies().is_empty(),
+        C::Entourer(voulu) => store.peut_entourer(voulu),
         _ => selon_les_photos(store, ui, commande),
     }
 }
@@ -229,10 +246,6 @@ fn selon_les_photos(store: &Store, ui: &UiState, commande: Commande) -> bool {
         | C::Affichage(_)
         | C::Verrouiller
         | C::StoryboardDeLaSelection => !store.selected_image_ids.is_empty(),
-        // Une photo verrouillée refuse qu'on la change : le proposer mentirait.
-        C::TournerDUnQuart | C::ArmerLaPhoto(_) => (store.selected_image_ids.iter())
-            .filter_map(|id| store.image(&store.project.active_board_id, id))
-            .any(|i| !i.locked),
         // Déjà à son origine, rien ne changerait (fiche 213).
         C::Remettre(remise) => images_a_remettre(store, remise),
         // Une image sans octets n'a rien à détourer, une image verrouillée refuse qu'on la change :
@@ -244,8 +257,8 @@ fn selon_les_photos(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::EnregistrerLImage => {
             store.selected_image_ids.len() == 1 && store.selected_annotation_ids.is_empty()
         }
-        // Rangées ailleurs par [`s_applique`], qui ne les envoie jamais ici.
-        _ => false,
+        // « Grouper », « Répondre », « Écrire », tourner, recadrer ; le reste est rangé ailleurs par [`s_applique`].
+        _ => au_seul_choix(store, commande),
     }
 }
 
@@ -284,6 +297,22 @@ fn selon_le_document(store: &Store, ui: &UiState, commande: Commande) -> bool {
         // voit. Les autres sont rangées ailleurs par [`s_applique`].
         _ => false,
     }
+}
+
+/// Un nœud choisi porte-t-il une autre couleur que celle de ce rang (sans rang, celle par défaut) ?
+fn change_la_couleur(store: &Store, rang: Option<u8>) -> bool {
+    let voulue = match rang.map(crate::ui::couleurs::teinte) {
+        Some(None) => return false,
+        Some(teinte) => teinte,
+        None => None,
+    };
+    store.couleurs_choisies().iter().any(|c| *c != voulue)
+}
+
+/// Passer devant, ou derrière, changerait-il quelque chose à l'écran ? Une photo sous un texte y
+/// reste : le proposer mentirait (536, fiche 706).
+fn change_l_ordre(store: &Store, vers: StackMove) -> bool {
+    store.l_ordre_se_verrait(&store.project.active_board_id, vers)
 }
 
 /// Les vidéos du choix.

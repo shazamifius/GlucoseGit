@@ -35,6 +35,17 @@ impl GlucoseApp {
         if !matches!(event, WindowEvent::CursorMoved { .. }) {
             self.vider_le_mouvement();
         }
+        // Ce qu'il avait sous les yeux avant ce geste est lu (LU-1). La souris qui passe n'est pas un geste.
+        match event {
+            WindowEvent::MouseWheel { .. } | WindowEvent::PinchGesture { .. } => {
+                self.la_main_a_lu()
+            }
+            WindowEvent::MouseInput { .. } | WindowEvent::KeyboardInput { .. } => {
+                self.la_main_a_lu()
+            }
+            WindowEvent::Touch(_) => self.la_main_a_lu(),
+            _ => {}
+        }
         match event {
             WindowEvent::ModifiersChanged(mods) => {
                 self.modifiers = match MAC {
@@ -271,6 +282,7 @@ impl GlucoseApp {
                 if let Some(pave) = &mut self.toucher.pave {
                     pave.cadrer(width, height);
                 }
+                self.replacer_l_accueil((width as f32, height as f32));
                 // Le clavier du téléphone vient de sortir, peut-être (CLAVIER-3).
                 self.garder_la_ligne_en_vue();
                 self.sonder();
@@ -278,6 +290,7 @@ impl GlucoseApp {
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
                 self.poser_l_echelle();
+                self.replacer_l_accueil(self.taille_de_la_fenetre());
                 self.l_ecran_a_pu_changer();
             }
             WindowEvent::Moved(_) => self.l_ecran_a_pu_changer(),
@@ -400,6 +413,8 @@ impl GlucoseApp {
     fn suivre_les_autres(&mut self) {
         // Sa dernière sélection, avant qu'une IA la lise ; elle part aux autres (REGARD-1).
         self.suivre_le_regard();
+        // Ce qu'il n'a pas lu, avant que d'autres n'écrivent : le document qu'on ouvre est lu (LU-1).
+        self.suivre_les_non_lus();
         // Ce que les agents demandent (AGENTS-1, fiche 75), et les IA du nuage (fiche 116).
         self.suivre_les_agents();
         self.suivre_la_porte_publique();

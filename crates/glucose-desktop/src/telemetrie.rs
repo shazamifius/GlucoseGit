@@ -281,8 +281,11 @@ fn question(texte: &str) -> crate::ui::question::Question {
 
 impl crate::app::GlucoseApp {
     /// **La question, une seule fois** : à l'ouverture de la fenêtre, s'il y a un serveur et que
-    /// personne n'a encore répondu.
+    /// personne n'a encore répondu. **Jamais à la première** (fiche 681) : on ne sait pas encore de quoi on parle.
     pub(crate) fn demander_la_telemetrie(&mut self) {
+        if !self.lancement.deja_ouvert {
+            return;
+        }
         // Une autre question est déjà là : celle-ci se posera à la prochaine ouverture.
         if !self.lancement.telemetrie.a_demander() || self.ui.question.is_some() {
             return;

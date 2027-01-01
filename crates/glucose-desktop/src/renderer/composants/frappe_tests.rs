@@ -232,6 +232,57 @@ fn bug_475_un_bloc_court_qui_grandit_change_ses_quatre_coins() {
     assert!(du_haut >= 60, "aveugle : {du_haut} fois les coins du haut");
 }
 
+/// **Un pointillé se compte sur tout le tour** (CONTOUR-1) : une ligne de plus, et chaque tiret bouge. La bande part alors du haut ;
+/// tant que la hauteur ne change pas, elle reste étroite. Un carré, lui, ne change que par le bas.
+#[test]
+fn contour_709_la_bande_suit_le_contour() {
+    use crate::renderer::card::contour::Bord;
+    use crate::renderer::card::Couleurs;
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    for (contour, entiere_si_elle_grandit) in [(Contour::Pointille, true), (Contour::Carre, false)]
+    {
+        for zoom in [0.7, 1.0, 1.6, 2.3, 4.1] {
+            let vp = Viewport {
+                scale: zoom,
+                x: 20.5,
+                y: 10.25,
+            };
+            let regime = Regime::de((vp, 1.5), Regard::immobile(), (3000, 3000), 0.0);
+            let en_saisie = |corps: &str| {
+                let mut c = carte(&renderer, &regime, corps);
+                let mut contenu = (*c.contenu).clone();
+                if let Contenu::Carte { teinte, .. } = &mut contenu {
+                    let mut bord = Bord::default();
+                    bord.tour.contour = contour;
+                    *teinte = Couleurs { bord, ..*teinte };
+                }
+                c.contenu = Arc::new(contenu);
+                c
+            };
+            let mut ancien = en_saisie("un\ndeux\ntrois\nquatre");
+            let mut pixels = ancien.rendre(kit).expect("une texture");
+            for (corps, grandit) in [
+                ("un\ndeux\ntroi\nquatre", false),
+                ("un\ndeux\ntroi\nquatre\ncinq", true),
+                ("un\ndeux\ntroi\nquatre\ncinq\nsix", true),
+                ("un\ndeux\ntroi\nquatre", true),
+            ] {
+                let neuf = en_saisie(corps);
+                let rangees = bande(kit, &ancien, &neuf).expect("une frappe les sépare");
+                assert_eq!(rangees.start == 0, grandit && entiere_si_elle_grandit);
+                assert!(repeindre(kit, &ancien, &mut pixels, &neuf));
+                let entiere = neuf.rendre(kit).expect("la texture entière");
+                assert!(
+                    pixels.data() == entiere.data(),
+                    "{contour:?}, {corps:?} à {zoom} : la bande {rangees:?} laisse un tiret d'avant"
+                );
+                ancien = neuf;
+            }
+        }
+    }
+}
+
 /// **Deux mises en page partagent leurs lignes de bord** : une lettre au milieu d'un long texte
 /// laisse en commun tout ce qui précède sa ligne, et tout ce qui suit son paragraphe.
 #[test]

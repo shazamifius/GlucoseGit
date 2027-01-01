@@ -2,9 +2,11 @@
 //! loi dit vrai — une commande offerte fait quelque chose, une commande tue n'aurait rien fait.
 
 use crate::app::GlucoseApp;
+use crate::commandes::barre::Barre;
 use crate::commandes::palette::{trouvees_pour, But};
 use crate::commandes::Commande;
 use crate::ui::context_menu::{layout_context_menu, MenuAction, MenuRow};
+use crate::ui::options_de_fleche::Trait;
 use glucose_core::types::{Annotation, BoardImage, Project, Viewport};
 use winit::keyboard::{Key, SmolStr};
 
@@ -100,6 +102,8 @@ struct Etat {
     fenetre: Option<String>,
     /// Le nœud dont on écrit le texte (`Entrée`, fiche 654).
     ecrit: Option<String>,
+    /// Le geste armé sur une photo (fiche 654).
+    arme: Option<crate::interactions::geste_de_photo::GesteDePhoto>,
     ouvert: (bool, bool, Option<String>, bool, bool),
     /// Les lentilles : la frise ouverte et la période qu'elle garde (FRISE-1), le domaine regardé
     /// (DOMAINE-1).
@@ -128,6 +132,7 @@ fn etat(app: &GlucoseApp) -> Etat {
         ),
         fenetre: app.store.fenetre_des_liens().map(|f| f.centre.clone()),
         ecrit: app.editing_session.as_ref().map(|s| s.ann_id.clone()),
+        arme: app.geste_arme(),
         ouvert: (
             app.ui.question.is_some(),
             app.ui.roue.is_some(),
@@ -253,6 +258,7 @@ fn toujours(c: Commande) -> bool {
             | C::GererLesPlugins
             | C::OublierLesAgents
             | C::ModeZen
+            | C::Barre(Barre::Tiroir(_) | Barre::Aimant)
     )
 }
 
@@ -274,21 +280,21 @@ fn systeme(c: Commande) -> bool {
 
 /// **La loi dit vrai** : sans elle — la fenêtre des liens fermée d'abord, puis le geste nu —, une
 /// commande qu'elle tait ne change rien, et une commande qu'elle offre change quelque chose ; et
-/// l'exécution, elle, refuse ce qu'elle tait. Sauf l'ordre, les colonnes et la relation d'une
-/// flèche, qui s'appliquent dès qu'ils ont un objet : un ordre ou une disposition déjà atteints
-/// ne se calculent qu'en les faisant, et une relation déjà portée reste offerte pour que son
+/// l'exécution, elle, refuse ce qu'elle tait. Sauf les colonnes et la relation d'une
+/// flèche, qui s'appliquent dès qu'elles ont un objet : une disposition déjà atteinte ne se
+/// calcule qu'en la faisant, et une relation déjà portée reste offerte pour que son
 /// chiffre ne vole pas au signet.
 #[test]
 fn test_applique_1_ce_qu_elle_offre_fait_quelque_chose_et_rien_d_autre() {
     let idempotentes = |c: Commande| {
         matches!(
             c,
-            Commande::PremierPlan
-                | Commande::ArrierePlan
-                | Commande::DisposerEnColonnes
+            Commande::DisposerEnColonnes
                 // Elle se calcule sur un fil : son effet vient plus tard.
                 | Commande::Ranger
                 | Commande::Relation(_)
+                // Une origine, une saisie, un éditeur : `Etat` ne les regarde pas.
+                | Commande::Barre(Barre::Origine | Barre::Fleche(Trait::Ecrire | Trait::TexteLie))
         )
     };
     // L'échelle de l'interface se retient sur le disque : un dossier à cette épreuve, pas celui

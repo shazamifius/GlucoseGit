@@ -93,12 +93,12 @@ pub(super) fn ce_qu_il_faut_dire(pairs: &mut BTreeMap<String, Pair>) -> Vec<Stri
 fn phrase(nom: &str, sur: bool) -> String {
     if sur {
         format!(
-            "« {nom} » a une version de Glucose trop ancienne : il ne voit pas ce que tu viens de \
-             poser. Mets Glucose à jour sur cet appareil."
+            "« {nom} » a un Glucose trop ancien : il ne voit pas ce que tu viens d'ajouter. C'est là-bas \
+             qu'il faut le mettre à jour."
         )
     } else {
         format!(
-            "« {nom} » ne voit peut-être pas ce que tu viens de poser : si son Glucose est ancien, \
+            "« {nom} » ne voit peut-être pas ce que tu viens d'ajouter : si son Glucose est ancien, \
              c'est lui qu'il faut mettre à jour, pas celui-ci."
         )
     }

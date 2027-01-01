@@ -1,0 +1,47 @@
+[
+  {
+    "nom": "731 : la fenêtre coupe ses couleurs à la lumière reçue",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/fenetre.rs",
+    "avant": "    let alpha = il_faut(0).max(il_faut(1)).max(il_faut(2)).clamp(0.0, 1.0);",
+    "apres": "    let alpha = prise[0].max(prise[1]).max(prise[2]).max(0.0 * il_faut(0));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_la_fenetre_a"
+    ]
+  },
+  {
+    "nom": "731 : la traîne redevient celle d'avant",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/fenetre.rs",
+    "avant": "    [1.0, 6.72, 29.1, 0.15, 0.27, 24.0],",
+    "apres": "    [1.0, 6.72, 29.1, 0.09, 0.15, 17.0],",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_la_fenetre_a"
+    ]
+  },
+  {
+    "nom": "731 : la carte graphique coupe encore",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu/fenetre.wgsl",
+    "avant": "    let alpha = clamp(max(max(il_faut.r, il_faut.g), il_faut.b), 0.0, 1.0);",
+    "apres": "    let alpha = max(max(prise.r, prise.g), prise.b);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_715_les_deux"
+    ]
+  }
+]

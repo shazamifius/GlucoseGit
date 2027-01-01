@@ -39,8 +39,10 @@
 
 mod ecran;
 pub mod ecrite;
+mod encre;
 mod gris;
 
+pub use encre::{contraste, encre, CONTRASTE_DE_LECTURE};
 pub use gris::gris;
 pub mod roue;
 pub use ecran::{srgb, DEMI_NIVEAU};
@@ -61,7 +63,7 @@ pub struct Oklch {
 }
 
 /// Un canal sRGB (`0..=1`) ramené à la lumière qu'il représente (IEC 61966-2-1).
-fn lineaire(c: f64) -> f64 {
+pub fn lineaire(c: f64) -> f64 {
     if c <= 0.04045 {
         c / 12.92
     } else {

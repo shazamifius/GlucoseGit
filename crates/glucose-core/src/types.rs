@@ -59,6 +59,7 @@ pub struct TemporalAnchor {
 
 mod annotation;
 mod board;
+mod contour;
 mod folder;
 mod image;
 mod image_point;
@@ -73,6 +74,7 @@ pub use annotation::{
     MembraneMode, Point2D, TextAnchor, TextSelection,
 };
 pub use board::{Board, FolderTreeNode, Pris, Viewport};
+pub use contour::{Contour, Tour};
 pub use folder::{
     couleur_de_dossier, opacite_de, teinte_de, CanvasFolder, FolderMirrorSource, FolderSortMode,
     COULEUR_DE_NAISSANCE, OPACITE_DE_NAISSANCE,

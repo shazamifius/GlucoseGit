@@ -18,8 +18,12 @@ pub struct Confie {
     pub balayage: std::time::Duration,
     /// Le fond, ou `None` quand la couche du dessous le porte encore.
     pub fond: Option<crate::present::fond_gpu::Fond>,
+    /// Les points de sa grille que les textes nus effacent (fiche 676).
+    pub points_effaces: crate::renderer::scene::points_effaces::PointsEffaces,
     /// Les lueurs des cartes visibles, dans l'ordre où le processeur les peindrait.
     pub lueurs: Vec<crate::present::lueurs_gpu::Lueur>,
+    /// Les lumières des essais allumés, juste après elles (fiche 715) ; vide, presque toujours.
+    pub lumieres: Vec<crate::renderer::essais::Lumiere>,
     /// **Le corps des zones visibles** (PRESET-1) : les mêmes rectangles que le processeur
     /// remplit, posés après le sol des régions et avant leurs frontières (REGION-1) — leurs textes
     /// restent dans la couche du dessous.
@@ -67,6 +71,8 @@ pub struct Confie {
     pub monde: crate::present::formes_gpu::Monde,
     /// Les lueurs de ces mêmes tuiles : elles se posent avant toutes les cartes (LUEUR-3).
     pub monde_lueurs: crate::present::lueurs_gpu::Monde,
+    /// **La lumière de loin** (fiche 675) : muette, elle ne porte rien.
+    pub lumiere: crate::present::lumiere_gpu::Lumiere,
     /// **Ce qui se prépare dans le temps qui reste, sans se poser** : la texture de chaque
     /// composant dessiné en formes, prête pour l'instant où, dézoomé, il retient dans l'écran.
     pub a_preparer: Vec<APoser>,

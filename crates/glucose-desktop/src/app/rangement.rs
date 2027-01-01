@@ -15,6 +15,7 @@
 use super::GlucoseApp;
 use crate::dock::{apply_organize_layout, OrganizeState};
 use crate::renderer::magasin::Moyenne;
+use glucose_core::compter::compte;
 use glucose_core::couleur::{self, Oklch, Tri};
 use glucose_core::layout::OrganizeSort;
 use glucose_core::store::PlaceRangee as Place;
@@ -98,10 +99,11 @@ impl GlucoseApp {
                 .store
                 .ranger_les_membranes(board_id, ids, state.gap, state.cols)
             {
-                0 => format!("{} membrane(s) : déjà rangées", ids.len()),
+                0 => format!("{} : déjà rangées", compte(ids.len(), "membrane")),
                 n => format!(
-                    "{} : {n} membrane(s) rangée(s), chacune avec son contenu",
-                    state.layout.title()
+                    "{} : {}, chacune avec son contenu",
+                    state.layout.title(),
+                    compte(n, "membrane rangée")
                 ),
             }
         }
@@ -226,11 +228,11 @@ impl GlucoseApp {
 /// Ce qu'un rangement a fait, en une phrase.
 fn compte_rendu(state: &OrganizeState, combien: usize, sans_couleur: usize) -> String {
     let quoi = if combien == 0 {
-        "tout le canvas".to_string()
+        "tout le tableau rangé".to_string()
     } else {
-        format!("{combien} image(s)")
+        compte(combien, "image rangée")
     };
-    let mut message = format!("{} : {quoi} rangé(es)", state.layout.title());
+    let mut message = format!("{} : {quoi}", state.layout.title());
     if sans_couleur > 0 {
         message.push_str(&format!(" — {sans_couleur} sans couleur, à la fin"));
     }

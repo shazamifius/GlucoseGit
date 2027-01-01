@@ -64,16 +64,16 @@ Tout ce qui change le document s'annule par `Ctrl+Z`. Le détail, touche par tou
 
 | | |
 |---|---|
-| **Naviguer** | zoom sous le curseur ou au clavier, pavé tactile (pincement compris), `F` cadre la sélection et `Alt+F` tout, `Alt+Z` revient d'où la vue est partie, signets de vue, minimap, onglets |
+| **Naviguer** | zoom sous le curseur ou au clavier, pavé tactile (pincement compris), `F` cadre la sélection et `Alt+F` tout, `Alt+Z` revient d'où la vue est partie, signets de vue, minicarte, onglets |
 | **Chercher** | `Ctrl+F` dans tout le document, sans majuscules ni accents |
 | **Images** | PNG, JPEG, WebP, GIF, BMP, HEIC ; coller, glisser-déposer — depuis un navigateur aussi —, les copier vers une autre application ; rotation, recadrage, opacité, niveaux de gris, pixels nets ; `Ctrl+B` retire les bordures d'un lot |
-| **Vidéos** | lues par les lecteurs du système, avec boucle, son et vitesse ; une vidéo gardée à côté a son affiche, qui voyage avec son nœud |
+| **Vidéos** | lues par les lecteurs du système, avec boucle, son et vitesse ; une vidéo gardée à côté a son affiche, qui voyage avec son bloc |
 | **Texte** | Markdown, tableaux, liens, formules LaTeX nettes à tout zoom, post-it, émojis en couleur |
 | **Relier** | flèches droites, courbes ou pliées qui contournent ce qu'elles croisent ; six relations ; une flèche peut partir d'une phrase précise et arriver à une autre |
 | **Organiser** | membranes qui emportent leur contenu (`Ctrl+G` en entoure la sélection), dossiers, domaines qui traversent les fichiers ; **aligner, distribuer, normaliser**, arranger par nom, par ordre d'ajout, au hasard — un rangement cherche sa place et ne recouvre rien |
 | **Storyboard** | des cases qui se remplissent, numérotées, des champs sous les cases, la lecture, l'export en planches (PDF ou PNG) |
 | **Exporter** | `Ctrl+E` : image PNG, Markdown, SVG ou page web, selon le nom donné |
-| **Travailler à plusieurs** | un canevas partagé par codes (lecteur ou éditeur), les mains simultanées donnent le même canevas chez tous |
+| **Travailler à plusieurs** | un document partagé par codes (lecteur ou éditeur), les mains simultanées donnent le même document chez tous |
 | **Régler l'interface** | les couleurs, les tiroirs, les raccourcis sont des données : un **preset** est l'interface entière (celui de Glucose, celui de PureRef) |
 | **Le téléphone** | Android : le même Glucose, pensé pour les doigts — gestes tactiles, presse-papiers, « Ajouter des images et des vidéos… », « Ajouter des fichiers… », « Partager → Glucose » depuis toute application, tous vos documents à portée de `Ctrl+O` |
 
@@ -85,10 +85,10 @@ outil est aussi une commande du terminal :
 ```bash
 glucose lire                       # le sommaire du tableau
 glucose chercher eau               # comme Ctrl+F, pour la machine
-glucose poser-texte "une idée"     # un nœud de plus, qu'un Ctrl+Z défait
+glucose poser-texte "une idée"     # un bloc de plus, qu'un Ctrl+Z défait
 ```
 
-Une IA voit une photo du tableau, lit un nœud et ses flèches d'un coup, sait ce qui a changé dans un
+Une IA voit une photo du tableau, lit un bloc et ses flèches d'un coup, sait ce qui a changé dans un
 texte et qui l'a écrit ; elle pose sans rien chevaucher, et ses écrits se retrouvent dans la Time
 Machine, à son nom.
 

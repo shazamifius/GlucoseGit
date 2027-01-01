@@ -482,3 +482,32 @@ fn origine_561_l_empreinte_des_mots_est_celle_de_tous() {
     assert_eq!(empreinte_durable("a"), 0xaf63_dc4c_8601_ec8c);
     assert_eq!(empreinte_durable("foobar"), 0x8594_4171_f739_67e8);
 }
+
+/// **Qui n'a que des IA pour auteurs** (fiche 688) : ni un texte qu'une personne a repris, ni celui d'un invité, ni celui dont on ne
+/// sait rien.
+#[test]
+fn retrouver_688_une_ia_seule_ou_quelqu_un() {
+    let ia = Auteur::d_un_agent("claude");
+    let invite = Auteur::d_un_participant("b0b", "Bob");
+    for (ici, autres, seule) in [
+        (false, vec![ia.clone()], true),
+        (false, vec![ia.clone(), Auteur::d_un_agent("proteo")], true),
+        (true, vec![ia.clone()], false),
+        (false, vec![ia, invite.clone()], false),
+        (false, vec![invite], false),
+        (true, vec![], false),
+        (false, vec![], false),
+    ] {
+        let mains = autres.iter().filter_map(Auteur::en_mots);
+        let p = Provenance {
+            par: ici
+                .then(|| HUMAIN.into())
+                .into_iter()
+                .chain(mains)
+                .collect(),
+            autres: autres.iter().map(|a| (a.clone(), 1)).collect(),
+            ..Provenance::default()
+        };
+        assert_eq!(p.d_une_ia_seule(), seule, "{p:?}");
+    }
+}

@@ -274,7 +274,7 @@ impl Tenu {
     /// qu'on en a pu lire et ce qu'elle a dit. Un changement fait hors ligne et jamais parti peut s'y perdre : c'est un clic.
     pub fn repartir_de_la_salle(&mut self) -> Result<(), String> {
         if self.fraicheur != Fraicheur::AJour {
-            return Err("ce canevas n'est pas joignable : réessaie une fois relié".into());
+            return Err("ce document n'est pas joignable : réessaie une fois relié".into());
         }
         if let Some(fichier) = &self.fichier {
             let a_cote = fichier.with_extension(format!("{EXTENSION}.abime"));

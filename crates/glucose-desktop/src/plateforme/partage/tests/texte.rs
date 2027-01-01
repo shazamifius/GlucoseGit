@@ -48,7 +48,7 @@ fn partage_3_une_phrase_se_pose_et_s_annule_d_un_geste() {
     let mut app = application();
     donner(&mut app, "  L'eau dort.\n\nEt le feu ?\n");
     assert_eq!(textes(&app), ["L'eau dort.\n\nEt le feu ?"]);
-    assert_eq!(message(&app).as_deref(), Some("1 élément posé"));
+    assert_eq!(message(&app).as_deref(), Some("1 bloc posé"));
     assert!(app.store.undo());
     assert!(textes(&app).is_empty());
     assert!(!app.store.undo(), "un seul geste");

@@ -24,7 +24,7 @@ pub(super) struct Touche {
     /// Son titre et la marge de son cadre, si c'est une membrane.
     pub(super) titre: Option<String>,
     pub(super) marge: Option<f64>,
-    /// C'est un texte, et le geste en a changé les mots.
+    /// C'est un texte ou un post-it, et le geste en a changé les mots.
     pub(super) est_un_texte: bool,
     pub(super) recrit: bool,
 }
@@ -123,7 +123,7 @@ impl<'a> Lecture<'a> {
 
     /// Un texte, et ses mots ont-ils changé ?
     fn mots(&self, board: &str, slot: &Slot<Annotation>, touches: &mut HashMap<String, Touches>) {
-        let (Some(a @ Annotation::Text { .. }), Some(b)) =
+        let (Some(a @ (Annotation::Text { .. } | Annotation::Sticky { .. })), Some(b)) =
             (slot.before.as_deref(), slot.after.as_deref())
         else {
             return;

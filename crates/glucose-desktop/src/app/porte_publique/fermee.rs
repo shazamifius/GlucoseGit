@@ -6,11 +6,10 @@ use crate::agents::publique::accords;
 use crate::app::GlucoseApp;
 use std::time::{Duration, Instant};
 
-const REFUSEE: &str = "La porte aux IA est fermée, mais le disque refuse de le retenir : elle se rouvrirait au prochain lancement. \
-                   Glucose réessaie tant qu'il est ouvert.";
+const REFUSEE: &str = "L'accès des IA est fermé, mais le disque refuse de le retenir : il se rouvrirait au prochain lancement. Glucose réessaie tant qu'il est ouvert.";
 
 /// Ce qui répond au premier message, une fois l'écriture passée.
-const RETENUE: &str = "La porte aux IA restera fermée : le disque l'a retenu.";
+const RETENUE: &str = "L'accès des IA restera fermé : le disque l'a retenu.";
 
 /// Une fermeture qui n'est pas encore sur le disque.
 #[derive(Debug)]

@@ -32,6 +32,11 @@ pub fn est_un_raccourci_d_epingles(url: &str) -> bool {
     decouper(url).is_some_and(|a| a.hote.eq_ignore_ascii_case("pin.it"))
 }
 
+/// **Cette adresse est-elle chez Pinterest** : une épingle, un tableau, ou l'adresse courte que donne son application ?
+pub fn est_chez_pinterest(url: &str) -> bool {
+    est_un_raccourci_d_epingles(url) || decouper(url).is_some_and(|a| est_pinterest(&a.hote))
+}
+
 /// **Ce que vaut une adresse sur le chemin d'un raccourci** : le flux du tableau où il mène ; ou l'un des deux serveurs de
 /// Pinterest qui renvoient ailleurs. Toute autre adresse ne se demande pas : une épingle, un autre site.
 pub fn au_bout_du_raccourci(a: &Adresse) -> Pas<String> {

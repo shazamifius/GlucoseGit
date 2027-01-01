@@ -35,8 +35,7 @@ impl GlucoseApp {
     pub(super) fn demander_de_limiter_le_lien(&mut self) {
         let question = Question {
             titre: "Collaborer › Limiter le lien".into(),
-            texte: "Passé ce délai, plus personne de nouveau n'entre dans cette salle avec \
-                    aucun des codes ; ceux qui y sont restent. Pour rouvrir, change les codes."
+            texte: "Passé ce délai, plus personne de nouveau n'entre dans ce partage avec aucun des codes ; ceux qui y sont restent. Pour rouvrir, change les codes."
                 .into(),
             choix: vec![
                 ("Une heure".into(), UNE_HEURE),

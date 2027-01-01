@@ -64,26 +64,26 @@ impl<'a, 'p> Toile<'a, 'p> {
         }
     }
 
+    /// La même forme, pleine.
+    pub fn plein(&mut self, forme: Arrondi, couleur: Color) {
+        if let Some(prises) = self.prises {
+            return noter(prises, forme, 0.0, couleur);
+        }
+        if let Some(chemin) = chemin_de(forme) {
+            let (regle, ici) = (tiny_skia::FillRule::Winding, Transform::identity());
+            (self.pixmap).remplir(&chemin, &encre(couleur), regle, ici);
+        }
+    }
+
     /// Le trait d'une forme, centré sur son bord : la forme même que son fond remplit, jamais une autre qui lui ressemble.
     pub fn anneau(&mut self, forme: Arrondi, epaisseur: f32, couleur: Color) {
         if let Some(prises) = self.prises {
             return noter(prises, forme, epaisseur / 2.0, couleur);
         }
-        let (x, y) = (forme.gauche, forme.haut);
-        let (w, h) = (forme.droite - x, forme.bas - y);
-        let chemin = if forme.rayon > 0.0 {
-            let mut trace = PathBuilder::new();
-            super::push_rounded_rect(&mut trace, x, y, w, h, forme.rayon);
-            trace.finish()
-        } else {
-            Rect::from_xywh(x, y, w, h).map(PathBuilder::from_rect)
+        let Some(chemin) = chemin_de(forme) else {
+            return;
         };
-        let Some(chemin) = chemin else { return };
-        let mut paint = Paint {
-            anti_alias: true,
-            ..Paint::default()
-        };
-        paint.set_color(couleur);
+        let paint = encre(couleur);
         let trait_ = Stroke {
             width: epaisseur,
             ..Stroke::default()
@@ -91,6 +91,26 @@ impl<'a, 'p> Toile<'a, 'p> {
         self.pixmap
             .tracer(&chemin, &paint, &trait_, Transform::identity());
     }
+}
+
+fn chemin_de(forme: Arrondi) -> Option<tiny_skia::Path> {
+    let (x, y) = (forme.gauche, forme.haut);
+    let (w, h) = (forme.droite - x, forme.bas - y);
+    if forme.rayon <= 0.0 {
+        return Rect::from_xywh(x, y, w, h).map(PathBuilder::from_rect);
+    }
+    let mut trace = PathBuilder::new();
+    super::push_rounded_rect(&mut trace, x, y, w, h, forme.rayon);
+    trace.finish()
+}
+
+fn encre(couleur: Color) -> Paint<'static> {
+    let mut paint = Paint {
+        anti_alias: true,
+        ..Paint::default()
+    };
+    paint.set_color(couleur);
+    paint
 }
 
 fn noter(prises: &Prises, forme: Arrondi, demi: f32, couleur: Color) {

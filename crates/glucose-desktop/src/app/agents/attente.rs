@@ -6,7 +6,7 @@ pub(super) const LECTURE_SEULE: &str =
 
 /// Pourquoi l'IA d'un invité sans accord ne travaille pas.
 pub(super) const SANS_ACCORD: &str =
-    "l'administrateur de ce canevas partagé n'a pas encore autorisé d'IA sur \
+    "l'administrateur de ce document partagé n'a pas encore autorisé d'IA sur \
      cet appareil ; la demande lui est envoyée, réessaie après son accord";
 
 /// **Ce que l'agent lit tant que l'utilisateur n'a pas répondu** (🐞 74) : tout de suite, en clair —

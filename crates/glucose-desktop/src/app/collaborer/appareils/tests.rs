@@ -54,20 +54,17 @@ fn qui_est_entre_montre_chacun_et_ne_ferme_ni_a_l_administrateur_ni_deux_fois() 
     let (texte, choix) = page(Some(&liste()), 3_660_000);
     assert!(texte.contains("• Nmoi — administre, en ligne"), "{texte}");
     assert!(texte.contains("• Nlea — regarde, en ligne"), "{texte}");
+    assert!(texte.contains("• Nbob — travaille, accès fermé"), "{texte}");
+    assert!(texte.contains("fermé aux appareils jamais vus"), "{texte}");
     assert!(
-        texte.contains("• Nbob — travaille, porte fermée"),
-        "{texte}"
-    );
-    assert!(texte.contains("fermée aux appareils jamais vus"), "{texte}");
-    assert!(
-        texte.contains("Et 2 connexion(s) d'un Glucose plus ancien"),
+        texte.contains("Et 2 connexions d'un Glucose plus ancien"),
         "{texte}"
     );
     let libelles: Vec<&str> = choix.iter().map(|c| c.0.as_str()).collect();
     assert_eq!(
         libelles,
         [
-            "Fermer la porte à Nlea…",
+            "Fermer l'accès à Nlea…",
             "Rouvrir à Nbob",
             "Laisser entrer de nouveaux appareils",
             "IA des invités : sur demande. Les laisser libres",
@@ -266,7 +263,10 @@ fn ia_319_une_photo_ne_part_pas_quand_les_ia_sont_refusees() {
     });
     app.suivre_les_agents();
     let dit = recue.try_recv().expect("répondu");
-    assert!(dit.contains("l'administrateur de ce canevas"), "{dit}");
+    assert!(
+        dit.contains("l'administrateur de ce document partagé"),
+        "{dit}"
+    );
 }
 
 /// 🐞 324 — **rouvrir aux nouveaux prévient, si quelqu'un est dehors** : il reviendrait sous un autre nom. Sinon, rien ne se demande.

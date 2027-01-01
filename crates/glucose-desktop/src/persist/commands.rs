@@ -15,6 +15,7 @@ use super::objets::Source;
 use super::{human_size, now_millis, SaveReport, APP_TITLE, DIRTY_MARK, UNTITLED};
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
+use glucose_core::compter::compte;
 use glucose_core::error::CoreError;
 use glucose_core::persist::histoire::Genre;
 use glucose_core::persist::FILE_EXTENSION;
@@ -170,7 +171,11 @@ impl GlucoseApp {
                 self.retenir_le_document(&path);
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
-                save_message(&report, &self.document_label())
+                match self.ui.neuve_etroite() && report.unreadable == 0 {
+                    // Le nom, le lieu et la taille sont dans le menu du nom.
+                    true => "Enregistré".to_string(),
+                    false => save_message(&report, &self.document_label()),
+                }
             }
             Err(err) => {
                 // Copié là, mais ce disque refuse aussi la suite : c'est là qu'il continue, et le témoin le dit (🐞 278).
@@ -434,10 +439,13 @@ impl OpenReport {
 fn save_message(report: &SaveReport, label: &str) -> String {
     let mut msg = format!("« {label} » enregistré — {}", human_size(report.bytes));
     if report.assets > 0 {
-        msg.push_str(&format!(", {} image(s) dans le document", report.assets));
+        msg.push_str(&format!(
+            ", {} dans le document",
+            compte(report.assets, "image")
+        ));
     }
     if report.unreadable > 0 {
-        msg.push_str(&format!(", {} introuvable(s)", report.unreadable));
+        msg.push_str(&format!(", {}", compte(report.unreadable, "introuvable")));
     }
     msg
 }
@@ -475,8 +483,8 @@ fn open_message(project: &Project, nom: &str, report: &OpenReport, enregistrer: 
     }
     if report.repaired > 0 {
         msg.push_str(&format!(
-            " {} nœud(s) réparé(s) : domaine disparu ou pondération aberrante.",
-            report.repaired
+            " {} : domaine disparu ou pondération aberrante.",
+            compte(report.repaired, "bloc réparé")
         ));
     }
     if report.texte_rendu {
@@ -496,12 +504,12 @@ pub(super) fn en_phrase(fragment: &str) -> String {
 
 /// Ce que dit une ouverture ordinaire.
 fn ouvert_sans_refus(project: &Project, nom: &str, report: &OpenReport) -> String {
-    let boards = project.boards.len();
-    let mut msg = format!("« {nom} » ouvert — {boards} tableau(x)");
+    let tableaux = compte(project.boards.len(), "tableau");
+    let mut msg = format!("« {nom} » ouvert — {tableaux}");
     if report.repaired > 0 {
         msg.push_str(&format!(
-            ", {} nœud(s) réparé(s) : domaine disparu ou pondération aberrante",
-            report.repaired
+            ", {} : domaine disparu ou pondération aberrante",
+            compte(report.repaired, "bloc réparé")
         ));
     }
     if report.fin_ignoree > 0 {

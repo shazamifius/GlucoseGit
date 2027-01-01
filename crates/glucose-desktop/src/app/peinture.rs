@@ -28,6 +28,7 @@ use crate::dock::{render_docks, DockCache, DockManager, DockPass};
 use crate::interactions::temps::vu;
 use crate::params::{Pointer, SceneOverlay, ScreenFrame};
 use crate::renderer::Renderer;
+use crate::ui::decision::Part;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use tiny_skia::{Pixmap, PixmapMut};
@@ -152,6 +153,8 @@ impl GlucoseApp {
     fn suivre_avant_l_image(&mut self) {
         self.oublier_le_geste_perime();
         self.recevoir_les_poussees();
+        self.suivre_l_interface_neuve();
+        self.tenir_le_depart();
         self.faire_glisser_les_revenus();
         self.suivre_la_camera_du_passe();
         self.ui.quitter_le_rangement(self.store.active_board_id());
@@ -159,10 +162,14 @@ impl GlucoseApp {
             .storyboard
             .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);
         self.suivre_la_palette();
+        self.suivre_l_allumage();
         self.suivre_la_date();
         self.suivre_les_membranes_cherchees();
         self.renderer
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
+        // La main notée au dernier geste ([`GlucoseApp::noter_la_main`]), lue ici : elle prend ce qu'elle voyait.
+        self.ui.au_doigt = self.dock_manager.discussion.au_doigt;
+        self.suivre_les_plus();
         // L'heure de cette image, la même pour la sonde et pour la peinture (🐞 57).
         let ms = self.vues.heure.take().unwrap_or_else(|| self.horloge_ms());
         self.renderer.horloge_ms = Some(ms);
@@ -204,6 +211,7 @@ impl GlucoseApp {
             selection_box: self.selection_box.or(self.rectangle_trace_a_l_ecran()),
             editing: self.editing_session.as_ref(),
             arrivages: &arrivees,
+            traces: &self.attentes.feuille.traces,
             ..dessus.scene(&self.active_guides)
         };
         let lu = (vu(&self.store, &self.disque.voyage), &self.ui, &overlay);
@@ -217,14 +225,13 @@ impl GlucoseApp {
             crate::perf::compteur("img_region", f64::from(fenetre.0) * f64::from(fenetre.1));
             self.ui.retenir_la_main_des_liens(&overlay);
         }
-        let echelle = self.ui.scale_factor;
         let scene = self.resolution.scene_reduite(reduit.as_mut());
         let chrome = Chrome {
+            echelle: self.ui.scale_factor,
             ui: &mut self.ui,
             dock_manager: &self.dock_manager,
             dock_cache: &self.dock_cache,
             pointer,
-            echelle,
         };
         match regions {
             Some(regions) => regions::repeindre(
@@ -441,8 +448,9 @@ fn confier_les_docks(
 /// Il allait dans la couche du dessus quand aucun panneau n'était ouvert. Depuis que la carte
 /// pose la chrome **après** cette couche (CHROME-1), un menu ouvert près du haut y passerait
 /// sous la bande : il a toujours son tampon. Et quand rien n'attend de décision — le cas
-/// ordinaire, pendant qu'on navigue —, rien ne se peint ni ne se relève.
-fn poser_la_decision(
+/// ordinaire, pendant qu'on navigue —, rien ne se peint ni ne se relève. Sous un voile, en deux tampons : ce qu'il assombrit, puis
+/// ce qui passe devant.
+pub(super) fn poser_la_decision(
     (dessus, decision): (&mut Pixmap, &mut super::decision::Decision),
     panneaux: &mut Vec<crate::renderer::voies::APoser>,
     (renderer, store, ui, pointer): (&mut Renderer, &Store, &UiState, Pointer),
@@ -452,10 +460,30 @@ fn poser_la_decision(
         return;
     }
     let taille = (dessus.width(), dessus.height());
-    let montre = renderer.image_des_barres(store, ui, taille);
-    panneaux.extend(decision.peindre(taille, montre, |tampon| {
-        renderer.poser_ce_qui_attend_une_decision(tampon, store, ui, pointer);
+    let Some(voile) = ui.voile() else {
+        decision.derriere().retirer();
+        let montre = renderer.image_des_barres(store, ui, (taille, Part::Tout));
+        panneaux.extend(decision.peindre(taille, montre, |tampon| {
+            renderer.poser_ce_qui_attend_une_decision(tampon, store, ui, pointer);
+        }));
+        panneaux.extend(decision.le_fond());
+        return;
+    };
+    if ui.attend_derriere_le_voile(store) {
+        let montre = renderer.image_des_barres(store, ui, (taille, Part::Derriere));
+        let derriere = decision.derriere().peindre(taille, montre, |tampon| {
+            renderer.poser_une_part(tampon, (store, ui), pointer, Part::Derriere);
+        });
+        panneaux.extend(derriere);
+        panneaux.extend(decision.derriere().le_fond());
+    } else {
+        decision.derriere().retirer();
+    }
+    panneaux.push(super::decision::voile(taille, voile));
+    panneaux.extend(decision.peindre(taille, None, |tampon| {
+        renderer.poser_une_part(tampon, (store, ui), pointer, Part::Devant);
     }));
+    panneaux.extend(decision.le_fond());
 }
 
 /// Peint la scène et la chrome dans le tampon.

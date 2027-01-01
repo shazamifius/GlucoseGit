@@ -88,7 +88,7 @@ fn reponse(app: &GlucoseApp, r: Reponse) -> Point {
     let placee = crate::ui::question::placer(
         question,
         &app.renderer.typography,
-        app.ui.ecran_visible(app.taille_de_la_fenetre()).cotes(),
+        app.ui.ecran_de_la_question(app.taille_de_la_fenetre()),
         app.ui.scale_factor,
     );
     let ((x, y, w, h), _, _) = (placee.boutons.iter())

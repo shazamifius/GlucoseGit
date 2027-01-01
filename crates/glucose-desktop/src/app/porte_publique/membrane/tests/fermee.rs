@@ -49,7 +49,7 @@ fn bug_467_le_disque_refuse_la_fermeture_glucose_le_dit_et_la_reecrit() {
     assert!(au_lancement(&porte).0, "le dernier essai est trop récent");
     porte.app.reecrire_la_fermeture(Duration::ZERO);
     assert_eq!(au_lancement(&porte), (false, etat.accords.len()));
-    assert!(dit(&porte).contains("restera fermée"), "{}", dit(&porte));
+    assert!(dit(&porte).contains("restera fermé"), "{}", dit(&porte));
     porte.app.ui.current_toast = None;
     porte.app.reecrire_la_fermeture(Duration::ZERO);
     assert_eq!(dit(&porte), "", "retenue une fois, plus rien à réécrire");
@@ -79,7 +79,7 @@ fn bug_467_rouverte_expres_elle_le_reste() {
     porte.app.fermer_la_porte_publique();
     porte.app.ouvrir_la_porte_publique();
     assert!(
-        dit(&porte).contains("ne s'est pas ouverte"),
+        dit(&porte).contains("ne s'est pas ouvert"),
         "{}",
         dit(&porte)
     );

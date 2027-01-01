@@ -7,7 +7,7 @@ use super::PaintKit;
 use crate::params::MarqueDAcces;
 use crate::portee::Portee;
 use crate::typography::{Face, TextStyle, Typography};
-use tiny_skia::{FillRule, Paint, PixmapMut, Stroke, Transform};
+use tiny_skia::{FillRule, Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
 /// Le corps, la marge et la hauteur d'une marque, en points.
 const CORPS: f32 = 12.0;
@@ -60,6 +60,23 @@ fn finir(texte: &str, place: f32, avance: impl Fn(char) -> f32) -> String {
     });
     let debut = garde.last().map_or(texte.len(), |(i, _)| i);
     format!("…{}", &texte[debut..])
+}
+
+/// **Les points bleus de ce qui attend d'être lu** (LU-1) : leur centre et leur rayon, à l'écran. Où ils se posent, et
+/// pourquoi : `app::non_lus`.
+pub(super) fn dessiner_les_points(
+    kit: PaintKit<'_>,
+    pixmap: &mut PixmapMut,
+    points: &[(f32, f32, f32)],
+) {
+    let mut bleu = Paint::default();
+    bleu.set_color(kit.theme.link);
+    bleu.anti_alias = true;
+    for &(x, y, rayon) in points {
+        if let Some(rond) = PathBuilder::from_circle(x, y, rayon) {
+            pixmap.remplir(&rond, &bleu, FillRule::Winding, Transform::identity());
+        }
+    }
 }
 
 /// Dessine les marques.

@@ -181,7 +181,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
         "glucose_chercher",
         "Cherche dans tout le document, comme Ctrl+F pour l'utilisateur : les mêmes résultats, dans \
          le même ordre, la même page de dix. Sans majuscules ni accents ; chaque mot doit être dans \
-         le texte, ceux qui commencent un mot passent devant. Cherche dans les textes, les post-it, \
+         le texte, ceux qui commencent un mot passent devant. Ensuite viennent, marqués a_peu_pres, ceux \
+         où un mot sonne pareil ou s'écrit à une lettre près. Cherche dans les textes, les post-it, \
          les titres de membranes, ce que disent les flèches, les étiquettes et l'adresse des photos, \
          les noms des tableaux et des dossiers. Rend total, et pour chaque résultat son tableau, son \
          onglet, son id, sa sorte et la phrase trouvée ; « depuis » donne la page suivante. Lis \

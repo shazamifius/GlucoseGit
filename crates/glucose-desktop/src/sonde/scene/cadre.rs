@@ -39,6 +39,7 @@ impl Cadre {
                 board.storyboards.clone(),
             ),
             domaines: vue.store.project.domains.clone(),
+            essais: vue.overlay.essais,
         };
         Self {
             vue: vue.store.viewport(),

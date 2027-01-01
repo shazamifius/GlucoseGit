@@ -52,9 +52,9 @@ impl GlucoseApp {
         let n = ids.len();
         let question = Question {
             titre: if n == 1 {
-                "Dater ce nœud".to_string()
+                "Dater ce bloc".to_string()
             } else {
-                format!("Dater ces {n} nœuds")
+                format!("Dater ces {n} blocs")
             },
             texte,
             champ: Some(Champ {

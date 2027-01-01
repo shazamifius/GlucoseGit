@@ -65,7 +65,7 @@ fn une_seule_fenetre_dit_tout_et_l_etage_des_ia_remonte() {
     let (titre, texte, choix) = ouverte(&app);
     assert_eq!(titre, "Collaborer");
     let attendus = [
-        "Partager ce canevas",
+        "Partager ce document",
         "Rejoindre…",
         "Ton nom et ta couleur…",
         "Les accès à ce document…",
@@ -76,8 +76,8 @@ fn une_seule_fenetre_dit_tout_et_l_etage_des_ia_remonte() {
     ];
     assert_eq!(choix, attendus);
     for dit in [
-        "Ce canevas n'est pas partagé.",
-        "la porte aux IA publiques est fermée",
+        "Ce document n'est pas partagé.",
+        "l'accès des IA est fermé",
         "aucun n'a ton accord",
     ] {
         assert!(texte.contains(dit), "« {dit} » dans {texte}");
@@ -86,11 +86,8 @@ fn une_seule_fenetre_dit_tout_et_l_etage_des_ia_remonte() {
     cliquer(&mut app, "IA…");
     let (titre, texte, _) = ouverte(&app);
     assert_eq!(titre, "Collaborer › IA");
-    assert!(
-        texte.starts_with("La porte aux IA publiques est fermée"),
-        "{texte}"
-    );
-    assert!(texte.contains("Aucune IA n'a encore ta porte"), "{texte}");
+    assert!(texte.starts_with("L'accès des IA est fermé"), "{texte}");
+    assert!(texte.contains("Aucune IA n'a encore d'accès"), "{texte}");
     cliquer(&mut app, "Retour");
     assert_eq!(ouverte(&app).0, "Collaborer");
 }
@@ -102,9 +99,9 @@ fn l_etage_des_ia_mene_a_la_porte_a_l_api_et_a_ceux_qui_l_ont() {
     let mut app = GlucoseApp::new();
     app.montrer_collaborer();
     cliquer(&mut app, "IA…");
-    cliquer(&mut app, "La porte aux IA publiques…");
+    cliquer(&mut app, "L'accès d'une IA…");
     assert!(
-        matches!(&app.ui.question, Some((q, Suite::PortePublique)) if q.texte.starts_with("Fermée."))
+        matches!(&app.ui.question, Some((q, Suite::PortePublique)) if q.texte.starts_with("Fermé."))
     );
     app.montrer_collaborer();
     cliquer(&mut app, "IA…");
@@ -114,7 +111,7 @@ fn l_etage_des_ia_mene_a_la_porte_a_l_api_et_a_ceux_qui_l_ont() {
     );
     app.montrer_collaborer();
     cliquer(&mut app, "IA…");
-    cliquer(&mut app, "Les IA du nuage…");
+    cliquer(&mut app, "Les IA en ligne…");
     assert!(matches!(app.ui.question, Some((_, Suite::RetirerUneIa))));
 }
 
@@ -207,7 +204,7 @@ fn changer_les_codes_ouvre_une_salle_neuve() {
     cliquer(&mut app, "Changer les codes");
     let neuf = code(&app).expect("toujours partagé");
     assert_ne!(neuf, ancien.texte_lire(), "une salle neuve");
-    assert!(app.store.partage.is_some(), "le canevas y part");
+    assert!(app.store.partage.is_some(), "le document y part");
 
     let lire = Code::lire_le_texte(&ancien.texte_lire()).expect("un code lisible");
     partager(&mut app, lire, &[]);
@@ -221,10 +218,10 @@ fn changer_les_codes_ouvre_une_salle_neuve() {
 
 #[test]
 fn refus_255_un_refus_de_la_salle_ne_promet_pas_de_se_reparer() {
-    let refus = super::dire_hors_ligne("le relais refuse l'ouverture : HTTP/1.1 403 Forbidden");
-    assert!(refus.contains("code neuf") && !refus.contains("réessaie"));
-    assert!(super::dire_hors_ligne("pas de réseau").contains("réessaie"));
-    let plein = "le relais refuse l'ouverture : HTTP/1.1 503 Non (1027)";
+    let refus = super::dire_hors_ligne("le serveur refuse l'ouverture : HTTP/1.1 403 Forbidden");
+    assert!(refus.contains("code neuf") && !refus.contains("dès que"));
+    assert!(super::dire_hors_ligne("pas de réseau").contains("dès que le lien revient"));
+    let plein = "le serveur refuse l'ouverture : HTTP/1.1 503 Non (1027)";
     assert!(super::dire_hors_ligne(plein).contains("plein pour aujourd'hui"));
 }
 
@@ -239,7 +236,7 @@ fn la_page_des_acces_reunit_le_partage_les_ia_et_les_programmes() {
     assert_eq!(titre, "Collaborer › Les accès à ce document");
     for dit in [
         "pas partagé",
-        "Les IA de la porte : aucune",
+        "Les IA qui ont un accès : aucune",
         "aucun n'a ton accord",
     ] {
         assert!(texte.contains(dit), "« {dit} » dans {texte}");

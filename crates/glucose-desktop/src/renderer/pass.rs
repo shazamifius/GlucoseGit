@@ -2,7 +2,7 @@
 //! tri qui envoie chaque nœud à son dessin — la carte, le pense-bête, la flèche.
 
 use super::arrow::{draw_arrow, Fleche};
-use super::card::{draw_card_ornements, draw_text_card, TextCard};
+use super::card::{draw_card_ornements, draw_text_card, Papier, TextCard};
 use super::domain::{draw_domain_gauge, DomainTints};
 use super::math::MathRenderer;
 use super::note::draw_sticky;
@@ -12,7 +12,6 @@ use crate::params::ViewPass;
 use crate::theme::Theme;
 use crate::typography::Typography;
 use glucose_core::arrow;
-use glucose_core::couleur::Rgb;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board, DomainAssignment, Viewport};
 use tiny_skia::PixmapMut;
@@ -168,7 +167,7 @@ pub(super) fn draw_annotations(
         poignees: store.emprise_du_groupe(&board.id).is_none(),
     };
     // Le papier de chaque texte : le gris sombre et neutre des blocs (PAPIER-1).
-    let papier = super::card::papier(kit.theme);
+    let papier = super::card::papier_du(kit);
 
     // **Deux passes, et c'est ce qui rend les deux voies identiques par construction**
     // (ORNEMENTS-1). Le contenu des cartes de texte d'abord, a son rang ; puis tout ce qui
@@ -230,7 +229,7 @@ fn dessiner_ce_qui_passe_au_dessus(
         &super::sens::SensDesTextes,
         &super::card::defile::Defilement,
     ),
-    (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Rgb, Survols<'_>)),
+    (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Papier<'_>, Survols<'_>)),
     (store, board, pass): (&Store, &glucose_core::types::Board, ViewPass<'_>),
     (editing_session, cartes_par_la_carte, prises): (
         Option<&TextEditSession>,
@@ -271,8 +270,9 @@ fn dessiner_ce_qui_passe_au_dessus(
                 // image, sur les deux voies. C'est le meme mecanisme que COMPOSANT-1 et il
                 // n'a jamais ete applique -- ce compteur dira ce qu'il coute ici.
                 entieres += 1.0;
+                let premiere = sens.1.premiere_ligne(ann.id());
                 let presence = store.presence(ann.regard());
-                draw_sticky(ctx, pixmap, ann, selected, (editing, presence));
+                draw_sticky(ctx, pixmap, ann, selected, (editing, presence, premiere));
                 draw_node_gauge(
                     ctx,
                     pixmap,
@@ -313,13 +313,14 @@ pub(super) fn carte_de<'a>(
         &super::card::defile::Defilement,
     ),
     (ann, store): (&'a Annotation, &Store),
-    (papier, eclairages): (Rgb, &'a [crate::params::Eclairage]),
+    (papier, eclairages): (Papier<'_>, &'a [crate::params::Eclairage]),
     editing: Option<&'a TextEditSession>,
 ) -> Option<TextCard<'a>> {
     let Annotation::Text { x, y, text, .. } = ann else {
         return None;
     };
     let tint = sens.teinte(ann);
+    let couleurs = papier.couleurs(sens, ann);
     let body = editing.map(|e| e.buffer.as_str()).unwrap_or(text.as_str());
     let (w, h) = ann.size()?;
     let defile = defilement.de(ann.id(), ann.rect()?);
@@ -327,8 +328,10 @@ pub(super) fn carte_de<'a>(
         origin: (*x, *y),
         size: (w as f32, h as f32),
         body,
-        tint,
-        fond: papier,
+        tint: couleurs.teinte,
+        encre: couleurs.encre,
+        fond: papier.de(ann, editing),
+        bord: couleurs.bord,
         eclaires: super::passages::eclaires_de(eclairages, ann.id(), tint),
         selected: store.selected_annotation_ids.contains(ann.id()),
         editing,

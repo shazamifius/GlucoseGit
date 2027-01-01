@@ -135,7 +135,8 @@ impl GlucoseApp {
             self.ui.active_tool,
             ActiveTool::Select | ActiveTool::Pan | ActiveTool::Arrow
         );
-        self.ui.placement.fantome.clone().filter(|_| cree)
+        let sur_la_feuille = || !self.la_neuve_est_sous(self.mouse_pos);
+        (self.ui.placement.fantome.clone()).filter(|_| cree && sur_la_feuille())
     }
 
     /// **Le fantôme suit le curseur** sous un outil de création armé, et disparaît sous les
