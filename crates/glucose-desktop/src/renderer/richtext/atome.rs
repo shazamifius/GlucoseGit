@@ -66,6 +66,10 @@ impl Atomes {
 
     /// **Une formule plus large que sa place rapetisse jusqu'à y tenir** (FORMULE-11) : elle ne
     /// se coupe pas, et déborder de son nœud la poserait sur ses voisins. `place` en corps.
+    pub(super) fn y_en_a(&self) -> bool {
+        !self.0.is_empty()
+    }
+
     pub(super) fn borner(&mut self, place: f32) {
         for a in &mut self.0 {
             if a.largeur > place && place > 0.0 {
