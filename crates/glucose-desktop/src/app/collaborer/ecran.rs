@@ -27,7 +27,7 @@ fn une(r: Reponse, icone: IconType, mot: &str, phrase: impl Into<String>) -> Lig
 }
 
 fn arreter(r: Reponse, phrase: &str) -> Ligne {
-    une(r, IconType::Lock, "Arrêter de partager", phrase)
+    une(r, IconType::Arreter, "Arrêter de partager", phrase)
 }
 
 /// **Les codes qu'on donne** ; celui de ses autres appareils est aux accès, derrière. Fermée aux nouveaux, la salle n'en
@@ -37,7 +37,7 @@ fn les_codes(cp: &CanevasPartage) -> Groupe {
     if fermee && cp.code.peut_administrer() {
         let phrase = "Pour l'instant, un code n'y suffit plus.";
         let mot = "Laisser entrer les nouveaux";
-        let rouvrir = une(appareils::NOUVEAUX, IconType::Unlock, mot, phrase);
+        let rouvrir = une(appareils::NOUVEAUX, IconType::Inviter, mot, phrase);
         return groupe("Fermé à qui n'est jamais venu", vec![rouvrir]);
     }
     let mut codes = Vec::new();
@@ -183,7 +183,7 @@ impl GlucoseApp {
             true => arreter(effacer::EFFACER, "Chacun garde ce qu'il a déjà."),
             false => une(
                 QUITTER,
-                IconType::Lock,
+                IconType::Quitter,
                 "Quitter le partage",
                 "Tu gardes ta copie ; les autres continuent.",
             ),
@@ -213,7 +213,7 @@ impl GlucoseApp {
                     ),
                     ligne(
                         MenuAction::Inviter(Invitation::MonAppareil),
-                        IconType::Lock,
+                        IconType::Appareils,
                         "C'est pour mon autre appareil",
                         "Un autre code, pour toi seul.",
                     ),
@@ -227,7 +227,7 @@ impl GlucoseApp {
                 vec![
                     une(
                         PARTAGER_ADMIN,
-                        IconType::Lock,
+                        IconType::Appareils,
                         "Créer mon code et le copier",
                         "Ne le donne à personne, même à un ami.",
                     ),

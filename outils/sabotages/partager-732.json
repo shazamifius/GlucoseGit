@@ -326,8 +326,8 @@
  {
   "nom": "PARTAGER — toucher « mon autre appareil » crée tout de suite le code qui peut tout",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "MenuAction::Inviter(Invitation::MonAppareil),\n                        IconType::Lock,",
-  "apres": "MenuAction::Partage(PARTAGER_ADMIN),\n                        IconType::Lock,",
+  "avant": "MenuAction::Inviter(Invitation::MonAppareil),\n                        IconType::Appareils,",
+  "apres": "MenuAction::Partage(PARTAGER_ADMIN),\n                        IconType::Appareils,",
   "cmd": [
    "cargo",
    "test",
