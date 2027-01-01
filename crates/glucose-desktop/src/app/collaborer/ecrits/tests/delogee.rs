@@ -81,7 +81,7 @@ fn delogee_330_l_onglet_supprime_par_un_autre_rend_le_texte() {
     assert_eq!(textes(&bob.app, &autre), [TAPE]);
 }
 
-/// Rien de tapé : le nœud s'en va, sans un mot ni une carte de plus.
+/// Rien de tapé : le nœud s'en va, sans une carte de plus, et l'écran dit pourquoi le curseur n'est plus là (🐞 617).
 #[test]
 fn delogee_330_rien_de_tape_ne_revient_pas() {
     let (mut alice, mut bob) = alice_et_bob("delogee-330-rien");
@@ -92,6 +92,11 @@ fn delogee_330_rien_de_tape_ne_revient_pas() {
     donner(&mut bob, 2, &partis(&alice));
     assert!(bob.app.editing_session.is_none());
     assert!(textes(&bob.app, &ici).is_empty());
+    let dit = bob.app.ui.toast_message().unwrap_or_default().to_string();
+    assert!(
+        dit.contains("supprimer le bloc où tu allais écrire."),
+        "{dit}"
+    );
 }
 
 /// **Une IA range dans un dossier le nœud où l'on tape** : le texte l'y suit. Le supprimer soi-même, lui, ne le rend pas.

@@ -77,8 +77,8 @@
  {
   "nom": "Un nœud supprimé sans rien de tapé revient",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
-  "avant": "match change {",
-  "apres": "match change || !change {",
+  "avant": "        if change {\n            self.continuer",
+  "apres": "        if change || acte == \"supprimer\" {\n            self.continuer",
   "cmd": [
    "cargo",
    "test",
@@ -184,6 +184,21 @@
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
   "avant": "            self.proposer_de_copier(texte);\n        }\n    }\n}",
   "apres": "            drop(texte);\n        }\n    }\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_33"
+  ]
+ },
+ {
+  "nom": "617 — le curseur s'en va sans un mot",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            self.ui.show_toast_a_lire(dit(\"allais écrire\"));",
+  "apres": "            let _ = dit;",
   "cmd": [
    "cargo",
    "test",

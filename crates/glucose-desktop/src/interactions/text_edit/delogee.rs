@@ -58,18 +58,25 @@ impl GlucoseApp {
             return;
         }
         let la = self.store.tableau_du_noeud(&id).map(|b| b.id.clone());
-        let pourquoi = match la {
+        let (acte, ou) = match la {
             // Rangé dans un dossier : la saisie y va, et s'y valide.
             Some(la) if !self.store.lecteur_de(&la) => {
                 self.poussee.tableau.clone_from(&la);
                 return self.suivre_le_bloc_range(&ici, la, id);
             }
-            Some(_) => "Quelqu'un d'autre vient de ranger le bloc où tu écrivais dans son rideau, où il est seul à écrire.",
-            None => "Quelqu'un d'autre vient de supprimer le bloc où tu écrivais.",
+            Some(_) => ("ranger", " dans son rideau, où il est seul à écrire"),
+            None => ("supprimer", ""),
         };
-        match change {
-            true => self.continuer_dans_une_carte_neuve(pourquoi),
-            false => self.editing_session = None,
+        // Cette phrase dit déjà sa suppression.
+        if let Some(p) = self.store.partage.as_mut() {
+            p.supprimes_sans_voir.retain(|parti| parti.id != id);
+        }
+        let dit = |tu: &str| format!("Quelqu'un d'autre vient de {acte} le bloc où tu {tu}{ou}.");
+        if change {
+            self.continuer_dans_une_carte_neuve(&dit("écrivais"));
+        } else {
+            self.editing_session = None;
+            self.ui.show_toast_a_lire(dit("allais écrire"));
         }
         self.sonder();
     }
@@ -172,10 +179,6 @@ impl GlucoseApp {
         self.store.poser_chez(avant);
         let dit = format!("{pourquoi} Ton texte continue ici, dans un bloc neuf.");
         self.ui.show_toast_a_lire(dit);
-        // Cette phrase dit déjà sa suppression.
-        if let Some(p) = self.store.partage.as_mut() {
-            p.supprimes_sans_voir.retain(|parti| parti.id != s.ann_id);
-        }
         if tableau == self.store.project.active_board_id {
             self.store.select_annotation(id.clone(), false);
             self.echanges.la_saisie_change_de_noeud(&s.ann_id, &id);
