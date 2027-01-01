@@ -761,3 +761,15 @@ fn bug_190_au_doigt_pas_d_ecart_pour_un_raccourci_absent() {
         m.rect.2
     );
 }
+
+/// **« Jeter » est seul, même quand son voisin est là** : le journal technique n'a pas de place dans une épreuve, il en a une dans
+/// une version publiée.
+#[test]
+fn jeter_732_rien_ne_le_touche_dans_la_liste() {
+    let liste = entrees::entrees_du_vide();
+    let fin = &liste[liste.len() - 2..];
+    assert!(
+        matches!(fin, [None, Some((MenuAction::JeterLeDocument, ..))]),
+        "{fin:?}"
+    );
+}
