@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "739 — « Réglages » quitte la languette : le 589 aurait fait tomber l'épreuve",
+  "fichier": "crates/glucose-desktop/src/ui/rail.rs",
+  "avant": "    cases.extend(reglages);",
+  "apres": "    let _ = reglages;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ },
+ {
+  "nom": "739 — « Chercher » quitte la rangée du bas",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "dite(IconType::Chercher, \"Chercher\", chercher, false),",
+  "apres": "dite(IconType::Chercher, \"Chercher\", Geste::Couleurs, false),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ },
+ {
+  "nom": "739 — une fonction qui a son bouton reste dans la liste",
+  "fichier": "crates/glucose-desktop/src/commandes/chemins_sans_bouton.txt",
+  "avant": "== l'ancienne, au PC\n",
+  "apres": "== l'ancienne, au PC\nreglages : menu caché\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ }
+]

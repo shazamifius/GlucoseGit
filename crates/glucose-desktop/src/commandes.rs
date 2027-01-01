@@ -521,4 +521,6 @@ pub fn clavier_de_glucose() -> (Clavier, Vec<ErreurDeLigne>) {
 }
 
 #[cfg(test)]
+mod chemins_tests;
+#[cfg(test)]
 mod tests;

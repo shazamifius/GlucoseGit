@@ -278,4 +278,4 @@ pub(crate) fn du_bouton(action: &UiAction) -> Chemin {
 
 #[cfg(test)]
 #[path = "barre_tests.rs"]
-mod tests;
+pub(super) mod tests;
