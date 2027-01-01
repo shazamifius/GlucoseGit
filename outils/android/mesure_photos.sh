@@ -17,8 +17,8 @@ sh_ am force-stop $A; sh_ pm clear $A > /dev/null; sh_ am start -n $A/.MainActiv
 sh_ input keyevent 48; sleep 0.5; sh_ input tap 300 1500; sleep 1.5; sh_ input text repere; sleep 0.8; sh_ input keyevent 111; sleep 1.5
 sh_ input keyevent 3; sleep 2; sh_ am force-stop $A; nom=$(sh_ "ls -t $F/brouillons/*.glucose" | head -1); [ -n "$nom" ] || { echo "Pas joué : aucun brouillon"; exit 2; }
 T adb push "$doc" "$nom" > "$D/pousser.txt" 2>&1 || { echo "Pas joué : $(tail -1 "$D/pousser.txt")"; exit 2; }
-# L'interface déjà choisie : la proposition de la neuve couvrirait le tableau, et tout y serait net tout de suite (589).
-sh_ "[ -e $F/interface ] || echo ancienne > $F/interface; chown \$(stat -c %u:%g $F) '$nom' $F/interface; restorecon '$nom'; sync; echo 3 > /proc/sys/vm/drop_caches"; T adb logcat -c
+# L'interface et le journal technique déjà répondus : leur question couvrirait le tableau, et tout y serait net tout de suite (589).
+sh_ "echo ancienne > $F/interface; printf 'envoyer=non\nvue=oui\ninstallation=%032x\n' 3 > $F/telemetrie.txt; chown \$(stat -c %u:%g $F) '$nom' $F/interface $F/telemetrie.txt; restorecon '$nom'; sync; echo 3 > /proc/sys/vm/drop_caches"; T adb logcat -c
 : > "$D/memoire.txt"
 ( while :; do p=$(sh_ pidof $A)
     sh_ "echo \$(date +%s) \$([ -n '${MEMOIRE:-}' ] || { echo 0 0 0; exit; }; awk '/^Anonymous:/{a=\$2} /^LazyFree:/{o=\$2} /^Swap:/{s=\$2} END{print int((a-o)/1024), int(o/1024), int(s/1024)}' /proc/${p:-0}/smaps_rollup) \$(awk '/^MemAvailable/{print int(\$2/1024)}' /proc/meminfo)" | awk 'NF == 5' >> "$D/memoire.txt"
