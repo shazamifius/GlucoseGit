@@ -50,6 +50,9 @@ EMBARQUES = [
     ("Slug reference shaders", "MIT", "https://github.com/EricLengyel/Slug",
      "crates/glucose-desktop/src/present/formes_gpu/LICENSE-Slug.txt",
      ["crates/glucose-desktop/src/present/formes_gpu/formes.wgsl"], None),
+    ("fontdue (glyph outlines and coverage, modified)", "Zlib", "https://github.com/mooman219/fontdue",
+     "crates/glucose-desktop/assets/LICENSE-fontdue.txt",
+     ["crates/glucose-desktop/src/typography/fonte.rs", "crates/glucose-desktop/src/typography/fonte/co*.rs"], "0.9.4"),
 ]
 
 

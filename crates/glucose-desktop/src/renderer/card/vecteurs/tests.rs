@@ -56,10 +56,7 @@ fn test_ligne_1_rien_ne_sort_d_une_ligne_de_plus_d_une_ligne() {
     }
     let typo = Typography::new();
     for face in Face::ALL {
-        let m = typo
-            .font(face)
-            .horizontal_line_metrics(1.0)
-            .expect("les métriques d'une police embarquée");
+        let m = typo.font(face).lignes(1.0);
         for &f in &tailles {
             let plaque = (
                 f - (m.ascent + CODE_PAD_Y) * f,

@@ -56,8 +56,8 @@
   {
     "nom": "ARIANE-1 — la ligne centrée oublie la descente de la police",
     "fichier": "crates/glucose-desktop/src/typography.rs",
-    "avant": "        haut + (hauteur + montante + descente) / 2.0 - size",
-    "apres": "        haut + (hauteur + montante) / 2.0 - size",
+    "avant": "        haut + (hauteur + m.ascent + m.descent) / 2.0 - size",
+    "apres": "        haut + (hauteur + m.ascent) / 2.0 - size",
     "cmd": [
       "cargo",
       "test",

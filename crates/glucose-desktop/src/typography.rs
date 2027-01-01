@@ -1,4 +1,4 @@
-//! Moteur de rendu typographique vectoriel anti-aliasé haute performance via fontdue.
+//! Moteur de rendu typographique vectoriel anti-aliasé haute performance (`typography/fonte.rs`).
 //! Embarque directement les polices TTF pour garantir 0 dépendance système externe.
 //! Dispose d'un cache de glyphes (atlas mémoire) et d'un mélange alpha prémultiplié (R-26, R-27).
 //!
@@ -37,7 +37,7 @@
 //! 3. le rendu paraissait pixelisé alors que la rastérisation, elle, était bonne.
 //!
 //! Ici, la partie fractionnaire de la position devient une **phase** : le glyphe est
-//! rastérisé une fois par `fontdue`, puis décalé d'une fraction de pixel par interpolation
+//! rastérisé une fois, puis décalé d'une fraction de pixel par interpolation
 //! bilinéaire, et la variante obtenue est mise en cache avec sa phase dans la clé. Le blit
 //! reste une boucle entière, donc le coût par frame ne change pas ; ce qu'on paie est une
 //! interpolation par variante, une seule fois, et quelques entrées de cache de plus.
@@ -59,6 +59,7 @@ pub(crate) mod coverage;
 mod detoure;
 mod ecran;
 mod encre;
+pub mod fonte;
 pub mod signes;
 pub use encre::{forme_grise, peindre_exact, Trace, LETTRE_LISIBLE};
 pub mod glyph;
@@ -67,7 +68,7 @@ pub(crate) mod trace;
 pub use detoure::{LigneDetouree, DETOURAGE};
 pub use trace::{Couche, Couches};
 
-use fontdue::{Font, FontSettings};
+use fonte::Fonte;
 use glyph::{
     blend_glyph, shifted_glyph, split_position, CachedGlyph, GlyphKey, PHASE_ORIGIN,
     SUBPIXEL_PHASES,
@@ -194,12 +195,12 @@ pub(crate) fn toutes_les_polices() -> [Police; 7] {
 }
 
 /// Les polices parsées, partagées par les deux typographies — celle du monde et celle de l'écran
-/// (GRILLE-1) : `fontdue` lit chaque glyphe au chargement, et une copie doublerait ce travail.
+/// (GRILLE-1).
 struct Polices {
-    faces: [Font; 5],
-    /// Ce que Twemoji n'a pas, de Noto Emoji (EMOJI-1). Twemoji, lui, ne passe pas par `fontdue`,
-    /// qui n'en chargerait pas les couches (EMOJI-2) : ses contours suffisent.
-    reste: Font,
+    faces: [Fonte; 5],
+    /// Ce que Twemoji n'a pas, de Noto Emoji (EMOJI-1). Twemoji, lui, a des couches
+    /// (EMOJI-2) : ses contours suffisent.
+    reste: Fonte,
     /// La hauteur d'x de chaque visage, en fraction du corps, lue dans sa table `OS/2` — celle
     /// que GRILLE-1 pose sur la grille.
     hauteurs_d_x: [Option<f32>; 5],
@@ -230,6 +231,8 @@ pub struct Typography {
     /// Les contours des mêmes polices, dans le même ordre, le repli des emojis en dernier :
     /// une grande lettre se trace (GRAND-1, fiche 72).
     contours: trace::Contours,
+    /// Le glyphe de chaque signe déjà vu, dans chaque visage ([`Typography::choix`]).
+    choisis: RefCell<HashMap<(Face, char), Glyphe, glucose_core::rapide::Rapide>>,
     /// L'encre de chaque lettre, lue une fois (GRIS-1, fiche 95) : [`Typography::encre`].
     encres: RefCell<HashMap<(Face, char), f32>>,
     /// **Les lignes détourées mesurées** (TITRE-3), par graisse et taille, puis par texte, avec
@@ -253,9 +256,8 @@ impl Typography {
     pub fn new() -> Self {
         const INTEGREE: &str =
             "police intégrée par include_bytes! — corruption du binaire si ceci échoue";
-        let faces = FACE_BYTES
-            .map(|bytes| Font::from_bytes(bytes, FontSettings::default()).expect(INTEGREE));
-        let reste = Font::from_bytes(RESTE_BYTES, FontSettings::default()).expect(INTEGREE);
+        let faces = FACE_BYTES.map(|octets| Fonte::lire(octets).expect(INTEGREE));
+        let reste = Fonte::lire(RESTE_BYTES).expect(INTEGREE);
         let hauteurs_d_x = FACE_BYTES.map(|bytes| {
             let face = ttf_parser::Face::parse(bytes, 0).expect(INTEGREE);
             face.x_height()
@@ -279,13 +281,14 @@ impl Typography {
             glyph_cache: RefCell::new(HashMap::with_capacity(512)),
             image: Cell::new(0),
             contours: trace::Contours::de(&octets),
+            choisis: RefCell::default(),
             encres: RefCell::new(HashMap::new()),
             lignes: RefCell::new(HashMap::new()),
         }
     }
 
     /// La police d'un visage.
-    pub fn font(&self, face: Face) -> &Font {
+    pub fn font(&self, face: Face) -> &Fonte {
         &self.polices.faces[face.index()]
     }
 
@@ -500,11 +503,7 @@ impl Typography {
     /// Mesure la largeur et hauteur d'un texte via le cache de glyphes et métriques de police réelles (R-40)
     pub fn measure_text(&self, text: &str, size: f32, face: Face) -> (f32, f32) {
         let size = clamp_font_size(size);
-        let height = self
-            .font(face)
-            .horizontal_line_metrics(size)
-            .map(|m| m.new_line_size)
-            .unwrap_or(size * 1.2);
+        let height = self.font(face).lignes(size).new_line_size;
         let mut width = 0.0;
         for (_, ch) in signes::signes(text) {
             if ch == '\n' {
@@ -527,12 +526,8 @@ impl Typography {
         (haut, hauteur): (f32, f32),
     ) -> f32 {
         let size = clamp_font_size(size);
-        // Sans mesures, la boîte d'un caractère : un carré de côté `size`, posé sur sa base.
-        let (montante, descente) = self
-            .font(face)
-            .horizontal_line_metrics(size)
-            .map_or((size, 0.0), |m| (m.ascent, m.descent));
-        haut + (hauteur + montante + descente) / 2.0 - size
+        let m = self.font(face).lignes(size);
+        haut + (hauteur + m.ascent + m.descent) / 2.0 - size
     }
 }
 

@@ -21,10 +21,8 @@ softbuffer = "0.4"
 wgpu = "30"
 pollster = "0.4"
 tiny-skia = "0.11"
-fontdue = "0.9"
-# Les contours des glyphes, pour l'export SVG (P5, fiche 70, decisions/13). Déjà là par
-# `fontdue`, même version, sans ses fonctions par défaut : rien de plus ne se compile.
-ttf-parser = { version = "0.25", default-features = false }
+# Les polices, leurs lettres et leurs contours (decisions/13 et 31), sans ses fonctions par défaut.
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
 # La vérification des mises à jour : minisign, par son auteur, sans aucune dépendance (fiche 44 § 4).
 minisign-verify = "0.2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
@@ -117,6 +115,8 @@ heifer = "0.5"
 # bibliothèque de référence, dans les épreuves et les exemples SEULEMENT. Elle n'entre jamais
 # dans l'application (decisions/03).
 automerge = "0.12"
+# Le témoin de nos lettres (`typography/fonte.rs`, decisions/31), dans les épreuves seulement, le temps d'une version.
+fontdue = "0.9"
 # L'oracle de notre DEFLATE (`glucose_core::persist::tauri::inflate`) : ce qu'elle compresse, notre
 # lecteur doit le rendre à l'octet près. Aucune caisse de plus : `png` la tire déjà (decisions/03).
 miniz_oxide = "0.8"

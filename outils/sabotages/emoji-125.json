@@ -98,8 +98,8 @@
   {
     "nom": "EMOJI-1 — le reste de Noto n'est jamais consulté",
     "fichier": "crates/glucose-desktop/src/typography/choix.rs",
-    "avant": "        match self.polices.reste.lookup_glyph_index(ch) {",
-    "apres": "        match 0 * self.polices.reste.lookup_glyph_index(ch) {",
+    "avant": "        match self.polices.reste.indice(ch) {",
+    "apres": "        match 0 * self.polices.reste.indice(ch) {",
     "cmd": [
       "cargo",
       "test",

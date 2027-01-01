@@ -26,8 +26,7 @@ fn test_fleche_4_le_passage_est_la_ou_est_le_mot() {
     let typo = Typography::new();
     let m = typo
         .font(crate::typography::Face::Regular)
-        .horizontal_line_metrics(boite.body)
-        .expect("les métriques d'Inter");
+        .lignes(boite.body);
     let haut = TEXT_ORIGIN.1 + 3.0 * boite.line_height;
     let (x, y, w, h) = r[0];
     assert_eq!(x, TEXT_ORIGIN.0);

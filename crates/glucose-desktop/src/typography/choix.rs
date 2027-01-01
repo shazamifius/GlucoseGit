@@ -10,9 +10,9 @@
 //! La mesure, le dessin en pixels, le tracé des grandes lettres, le SVG et la carte graphique
 //! passent par ce seul choix ([`Typography::choix`]) : ils ne peuvent pas diverger.
 
+use super::fonte::{Fonte, Metrics};
 use super::trace::{Couches, Glyphe};
 use super::{toutes_les_polices, Face, Police, Typography};
-use fontdue::{Font, Metrics};
 use tiny_skia::{Color, PixmapMut};
 
 /// Le rang de Twemoji en couleur parmi les polices (EMOJI-2).
@@ -22,7 +22,18 @@ pub(crate) const RESTE: usize = COULEUR + 1;
 
 impl Typography {
     /// **Le glyphe qui dessine `ch` dans ce visage** : le rang de sa police, et son indice.
+    ///
+    /// Chaque lettre d'une mise en page le demande : le choix se retient, pour les signes déjà vus.
     pub(super) fn choix(&self, ch: char, face: Face) -> Glyphe {
+        if let Some(connu) = self.choisis.borrow().get(&(face, ch)) {
+            return *connu;
+        }
+        let choisi = self.choisir(ch, face);
+        self.choisis.borrow_mut().insert((face, ch), choisi);
+        choisi
+    }
+
+    fn choisir(&self, ch: char, face: Face) -> Glyphe {
         // « ❤️ », demandé en émoji : la couleur d'abord ; un signe qu'elle n'a pas reste une lettre.
         if let Some(signe) = super::signes::en_emoji(ch) {
             return match self.contours.indice(COULEUR, signe) {
@@ -30,14 +41,14 @@ impl Typography {
                 None => self.choix(signe, face),
             };
         }
-        let indice = self.font(face).lookup_glyph_index(ch);
+        let indice = self.font(face).indice(ch);
         if indice != 0 {
             return (face.index(), indice);
         }
         if let Some(indice) = self.contours.indice(COULEUR, ch) {
             return (COULEUR, indice);
         }
-        match self.polices.reste.lookup_glyph_index(ch) {
+        match self.polices.reste.indice(ch) {
             0 => (face.index(), 0),
             repli => (RESTE, repli),
         }
@@ -76,32 +87,32 @@ impl Typography {
 
     /// L'avance de ce glyphe, à ce corps.
     pub(super) fn avance_de(&self, glyphe: Glyphe, size: f32) -> f32 {
-        match self.par_fontdue(glyphe.0) {
-            Some(font) => font.metrics_indexed(glyphe.1, size).advance_width,
+        match self.fonte_de(glyphe.0) {
+            Some(fonte) => fonte.avance(glyphe.1, size),
             None => self.contours.avance(glyphe, size),
         }
     }
 
     /// Les métriques de ce glyphe, sans son image.
     pub(super) fn metriques(&self, glyphe: Glyphe, size: f32) -> Metrics {
-        match self.par_fontdue(glyphe.0) {
-            Some(font) => font.metrics_indexed(glyphe.1, size),
+        match self.fonte_de(glyphe.0) {
+            Some(fonte) => fonte.metrics_de(glyphe.1, size),
             None => self.contours.metriques(glyphe, size),
         }
     }
 
-    /// **L'image de ce glyphe** à ce corps : par `fontdue` pour les visages et le reste de Noto,
-    /// par son contour pour Twemoji — dont `fontdue` ne charge pas les couches (EMOJI-2). Celle
+    /// **L'image de ce glyphe** à ce corps : par sa police pour les visages et le reste de Noto,
+    /// par ses couches pour Twemoji (EMOJI-2). Celle
     /// d'un émoji est sa silhouette : le gris de loin et le halo d'un titre la lisent.
     pub(super) fn rasteriser(&self, glyphe: Glyphe, size: f32) -> (Metrics, Vec<u8>) {
-        match self.par_fontdue(glyphe.0) {
-            Some(font) => font.rasterize_indexed(glyphe.1, size),
+        match self.fonte_de(glyphe.0) {
+            Some(fonte) => fonte.image(glyphe.1, size),
             None => self.contours.rasteriser(glyphe, size),
         }
     }
 
-    /// La police que `fontdue` lit à ce rang — aucune pour Twemoji.
-    fn par_fontdue(&self, rang: usize) -> Option<&Font> {
+    /// La police de ce rang — aucune pour Twemoji, qui a ses couches.
+    fn fonte_de(&self, rang: usize) -> Option<&Fonte> {
         match rang {
             COULEUR => None,
             RESTE => Some(&self.polices.reste),

@@ -107,7 +107,7 @@ impl MathRenderer {
             return;
         }
         let police = Police { nom, octets };
-        v.glyphe((police, font.lookup_glyph_index(c)), (x, y), taille);
+        v.glyphe((police, font.indice(c)), (x, y), taille);
     }
 }
 

@@ -54,7 +54,7 @@ fn test_un_coin_se_borne_au_plus_petit_demi_cote() {
 }
 
 /// **Un glyphe a la taille que le canevas lui donne**, mesurée par un autre que lui : la boîte
-/// que `fontdue` rastérise pour le canevas, contre le contour du SVG à son échelle. La
+/// que la police rastérise pour le canevas, contre le contour du SVG à son échelle. La
 /// superposition ne voit pas un glyphe grossi de 5 % — à quatorze pixels, moins d'un pixel
 /// (fiche 71) ; à deux cents, sept.
 #[test]

@@ -1,5 +1,5 @@
 //! Moteur de rendu 2D haute fidélité pour Glucose Desktop (PureRef-style).
-//! Utilise tiny-skia pour le rendu vectoriel anti-aliasé et fontdue pour la typographie.
+//! Utilise tiny-skia pour le rendu vectoriel anti-aliasé, et `typography` pour les lettres.
 //!
 //! Ce fichier n'est plus que l'**ordonnanceur** d'une frame : il tient les caches, fait la
 //! requête spatiale (loi L1) et appelle les passes dans l'ordre. Chaque passe vit dans son

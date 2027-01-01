@@ -91,12 +91,13 @@ fn test_grille_1_l_encre_ne_sort_jamais_de_la_boite_du_contour_decale() {
     let mut le_monde_deborde = false;
     for ch in "lHmo|iT".chars() {
         for size in [11.0, 12.0, 13.5, 16.0] {
-            let b = ecran.font(Face::Regular).metrics(ch, size).bounds;
+            let inter = ecran.font(Face::Regular);
+            let (gauche, large) = inter.encre(inter.indice(ch), size);
             for phase in 0..super::super::glyph::SUBPIXEL_PHASES {
                 let decalage = f32::from(phase) / SOUS as f32;
                 let boite = (
-                    (b.xmin + decalage).floor() as i32,
-                    (b.xmin + b.width + decalage).ceil() as i32 - 1,
+                    (gauche + decalage).floor() as i32,
+                    (gauche + large + decalage).ceil() as i32 - 1,
                 );
                 let (g, d) = colonnes_d_encre(&ecran, ch, size, phase).unwrap();
                 assert!(

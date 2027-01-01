@@ -4,7 +4,7 @@
 //! qui remplace un fichier de fonte recrée le défaut sans que rien ne casse. Il lit la table
 //! `cmap` de chaque police embarquée **avec son propre lecteur**, sur `std` seulement, pour
 //! ne pas prouver la couverture avec le moteur qu'on cherche à contrôler ; puis il demande
-//! la même chose à `fontdue`, qui est ce qui rastérise vraiment. Les deux doivent s'accorder.
+//! la même chose à `Fonte`, qui est ce qui dessine vraiment. Les deux doivent s'accorder.
 //!
 //! # Ce qu'on exige dépend de ce qu'un visage dessine
 //!
@@ -28,6 +28,7 @@
 //! (pour éprouver le `.notdef`, par exemple) s'écrit échappé, pas en clair — et un emoji n'en
 //! est plus un : Twemoji le dessine en repli (EMOJI-2) ; `'\u{4E2D}'` n'est dans aucune.
 
+use super::fonte::Fonte;
 use super::{Face, Typography, FACE_BYTES};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -278,13 +279,12 @@ fn scan_directory(dir: &Path, found: &mut BTreeSet<char>) {
 
 // ── Les tests ───────────────────────────────────────────────────────────────
 
-/// Les caractères de `chars` qu'une police ignore, selon le lecteur maison **et** fontdue.
-fn missing_from(font: &[u8], chars: impl IntoIterator<Item = char>) -> Vec<char> {
-    let loaded =
-        fontdue::Font::from_bytes(font, fontdue::FontSettings::default()).expect("police valide");
+/// Les caractères de `chars` qu'une police ignore, selon le lecteur maison **et** celui qui dessine.
+fn missing_from(font: &'static [u8], chars: impl IntoIterator<Item = char>) -> Vec<char> {
+    let fonte = Fonte::lire(font).expect("police valide");
     chars
         .into_iter()
-        .filter(|&ch| glyph_index(font, ch) == 0 || loaded.lookup_glyph_index(ch) == 0)
+        .filter(|&ch| glyph_index(font, ch) == 0 || fonte.indice(ch) == 0)
         .collect()
 }
 
@@ -342,26 +342,21 @@ fn test_font_1_every_non_ascii_literal_of_the_crate_has_a_glyph() {
 }
 
 #[test]
-fn test_font_1_the_cmap_reader_agrees_with_fontdue_and_rejects_the_absent() {
+fn test_font_1_the_cmap_reader_agrees_with_fonte_and_rejects_the_absent() {
     // Un lecteur qui répondrait « présent » à tout passerait les deux tests précédents.
     let regular = FACE_BYTES[0];
-    let loaded = fontdue::Font::from_bytes(regular, fontdue::FontSettings::default())
-        .expect("police valide");
+    let fonte = Fonte::lire(regular).expect("police valide");
     for ch in ['\u{1F600}', '\u{4E2D}', '\u{FE0F}', '\u{2304}'] {
         assert_eq!(glyph_index(regular, ch), 0, "{ch:?} devrait manquer");
         assert_eq!(
-            loaded.lookup_glyph_index(ch),
+            fonte.indice(ch),
             0,
-            "{ch:?} devrait manquer pour fontdue"
+            "{ch:?} devrait manquer pour qui dessine"
         );
     }
     for ch in ['A', 'é', '→', '\u{A0}'] {
         let ours = glyph_index(regular, ch);
-        assert_eq!(
-            ours,
-            u32::from(loaded.lookup_glyph_index(ch)),
-            "indice de {ch:?}"
-        );
+        assert_eq!(ours, u32::from(fonte.indice(ch)), "indice de {ch:?}");
         assert_ne!(ours, 0);
     }
 }
@@ -426,11 +421,7 @@ fn test_font_1_the_scanner_reads_literals_and_skips_comments() {
 fn test_every_face_shares_the_metrics_of_its_family() {
     let typo = Typography::new();
     const SIZE: f32 = 14.0;
-    let ligne = |face| {
-        typo.font(face)
-            .horizontal_line_metrics(SIZE)
-            .expect("métriques de ligne")
-    };
+    let ligne = |face| typo.font(face).lignes(SIZE);
     let reference = ligne(Face::Regular);
     for (face, file, _) in interface_faces() {
         let m = ligne(face);
@@ -529,11 +520,7 @@ fn test_emoji_1_un_emoji_se_dessine_par_le_repli() {
         .get_glyph('\u{4E2D}', 32.0, Face::Regular)
         .expect("une image");
     for ch in ['\u{1F600}', '\u{1F44D}', '\u{1F525}', '\u{1FAE8}'] {
-        assert_eq!(
-            inter.lookup_glyph_index(ch),
-            0,
-            "{ch:?} n'est pas dans Inter"
-        );
+        assert_eq!(inter.indice(ch), 0, "{ch:?} n'est pas dans Inter");
         let glyphe = typo.get_glyph(ch, 32.0, Face::Regular).expect("une image");
         assert!(
             glyphe.bitmap.iter().filter(|&&a| a > 128).count() > 50,
