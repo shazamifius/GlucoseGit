@@ -15,7 +15,7 @@
   ]
  },
  {
-  "nom": "578 — l'abri recopie avant que le document n'ait réessayé",
+  "nom": "578 — l'abri suit l'heure, que le document vient de repousser",
   "fichier": "crates/glucose-desktop/src/persist/scribe/vie.rs",
   "avant": "let lourd = std::mem::take(&mut plume.attente.essayees);",
   "apres": "let lourd = plume.attente.c_est_l_heure();",
@@ -71,7 +71,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "plein_278"
+   "refus_578"
   ]
  },
  {
@@ -86,7 +86,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "_278"
+   "refus_578"
   ]
  },
  {
