@@ -503,14 +503,20 @@ impl GlucoseApp {
                     cp.borne.a_retenir = ARetenir::Rien;
                     cp.borne.en_vol = None;
                     self.retenir_le_canevas_en_cours();
-                    return;
                 }
                 // Un geste attend encore le disque : ni la trace ni le numéro ne montent, ils le promettraient à la salle, qui le
-                // croirait effacé d'ici au retour (🐞 270). Il s'écrira, et la borne montera avec lui.
-                Ok(Err(_)) | Err(TryRecvError::Disconnected) => cp.borne.en_vol = None,
+                // croirait effacé d'ici au retour (🐞 270). Il s'écrira, et la borne montera avec lui. Redemander tout de suite
+                // tournerait à vide : le refus réveille.
+                Ok(Err(_)) | Err(TryRecvError::Disconnected) => {
+                    cp.borne.en_vol = None;
+                    return;
+                }
             }
         }
-        let borne = &cp.borne;
+        // Ce qui est venu pendant cette synchronisation repart aussitôt : aucun autre tour n'est promis (🐞 582).
+        let Some(borne) = self.lancement.agents.partage.as_ref().map(|cp| &cp.borne) else {
+            return;
+        };
         if confirme <= borne.retenue && vu.n <= borne.vu.n && !borne.a_retenir.s_ecrit() {
             return;
         }

@@ -2,7 +2,8 @@
 //! Sans un mot, on croirait que rien n'arrive.
 //!
 //! La salle a tout donné : un fil la relit (`relire.rs`), un autre joue le retour (`jouer.rs`). Au bout d'une seconde, un message le
-//! dit ; il part quand le retour se pose, jamais avant. Plus court, il ne dit rien : il ne ferait que clignoter.
+//! dit ; il part quand le retour se pose, jamais avant. Plus court, il ne dit rien : il ne ferait que clignoter. Recommencé parce qu'on
+//! écrit, il dit ce qu'il attend : qui ne s'arrête pas ne saurait jamais que les autres ne voient rien de lui.
 
 use crate::app::collaborer::Entree;
 use crate::app::rideaux::reprendre::PATIENCE;
@@ -14,6 +15,7 @@ use std::time::Instant;
 pub struct Annonce {
     /// Jusqu'où la salle a tout donné.
     n: u64,
+    combien: Option<usize>,
     message: String,
     depuis: Instant,
     /// Le message est à l'écran.
@@ -41,6 +43,20 @@ fn phrase(combien: Option<usize>) -> String {
     format!("{debut}. Tu peux continuer.")
 }
 
+/// Ce qu'il dit quand un geste d'ici l'a fait recommencer.
+fn phrase_de_pause(combien: Option<usize>) -> String {
+    let debut = "Ton retour attend une pause dans ce document : ";
+    let suite = match combien {
+        None | Some(0) => "ce que tu fais partira alors chez les autres".into(),
+        Some(1) => "un geste des autres arrivera, et les tiens partiront".into(),
+        Some(n) => format!(
+            "{} gestes des autres arriveront, et les tiens partiront",
+            en_milliers(n)
+        ),
+    };
+    format!("{debut}{suite}.")
+}
+
 impl GlucoseApp {
     /// **La salle a tout donné** : le retour s'annonce, ou se fait tout de suite quand aucune image ne peut venir.
     pub(in crate::app::collaborer) fn annoncer_puis_revenir(&mut self, n: u64) {
@@ -65,9 +81,11 @@ impl GlucoseApp {
             return;
         };
         retour.ranger();
+        let combien = self.combien_manquent();
         self.attentes.annonce = Some(Annonce {
             n,
-            message: phrase(self.combien_manquent()),
+            combien,
+            message: phrase(combien),
             depuis: Instant::now(),
             dite: false,
             avant: None,
@@ -106,8 +124,28 @@ impl GlucoseApp {
         }
     }
 
+    /// Un geste d'ici a fait recommencer ce retour : son message dit ce qu'il attend, sans prendre la place d'un autre.
+    fn dire_ce_qu_il_attend(&mut self) {
+        let partage = self.lancement.agents.partage.as_ref();
+        let recommence = (partage.and_then(|cp| cp.retour.as_ref())).is_some_and(|r| r.tours > 1);
+        let Some(a) = self.attentes.annonce.as_mut().filter(|_| recommence) else {
+            return;
+        };
+        let pause = phrase_de_pause(a.combien);
+        if a.message == pause {
+            return;
+        }
+        let avant = std::mem::replace(&mut a.message, pause);
+        let toast = self.ui.current_toast.as_mut().filter(|_| a.dite);
+        if let Some(toast) = toast.filter(|t| t.message == avant) {
+            *toast = Toast::pendant_un_travail(a.message.clone());
+            self.sonder();
+        }
+    }
+
     /// Le message, une fois que ce retour a duré.
     pub(in crate::app::collaborer) fn dire_qu_on_revient(&mut self) {
+        self.dire_ce_qu_il_attend();
         let annonce = self.attentes.annonce.as_mut();
         let Some(a) = annonce.filter(|a| !a.dite && a.depuis.elapsed() >= PATIENCE) else {
             return;
@@ -165,5 +203,12 @@ mod tests {
         assert!(phrase(Some(1)).contains(" un geste des"));
         assert!(phrase(Some(0)).contains(" rien de neuf"));
         assert!(!phrase(None).contains("geste"));
+        let pause = phrase_de_pause(Some(38_953));
+        assert!(
+            pause.contains(" 38 953 gestes des autres arriveront"),
+            "{pause}"
+        );
+        assert!(phrase_de_pause(Some(1)).contains(" un geste des autres arrivera,"));
+        assert!(!phrase_de_pause(Some(0)).contains("geste"));
     }
 }

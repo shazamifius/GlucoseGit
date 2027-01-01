@@ -223,7 +223,7 @@ impl FusionDuDocument {
 }
 
 /// Un tableau du même nom, sans rien dedans.
-fn vide(r: &Board) -> Board {
+pub(in crate::store) fn vide(r: &Board) -> Board {
     let mut t = r.clone();
     t.images.clear();
     t.annotations.clear();

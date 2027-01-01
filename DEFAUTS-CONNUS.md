@@ -12,8 +12,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 2. **Si Glucose affiche « pas enregistré », agissez avant de le fermer** : libérez de la place, ou enregistrez sous un autre nom.
 3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, « Glucose », en
    haut à gauche, puis « Garder mes documents hors de Glucose… ».
-4. **Pour donner un document, donnez une image** (`Ctrl+E`, un nom en `.png`), ou copiez l'utile dans un document neuf
-   (`Ctrl+N`) : le fichier `.glucose` garde ce que vous avez effacé.
+4. **Pour donner un document, choisissez d'abord ce que vous donnez, puis donnez une image** (`Ctrl+E`, un nom en `.png`), ou
+   copiez-le dans un document neuf (`Ctrl+N`) : le fichier `.glucose` garde ce que vous avez effacé. Sans choix, l'image porte
+   tout le tableau que vous regardez.
 5. **Dans un canevas partagé, n'ouvrez que ce que vous acceptez de donner pour de bon** : refermer un rideau n'efface pas ce que les
    autres ont pu garder.
 6. **Ne donnez le code « écrire » qu'à des gens de confiance.** Le code « lire » suffit pour regarder.
@@ -51,7 +52,8 @@ Chacun s'explique plus bas, avec le reste.
   donnez-la-lui de nouveau.
 - **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un canevas partagé, au même moment.
   Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
-  *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était, et « Restaurer » le rend à tous.
+  *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était : copiez-y vos mots (`Ctrl+C`).
+  « Restaurer » le rendrait à tous, mais déferait aussi tout ce qui s'est fait depuis.
 - **À plusieurs, `Ctrl+Z` peut ne pas rendre un texte supprimé si une IA en a posé un neuf sous son nom exact.** Seulement
   une IA branchée sur l'ordinateur d'un des participants, et qui choisit elle-même ce nom.
   *En attendant* : la Time Machine (`Ctrl+H`) montre encore l'ancien, et `Ctrl+C` l'y copie.
@@ -70,7 +72,8 @@ Chacun s'explique plus bas, avec le reste.
 - **Un rideau que vous avez ouvert aux autres, puis repris, a pu être gardé.** Qui l'a vu le garde dans son passé, et qui
   rejoint le canevas plus tard, avec les mêmes codes, peut techniquement le relire.
   *En attendant* : n'ouvrez que ce que vous voulez vraiment donner. Pour les prochains venus, `Changer les codes`, dans
-  Collaborer, repart sans lui.
+  Collaborer, repart sans lui, dans une salle neuve. Si vous n'administrez pas ce canevas, l'ancienne reste ouverte à ses codes :
+  qui les a peut encore l'y relire.
 - **Quelqu'un qui a le code « écrire » et un Glucose modifié peut écrire dans votre rideau ouvert.** Ce que Glucose
   envoie n'est pas signé. Un rideau que vous n'avez jamais ouvert, lui, n'est pas parti.
   *En attendant* : ne donnez le code « écrire » qu'à des gens de confiance ; le code « lire » suffit pour regarder.
@@ -91,12 +94,17 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui gêne, sans rien perdre
 
+- **Une flèche part avec le nœud qu'elle relie, même rangée dans une membrane en « Lire seulement ».** Une IA qui ne peut rien
+  toucher dans cette membrane peut retirer, ailleurs, le nœud à l'autre bout. C'est voulu : une flèche ne pointe jamais dans le vide.
+  *En attendant* : `Ctrl+Z` rend les deux.
 - **Un document écrit par une version récente ne s'ouvre pas dans une plus ancienne.** Glucose le dit, et ne touche pas
   au fichier.
   *En attendant* : mettez à jour tous vos appareils ensemble.
-- **Revenir dans un canevas partagé fige l'image un moment.** Un instant d'habitude ; plus de dix secondes sur un appareil lent,
-  après un mois très chargé. Glucose le dit. Fermé pendant ce temps, il ne perd rien : il recommence à l'ouverture suivante.
-  *En attendant* : laissez-le finir.
+- **Au retour dans un canevas partagé très chargé, ce que vous faites repousse l'arrivée des autres.** Glucose rejoue leur travail
+  pendant que vous continuez ; un geste de vous, et il recommence. Il lui faut un instant de calme : une seconde après un
+  mois très chargé, quatre ou cinq sur un appareil lent. Fermé pendant ce temps, il ne perd rien.
+  Tant que vous continuez, les autres ne voient pas ce que vous faites, et Glucose vous le dit.
+  *En attendant* : arrêtez-vous le temps que son message disparaisse.
 - **Une très grande photo peut s'afficher moins nette.** Quand la mémoire de l'appareil ne la tient pas en entier, Glucose la
   montre en plus petit ; un WebP ou un JPEG « progressif » géant peut ne pas s'afficher du tout, et son cadre le dit.
   *En attendant* : rien n'est perdu, le document la garde entière. Fermez d'autres applications, ou ouvrez-le sur un
@@ -142,9 +150,9 @@ Chacun s'explique plus bas, avec le reste.
 - **L'arabe, l'hébreu, le chinois, le japonais et le coréen ne s'affichent pas.** Leurs lettres deviennent des carrés, ou se
   suivent mal. Le texte, lui, est entier : il s'enregistre, se copie et se cherche.
   *En attendant* : pour le lire, copiez-le dans une autre application.
-- **Derrière un réseau d'entreprise qui ouvre le chiffrement pour l'inspecter, rien ne passe.** Sur Mac et
-  Android : ni partage, ni IA du nuage, ni mise à jour. Glucose refuse la connexion. Sous Linux, il demande s'il faut
-  croire le certificat de l'entreprise.
+- **Derrière un réseau d'entreprise qui ouvre le chiffrement pour l'inspecter, rien ne passe sur Mac et Android** : ni partage, ni
+  IA du nuage, ni mise à jour. Glucose refuse la connexion. Sous Linux, il demande s'il faut croire le certificat de l'entreprise.
+  Sous Windows, il le croit, comme les autres programmes : tout passe, et l'entreprise peut le lire.
   *En attendant* : la page [Pour une institution](INSTITUTION.md) donne les adresses à laisser passer.
 - **Le zoom peut saccader.** Sur les très grandes cartes, et par moments au téléphone.
   *En attendant* : entrez dans une membrane, qui se montre alors seule, ou rangez une partie dans un dossier.

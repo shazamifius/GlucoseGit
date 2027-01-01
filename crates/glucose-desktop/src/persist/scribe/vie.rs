@@ -43,17 +43,17 @@ pub(super) fn vie(
             ordres = recu.try_recv().ok();
         }
         // À qui les images qui le précèdent ont toutes eu leur tour, on répond au bout de celui-ci.
-        let neuves = &plume.attente.neuves;
         let mures = attentes
-            .extract_if(.., |d| neuves.passees(d.rang))
+            .extract_if(.., |d| plume.attente.mure(d))
             .collect::<Attentes>();
         // Il demande si tout y est : ce qui pèse se réessaie maintenant, et une faute aussi.
         let maintenant = mures.iter().any(|d| d.quoi != Attendu::Textes);
         if !mures.is_empty() {
             plume.attente.lever_le_repos();
         }
-        let lourd = maintenant || plume.attente.c_est_l_heure();
         let textes = plume.finir_sous_filet(objets, |e| signaler(erreur, e), maintenant);
+        // L'abri ne retente ses images qu'après le document : la place revenue, il les copierait toutes pour rien.
+        let lourd = std::mem::take(&mut plume.attente.essayees);
         let abri = plume.s_abriter(lourd);
         let combien = plume.attente.combien();
         let change = a_l_abri.swap(abri, Ordering::Release) != abri;
@@ -66,6 +66,10 @@ pub(super) fn vie(
     }
     // Une dernière chance, avant que Glucose ne se ferme.
     plume.attente.lever_le_repos();
+    if !plume.attente.photos.is_empty() {
+        // Les textes d'abord sur le disque : une photo qui ferait rater la poussée ne les emporte pas.
+        let _ = plume.finir_sous_filet(objets, |_| {}, true);
+    }
     plume.sceller_toutes();
     let textes = plume.finir_sous_filet(objets, |_| {}, true);
     plume.s_abriter(true);
@@ -76,8 +80,14 @@ fn repondre(plume: &Plume, a: Attentes, textes: &Result<(), String>) {
     if textes.is_ok() && !a.is_empty() {
         plume.dire_jusqu_ou_lire();
     }
+    // Qui demande une synchronisation sans l'attendre dort peut-être : derrière une autre application, aucun tour ne viendrait lire la
+    // réponse, et Glucose tué là ne saurait pas ce qu'il avait reçu (🐞 582).
+    let sans_attendre = a.iter().any(|d| d.quoi == Attendu::Tout);
     for d in a {
         let _ = d.reponse.send(plume.attente.repondre(d.quoi, textes));
+    }
+    if sans_attendre {
+        refus::reveiller();
     }
 }
 

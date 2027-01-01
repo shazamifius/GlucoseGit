@@ -6,6 +6,9 @@
 //! porte que sa clé : ses octets se lisent où qu'ils soient dans le fichier. Une image **promise** ([`Octets::Promis`]) laisse
 //! passer les autres, et réveille le scribe quand elle est là.
 //!
+//! Celles que le disque a **refusées** se réessaient de même (🐞 578) : la place revenue, elles repartaient toutes d'un coup, et
+//! les mots tapés à ce moment-là attendaient derrière. Un **tour d'essais** les reprend une à une, derrière les neuves.
+//!
 //! # Tué entre le geste et ses octets
 //!
 //! Le nœud serait là, sans sa photo, que son fichier d'origine a encore. Chaque fichier confié se note donc **avant** le geste
@@ -85,15 +88,22 @@ impl Plume {
     }
 
     /// Ce qu'on nous demande : l'histoire seule n'attend aucune image.
-    pub(super) fn demande(&self, reponse: Sender<Result<(), String>>, quoi: Attendu) -> Demande {
-        let rang = match quoi {
-            Attendu::Textes => 0,
-            Attendu::Document | Attendu::Tout => self.attente.neuves.rang,
+    pub(super) fn demande(
+        &mut self,
+        reponse: Sender<Result<(), String>>,
+        quoi: Attendu,
+    ) -> Demande {
+        let (rang, essais) = match quoi {
+            Attendu::Textes => (0, 0),
+            Attendu::Document | Attendu::Tout => {
+                (self.attente.neuves.rang, self.attente.reessayer())
+            }
         };
         Demande {
             reponse,
             quoi,
             rang,
+            essais,
         }
     }
 
@@ -111,6 +121,34 @@ impl Plume {
         while let Some((_, image)) = self.attente.neuves.file.pop_front() {
             self.sceller_ou_attendre(image, |_| {});
         }
+        self.attente.reessayer();
+        while self.reessayer_une(|_| {}) {}
+    }
+
+    /// **Réessaie la suivante de celles que le disque a refusées**, si leur tour d'essais n'est pas fini. Une seule remplit le
+    /// disque pour rien : les plus grosses qu'elle s'en passent.
+    fn reessayer_une(&mut self, dire: impl Fn(&str)) -> bool {
+        if !self.attente.a_reessayer() {
+            return false;
+        }
+        let Some(image) = self.attente.photos.pop_front() else {
+            return false;
+        };
+        self.attente.essais += 1;
+        match self.sceller_une(&image) {
+            Ok(()) => self.scellee(image),
+            Err(Refus::Lui(e)) => dire(&e),
+            Err(Refus::Disque(_)) => self.attente.photos.push_back(image),
+        }
+        let a = &mut self.attente;
+        if !a.a_reessayer() {
+            a.essais = a.jusqu_a;
+            if !a.photos.is_empty() {
+                a.reporter();
+                a.essayees = true;
+            }
+        }
+        true
     }
 
     fn sceller_ou_attendre(&mut self, image: Image, dire: impl Fn(&str)) {
@@ -137,13 +175,17 @@ impl Plume {
         attentes: &Attentes,
         dire: impl Fn(&str),
     ) -> (Option<Vec<Ordre>>, bool) {
+        let a = &mut self.attente;
+        if !a.photos.is_empty() && !a.a_reessayer() && a.c_est_l_heure() {
+            a.reessayer();
+        }
         let mut une = false;
-        while self.sceller_la_suivante(&dire) {
+        while self.sceller_la_suivante(&dire) || self.reessayer_une(&dire) {
             une = true;
             if let Ok(ordres) = recu.try_recv() {
                 return (Some(ordres), une);
             }
-            if (attentes.iter()).any(|d| self.attente.neuves.passees(d.rang)) {
+            if attentes.iter().any(|d| self.attente.mure(d)) {
                 break;
             }
         }

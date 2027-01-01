@@ -648,5 +648,8 @@ mod absence;
 #[path = "participation_pas_tests.rs"]
 mod pas;
 #[cfg(test)]
+#[path = "participation_recu_582_tests.rs"]
+mod recu_582;
+#[cfg(test)]
 #[path = "participation_retire_et_change_tests.rs"]
 mod retire_et_change;

@@ -100,6 +100,11 @@ pub(super) struct Attente {
     pub tour_tombe: bool,
     textes_refuses: Option<String>,
     images_refusees: Option<(u64, String)>,
+    /// Combien d'images refusées ont été réessayées, et jusqu'où va le tour d'essais en cours ([`super::neuves`]).
+    pub essais: u64,
+    pub jusqu_a: u64,
+    /// Ce tour est fini et il en reste : à l'abri de retenter ce qu'il avait refusé.
+    pub essayees: bool,
     /// Un instantané refusé s'est abandonné : il se redemandera.
     instantane_du: bool,
     /// Ce qui s'est déjà dit : rien, une image qui attend, des textes.
@@ -130,6 +135,9 @@ impl Attente {
             tour_tombe: false,
             textes_refuses: None,
             images_refusees: None,
+            essais: 0,
+            jusqu_a: 0,
+            essayees: false,
             instantane_du: false,
             dit: 0,
             prochaine: Instant::now(),
@@ -183,9 +191,25 @@ impl Attente {
         }
     }
 
-    fn reporter(&mut self) {
+    pub(super) fn reporter(&mut self) {
         self.prochaine = Instant::now() + self.pause;
         self.pause = (self.pause * 2).min(RESSAI_LOURD);
+    }
+
+    /// **Chaque image refusée retrouve sa chance**, une à une, entre deux tours. Rend l'essai où toutes l'auront eue.
+    pub(super) fn reessayer(&mut self) -> u64 {
+        self.images_refusees = None;
+        self.jusqu_a = self.jusqu_a.max(self.essais + self.photos.len() as u64);
+        self.jusqu_a
+    }
+
+    pub(super) fn a_reessayer(&self) -> bool {
+        self.essais < self.jusqu_a && !self.photos.is_empty()
+    }
+
+    /// Les images qui précédaient cette demande ont-elles toutes eu leur tour ?
+    pub(super) fn mure(&self, d: &Demande) -> bool {
+        self.neuves.passees(d.rang) && (self.essais >= d.essais || !self.a_reessayer())
     }
 
     /// Pourquoi quelque chose attend.
@@ -252,6 +276,8 @@ pub(super) struct Demande {
     pub reponse: Sender<Result<(), String>>,
     pub quoi: Attendu,
     pub rang: u64,
+    /// Et celles que le disque avait refusées, jusqu'à cet essai ([`Attente::reessayer`]).
+    pub essais: u64,
 }
 
 pub(super) type Attentes = Vec<Demande>;
@@ -363,24 +389,6 @@ impl Plume {
         }
     }
 
-    /// Réessaie les images qui attendent. Une seule remplit le disque pour rien : les plus grosses qu'elle s'en passent.
-    fn ecrire_les_images(&mut self, dire: &impl Fn(&str)) {
-        self.attente.images_refusees = None;
-        for _ in 0..self.attente.photos.len() {
-            let Some(image) = self.attente.photos.pop_front() else {
-                break;
-            };
-            match self.sceller_une(&image) {
-                Ok(()) => self.scellee(image),
-                Err(Refus::Lui(e)) => dire(&e),
-                Err(Refus::Disque(_)) => self.attente.photos.push_back(image),
-            }
-        }
-        if !self.attente.photos.is_empty() {
-            self.attente.reporter();
-        }
-    }
-
     /// Le disque refuse cette image : elle attend, et n'arrête personne.
     pub(super) fn refusee(&mut self, image: Image) {
         if self.attente.photos.is_empty() {
@@ -420,7 +428,7 @@ impl Plume {
         self.attente.depuis.push(Ordre::Sceller { cle, octets });
     }
 
-    /// **La fin d'un tour** : ce qui attend se réessaie, le fichier se pousse sur le disque, et alors seulement la frappe se
+    /// **La fin d'un tour** : les textes qui attendent se réessaient, le fichier se pousse sur le disque, et alors seulement la frappe se
     /// range — une validation est sur le disque avant que le texte qu'elle remplace ne s'efface. Une image qui attend n'y
     /// change rien. Rend si **les textes** y sont ; `dire` : ce qui vient d'arriver, une fois.
     pub(super) fn finir_le_tour(
@@ -436,15 +444,11 @@ impl Plume {
         }
         self.dues.pousser();
         self.ecrire_les_textes();
-        if maintenant || self.attente.c_est_l_heure() {
-            if !self.attente.photos.is_empty() {
-                // Les textes d'abord sur le disque : une photo qui ferait rater la poussée ne les emporte pas.
-                let _ = self.synchroniser();
-                self.ecrire_les_images(&dire);
-            }
-            if self.attente.textes.is_empty() && std::mem::take(&mut self.attente.instantane_du) {
-                self.poids.redevoir();
-            }
+        if (maintenant || self.attente.c_est_l_heure())
+            && self.attente.textes.is_empty()
+            && std::mem::take(&mut self.attente.instantane_du)
+        {
+            self.poids.redevoir();
         }
         let fin = self.synchroniser();
         self.montrer_les_scellees(objets);
@@ -520,6 +524,7 @@ impl Plume {
         }
         if a.photos.len() > en_file {
             a.reporter();
+            a.essayees = true;
         }
         a.changee = true;
         // Au bout seulement : tombé avant, il reste dû.

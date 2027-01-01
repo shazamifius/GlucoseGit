@@ -11,7 +11,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "persist::"
+   "retour_407_ce_qui_se_verse"
   ]
  },
  {

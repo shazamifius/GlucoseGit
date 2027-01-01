@@ -3,6 +3,8 @@
 # sans réseau et range « c2 » dans un dossier neuf ; pendant ce temps, B écrit dans « c2 », à la main. Le réseau revient : « c2 » est une
 # seule fois chez chacun, dans le dossier, avec les mots de B. Avant la réparation, il y est deux fois : `ATTENDU=double` le juge ainsi.
 #
+# `INVERSE=1` (🐞 577) : B rouvre sans réseau et écrit ; A, relié, range. Avant la réparation, les mots de B revenaient en copie, dehors.
+#
 #   GLUCOSE_EXE=<binaire> bash outils/pilote/essai_double_548.sh <dossier neuf>
 #
 # `DIRE` : le dossier de l'exemple `dire_les_noeuds` compilé. `PORTS=8941` : à côté d'un autre essai. 1920 × 1080.
@@ -13,12 +15,12 @@ PORT=${PORTS:-8941}; RELAIS=http://127.0.0.1:$PORT; LIGNE=$((PORT + 1))
 A() { PILOTE_ETAT=/tmp/glucose-pilote-548-$PORT-a bash "$ICI/piloter.sh" "$@"; }
 B() { PILOTE_ETAT=/tmp/glucose-pilote-548-$PORT-b bash "$ICI/piloter.sh" "$@"; }
 DIRE=${DIRE:-$ICI/../../target/debug/examples}
-faux=0; LA=
+faux=0; LA=; LOIN=${INVERSE:+B}; LOIN=${LOIN:-A}
 juge() { if [ "$1" = oui ]; then echo "OUI  $2"; else echo "NON  $2"; faux=1; fi; }
 attendre() { for _ in $(seq 40); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
 collaborer() { "$1" ctrlmaj p; sleep 0.8; "$1" taper collaborer; sleep 0.8; "$1" touche Return; sleep 1.5
   for _ in $(seq 1 "$2"); do "$1" touche Tab; sleep 0.3; done; "$1" touche Return; }
-demarrer() { local r=$RELAIS; [ "$1" = A ] && r=http://127.0.0.1:$LIGNE   # A passe par une ligne qui se coupe.
+demarrer() { local r=$RELAIS; [ "$1" = "$LOIN" ] && r=http://127.0.0.1:$LIGNE   # Lui passe par une ligne qui se coupe.
   "$1" demarrer "$D/${1,,}" "$D/$2" GLUCOSE_RELAIS="$r" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 4; }
 ligne() { echo 0 > "$D/ligne"; python3 -I "$ICI/mandataire_tard.py" "$LIGNE" "$PORT" "$D/ligne" & LA=$!; }
 noeuds() { local c="$D/$1.copie"; cp "$(ls -t "$D/${1,,}"/state/glucose/brouillons/*.glucose | head -1)" "$c" && "$DIRE/dire_les_noeuds" "$c"; }
@@ -48,9 +50,10 @@ B presse-ecrire "$(cat "$D/code.txt")"
 collaborer B 1; sleep 1.5; B touche Return; sleep 1.5; B touche Return; sleep 4; B touche Escape; B aller 100 700; sleep 0.3; B ctrl 0; sleep 0.8
 juge "$(attendre porte_les B '"avant"')" "B a rejoint"; sleep 4
 
-A arreter; sleep 1; kill "$LA"; wait "$LA" 2>/dev/null
-demarrer A a2; A porte ranger ids=c2 nouveau=Archive > "$D/ranger.txt" 2>&1; sleep 1.5
-juge "$(attendre range_chez A)" "A, sans réseau, a rangé le bloc"; A capture "$D/a-range.png" moitie
+"$LOIN" arreter; sleep 1; kill "$LA"; wait "$LA" 2>/dev/null
+demarrer "$LOIN" "${LOIN,,}2"; [ "$LOIN" = A ] || { B touche Escape; B aller 100 700; sleep 0.3; B ctrl 0; sleep 0.8; }
+A porte ranger ids=c2 nouveau=Archive > "$D/ranger.txt" 2>&1; sleep 1.5
+juge "$(attendre range_chez A)" "A a rangé le bloc"; A capture "$D/a-range.png" moitie
 juge "$(range_chez B && echo non || echo oui)" "B n'en sait rien"
 # À la main : dans un canevas partagé, une IA attend l'accord de l'administrateur, absent. « c2 » est seul sur le tableau de B.
 B ctrl a; sleep 0.4; B touche Return; sleep 0.6; B ctrl End; sleep 0.2; B taper " puis B"; sleep 0.4; B touche Escape; sleep 0.4; B touche Escape

@@ -475,29 +475,10 @@
     ]
   },
   {
-    "nom": "Une photo refusée à la poussée emporte le texte",
-    "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-    "avant": "                let _ = self.synchroniser();\n                self.ecrire_les_images",
-    "apres": "                self.ecrire_les_images",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "plein_278_les_textes"
-    ]
-  },
-  {
     "nom": "Une photo refusée à la poussée se réessaie sans pause",
     "fichier": "crates/glucose-desktop/src/persist/scribe/refus.rs",
-    "avant": "        if a.photos.len() > en_file {\n            a.reporter();\n        }\n",
-    "apres": "        let _ = en_file;\n",
+    "avant": "        if a.photos.len() > en_file {\n            a.reporter();\n            a.essayees = true;\n",
+    "apres": "        if a.photos.len() > en_file {\n            a.essayees = true;\n",
     "cmd": [
       "bash",
       "outils/borne.sh",

@@ -107,6 +107,9 @@ pub(super) fn ce_qui_s_est_perdu(r: &Rencontre, apres: &Project) -> Option<Strin
             [None, Some(_), None] => {
                 versions = range_ici(r, &la_bas, ou.1).unwrap_or(versions);
             }
+            [None, None, Some(_)] => {
+                versions = range_la_bas(r, &la_bas, ou.1).unwrap_or(versions);
+            }
             // Rangé au même endroit par les deux : ce qu'il disait avant n'est un mot neuf de personne.
             [None, Some(_), Some(_)] => {
                 versions[0] = tous(r.base).map(|(_, n)| n).find(|n| n.nom() == ou.1);
@@ -142,6 +145,17 @@ fn range_ici<'a>(
         return None;
     }
     Some([Some(avant), Some(ici), a_sa_place.then_some(change)])
+}
+
+/// **Rangé là-bas pendant l'absence, et resté à sa place ici** (🐞 577) : ses trois versions, dites là où la salle l'a mis.
+fn range_la_bas<'a>(
+    r: &Rencontre<'a>,
+    la_bas: &'a Project,
+    nom: &str,
+) -> Option<[Option<Noeud<'a>>; 3]> {
+    let de = |p| tous(p).find(|(_, n)| n.nom() == nom);
+    let ((quitte, avant), (reste, ici), (_, change)) = (de(r.base)?, de(r.ici)?, de(la_bas)?);
+    (reste == quitte).then_some([Some(avant), Some(ici), Some(change)])
 }
 
 /// **Un nœud que personne n'a posé** : seule ma version d'un nœud où la salle l'a emporté prend un nom neuf, et pour ses mots.
