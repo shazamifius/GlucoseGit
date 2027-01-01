@@ -3,7 +3,7 @@
 use crate::app::GlucoseApp;
 use crate::interactions::text_edit::keys::Command;
 use crate::persist::disque::coller_tests::poser_l_image;
-use crate::persist::disque::tests::{application, dossier, noter};
+use crate::persist::disque::tests::{application, dossier, ids, noter, rouvrir};
 use crate::persist::now_millis;
 use glucose_core::store::journal::Main;
 
@@ -77,6 +77,9 @@ fn retour_407_ce_qui_se_verse_entre_tout_entier() {
         attendu,
         "la réglette compte chaque geste une fois"
     );
+    drop(app);
+    let relu = ids(&rouvrir(&d, &d.join("partage.glucose")));
+    assert!(relu.iter().any(|i| i == "de-bob"), "au disque : {relu:?}");
 }
 
 thread_local! {
