@@ -46,19 +46,12 @@ fn liberer(canevas: &Path, ou: &Path) -> Result<(), String> {
     retenir(canevas, &de_cote(ou), None)
 }
 
-/// Un partage qu'un document jeté laisse derrière lui. Quitté ou non, les autres le voient encore.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Laisse {
-    Continue,
-    /// Et le code gardé ici l'arrête.
-    EtJePeuxLArreter,
-}
+const IL_CONTINUE: &str = " Son partage continue sans toi.";
+const POUR_L_ARRETER: &str = " Son partage continue sans toi. Pour l'arrêter, reprends-le.";
 
-fn laisse(s: &Souvenir) -> Laisse {
-    match Code::lire_le_texte(&s.code).is_some_and(|c| c.peut_administrer()) {
-        true => Laisse::EtJePeuxLArreter,
-        false => Laisse::Continue,
-    }
+/// Le code gardé ici arrête-t-il ce partage ?
+fn l_arrete(s: &Souvenir) -> bool {
+    Code::lire_le_texte(&s.code).is_some_and(|c| c.peut_administrer())
 }
 
 /// Le même, qui n'est plus celui d'un jeté.
@@ -67,12 +60,16 @@ pub(super) fn rendu(s: Souvenir) -> Souvenir {
 }
 
 impl GlucoseApp {
-    /// Jeté, il est là maintenant. Rend le partage qu'il laisse.
-    pub(crate) fn sa_salle_attend_a_cote(&mut self, document: &Path, ou: &Path) -> Option<Laisse> {
+    /// Jeté, il est là maintenant. Rend ce qu'il faut dire de son partage : quitté ou non, les autres le voient encore.
+    pub(crate) fn sa_salle_attend_a_cote(&mut self, document: &Path, ou: &Path) -> &'static str {
         let canevas = &self.disque.canevas;
         let nom = document.display().to_string();
         let sien = lire(canevas, &nom);
-        let partage = sien.as_ref().map(laisse);
+        let dit = match &sien {
+            None => "",
+            Some(s) if l_arrete(s) => POUR_L_ARRETER,
+            Some(_) => IL_CONTINUE,
+        };
         let fait = liberer(canevas, ou).and_then(|()| {
             let Some(s) = sien else { return Ok(()) };
             let jete = Souvenir {
@@ -87,16 +84,13 @@ impl GlucoseApp {
                 "[Glucose] document jeté : son partage n'est pas mis de côté ({e})"
             );
         }
-        partage
+        dit
     }
 
     /// Combien de ces jetés ont un partage que seul le code gardé ici arrête.
     pub(crate) fn partages_a_arreter<'a>(&self, jetes: impl Iterator<Item = &'a Path>) -> usize {
         let sien = |ou: &Path| lire(&self.disque.canevas, &de_cote(ou));
-        jetes
-            .filter_map(sien)
-            .filter(|s| laisse(s) == Laisse::EtJePeuxLArreter)
-            .count()
+        jetes.filter_map(sien).filter(l_arrete).count()
     }
 
     /// Repris, même sous un autre nom, il retrouve sa salle.

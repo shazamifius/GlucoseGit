@@ -398,8 +398,8 @@
  {
   "nom": "732 — quitté puis jeté, il ne dit pas que le partage continue",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
-  "avant": "let partage = sien.as_ref().map(laisse);",
-  "apres": "let partage = sien.as_ref().filter(|s| s.dedans).map(laisse);",
+  "avant": "            Some(_) => IL_CONTINUE,",
+  "apres": "            Some(s) if s.dedans => IL_CONTINUE,\n            Some(_) => \"\",",
   "cmd": [
    "nix",
    "develop",
