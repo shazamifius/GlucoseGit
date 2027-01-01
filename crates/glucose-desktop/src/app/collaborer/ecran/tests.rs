@@ -316,7 +316,7 @@ fn partager_732_toucher_quelqu_un_vise_le_bon() {
     assert_eq!(vers_lea, Reponse::De(Famille::AppareilAFermer, 3));
     app.repondre_au_panneau(vers_lea);
     let question = app.ui.question.as_ref().map(|(q, _)| q.titre.as_str());
-    assert_eq!(question, Some("Fermer la porte à Léa"));
+    assert_eq!(question, Some("Fermer l'accès à Léa"));
 }
 
 /// À plus de trois, une ligne dit combien d'autres : les codes gardent leur place, même sur un téléphone.
