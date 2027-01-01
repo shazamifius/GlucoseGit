@@ -283,7 +283,7 @@ mod tests {
             Some("« Bob » a supprimé la photo : rien à défaire ici.")
         );
         app.annuler();
-        assert_eq!(app.ui.toast_message(), Some("Annuler"));
+        assert_eq!(app.ui.toast_message(), Some("Geste annulé"));
         assert_eq!(app.store.project.boards[0].images[0].x, 0.0);
     }
 
