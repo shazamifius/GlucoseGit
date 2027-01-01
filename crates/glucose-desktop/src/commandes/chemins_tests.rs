@@ -536,7 +536,7 @@ fn absente(c: Commande, doigt: bool) -> Option<&'static str> {
         {
             Some("n'existe pas au téléphone")
         }
-        C::BarreDuSysteme if !cfg!(windows) => Some("sous Windows seulement"),
+        C::BarreDuSysteme if !cfg!(windows) => Some(SOUS_WINDOWS),
         C::JournalTechnique | C::VoirCeQuiPart if crate::telemetrie::serveur().is_none() => {
             Some("dans une version publiée seulement")
         }
@@ -592,6 +592,8 @@ fn sans_bouton(t: &Trouves, doigt: bool) -> BTreeMap<String, &'static str> {
 }
 
 const MENU: &str = "menu caché";
+/// Écrit dans la liste, tenue sous Linux ; sous Windows, la fonction est au menu.
+const SOUS_WINDOWS: &str = "sous Windows seulement";
 const NOM: &str = "son nom ou sa touche";
 const JAMAIS: &str = "jamais en scène ici";
 
@@ -604,6 +606,11 @@ fn liste_ecrite() -> BTreeMap<String, BTreeMap<String, String>> {
             ecran = titre.to_string();
         } else if let Some((id, dit)) = l.split_once(" : ") {
             let la = liste.entry(ecran.clone()).or_default();
+            let dit = if cfg!(windows) && dit == SOUS_WINDOWS {
+                MENU
+            } else {
+                dit
+            };
             la.insert(id.to_string(), dit.to_string());
         }
     }
