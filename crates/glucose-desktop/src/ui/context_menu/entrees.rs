@@ -466,5 +466,8 @@ fn entrees_du_vide() -> Vec<Def> {
         None,
         Some((MenuAction::JournalTechnique, "Journal technique…", "")),
         Some((MenuAction::VoirCeQuiPart, "Voir ce qui part", "")),
+        // Seul, et le dernier : ce qui retire ne voisine pas avec ce qui garde (591).
+        None,
+        Some((MenuAction::JeterLeDocument, "Jeter ce document", "")),
     ]
 }

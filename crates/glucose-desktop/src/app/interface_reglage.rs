@@ -73,9 +73,10 @@ impl GlucoseApp {
         }
     }
 
-    /// **Avant chaque image**, ce que l'interface neuve montre et que l'application seule sait : le nom du document, et s'il y a
-    /// quelque chose à défaire — un texte qu'on écrit se défait aussi.
+    /// **Avant chaque image**, ce que l'interface montre et que l'application seule sait : s'il y a un document à jeter ; et pour la
+    /// neuve, le nom du document, et s'il y a quelque chose à défaire — un texte qu'on écrit se défait aussi.
     pub(crate) fn suivre_l_interface_neuve(&mut self) {
+        self.ui.se_jette = !self.ui.au_passe && self.se_jette();
         if self.ui.neuve.is_none() {
             return;
         }
@@ -90,7 +91,6 @@ impl GlucoseApp {
             None => "Glucose le garde. Il n'a pas encore de nom.".to_string(),
         };
         let defaire = !self.ui.au_passe && self.s_applique(Commande::Annuler);
-        let se_jette = !self.ui.au_passe && self.se_jette();
         let reponses = match self.disque.voyage {
             Some(_) => 0,
             None => self.non_lus.reponses(),
@@ -103,7 +103,6 @@ impl GlucoseApp {
         if let Some(n) = &mut self.ui.neuve {
             n.reponses = reponses;
             n.tableau = tableau;
-            n.se_jette = se_jette;
             (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
         }
     }

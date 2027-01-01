@@ -172,3 +172,79 @@ fn jeter_732_refuse_sous_les_yeux_il_se_rouvre() {
     assert_eq!(app.project_path.as_deref(), Some(chemin.as_path()));
     assert!(a(&app, "t1"));
 }
+
+/// **L'ancienne interface y mène aussi** : au clic droit ou de deux touchers dans le vide, en dernier et seul dans son groupe. Rien
+/// à jeter, ou le passé sous les yeux : il n'y est pas.
+#[test]
+fn jeter_732_le_menu_du_vide_y_mene() {
+    use crate::ui::context_menu::{layout_context_menu, ContextMenu, MenuAction, MenuRow};
+    let menu = |app: &mut GlucoseApp, ecran: (f32, f32), echelle: f32| -> ContextMenu {
+        app.suivre_l_interface_neuve();
+        layout_context_menu(
+            app.vu(),
+            (&app.renderer.typography, &app.ui),
+            ((20.0, 120.0), None),
+            ecran,
+            echelle,
+            app.ui.menu_au_doigt,
+        )
+        .expect("un menu")
+    };
+    let jeter = |r: &MenuRow| match r {
+        MenuRow::Item {
+            action: MenuAction::JeterLeDocument,
+            label,
+            rect,
+            ..
+        } => {
+            assert_eq!(label, "Jeter ce document", "sa ligne se lit en entier");
+            Some(*rect)
+        }
+        _ => None,
+    };
+    let (mut app, chemin) = ouvert("jeter-menu", true);
+    // Posé, le texte reste choisi : ce serait son menu, pas celui du vide.
+    app.store.clear_selection();
+    for (ecran, echelle, doigt) in [
+        ((1440.0, 900.0), 1.0, false),
+        ((1080.0, 2400.0), 2.75, true),
+    ] {
+        app.ui.menu_au_doigt = doigt;
+        let m = menu(&mut app, ecran, echelle);
+        let (x, _, l, _) = m.rows.last().and_then(jeter).expect("le dernier");
+        assert!(x >= 0.0 && x + l <= ecran.0, "sa ligne tient : {x} + {l}");
+        let avant = m.rows.iter().rev().nth(1);
+        let seul = match avant {
+            Some(MenuRow::Separator { .. }) => true,
+            // Une colonne neuve sépare sans filet.
+            Some(MenuRow::Item { rect, .. }) => rect.0 < x,
+            None => false,
+        };
+        assert!(seul, "ce qui retire ne touche pas ce qui garde : {avant:?}");
+    }
+    app.ui.menu_au_doigt = false;
+    app.ui.au_passe = true;
+    assert!(!menu(&mut app, (1440.0, 900.0), 1.0)
+        .rows
+        .iter()
+        .any(|r| jeter(r).is_some()));
+    app.ui.au_passe = false;
+
+    app.ui.context_menu_at = Some((20.0, 120.0));
+    let m = menu(&mut app, (1440.0, 900.0), 1.0);
+    let (x, y, l, h) = m.rows.last().and_then(jeter).expect("le dernier");
+    let la = (f64::from(x + l / 2.0), f64::from(y + h / 2.0));
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(la.0, la.1));
+    app.handle_mouse_down(winit::event::MouseButton::Left, 1440.0, 900.0);
+    assert!(!chemin.exists(), "touché, il part parmi les jetés");
+    assert!(
+        liste(&app).1.iter().any(|r| r.contains("jeté")),
+        "{:?}",
+        liste(&app)
+    );
+
+    let mut vierge = GlucoseApp::new();
+    vierge.habiter(&dossier("jeter-menu-vierge"));
+    let m = menu(&mut vierge, (1440.0, 900.0), 1.0);
+    assert!(!m.rows.iter().any(|r| jeter(r).is_some()), "rien à jeter");
+}

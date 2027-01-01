@@ -286,5 +286,59 @@
    "--",
    "jeter_732"
   ]
+ },
+ {
+  "nom": "732 — l'ancienne n'y mène pas",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        Some((MenuAction::JeterLeDocument, \"Jeter ce document\", \"\")),\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — jeter voisine avec ce qui garde",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        None,\n        Some((MenuAction::JeterLeDocument",
+  "apres": "        Some((MenuAction::JeterLeDocument",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — le menu offre de jeter une feuille vierge",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "C::JeterLeDocument => ui.se_jette,",
+  "apres": "C::JeterLeDocument => true,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
  }
 ]

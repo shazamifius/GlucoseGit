@@ -224,6 +224,8 @@ pub struct UiState {
     /// liste, là où le système n'a pas de sélecteur de fichiers qu'on appelle — Android
     /// (DOCUMENTS-1).
     pub documents_ranges: bool,
+    /// **Il y a un document à jeter**, suivi avant chaque image : seule l'application le sait (fiche 732).
+    pub se_jette: bool,
     /// **La fenêtre a le droit de partir** (SAVE-3) : la boucle s'arrête à son prochain tour.
     /// Une réponse arrive dans un clic, loin de la boucle ; elle le dit ici (POPUP-1).
     pub fermer_la_fenetre: bool,
@@ -374,6 +376,7 @@ impl UiState {
             allumage: None,
             index_de_recherche: Default::default(),
             documents_ranges: cfg!(target_os = "android"),
+            se_jette: false,
             fermer_la_fenetre: false,
             scale_factor: 1.0,
             echelle_choisie: 100,
