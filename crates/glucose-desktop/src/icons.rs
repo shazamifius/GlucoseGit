@@ -76,6 +76,12 @@ pub enum IconType {
     Etincelle,
     Changer,
     Personnes,
+    /// Ce qui arrête, ce qui s'en va, ce qui fait entrer, ce qui est à soi, ce qui peut tout : cinq sens, cinq dessins.
+    Arreter,
+    Quitter,
+    Inviter,
+    Appareils,
+    Cle,
 }
 
 pub fn draw_icon_scaled(

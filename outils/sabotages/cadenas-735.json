@@ -1,0 +1,30 @@
+[
+  {
+    "nom": "ICONE-735 — arrêter et laisser entrer, le même dessin",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+    "avant": "une(appareils::NOUVEAUX, IconType::Inviter,",
+    "apres": "une(appareils::NOUVEAUX, IconType::Arreter,",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "dessins_735"]
+  },
+  {
+    "nom": "ICONE-735 — quitter reprend le cadenas",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+    "avant": "                IconType::Quitter,",
+    "apres": "                IconType::Lock,",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "dessins_735"]
+  },
+  {
+    "nom": "ICONE-735 — mon autre appareil, le même dessin que la ligne d'à côté",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+    "avant": "IconType::Appareils,\n                        \"C'est pour mon autre",
+    "apres": "IconType::Partager,\n                        \"C'est pour mon autre",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "dessins_735"]
+  },
+  {
+    "nom": "ICONE-735 — quitter se dessine comme arrêter",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+    "avant": "                IconType::Quitter,",
+    "apres": "                IconType::Arreter,",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "dessins_735"]
+  }
+]

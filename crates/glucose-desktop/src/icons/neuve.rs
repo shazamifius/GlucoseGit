@@ -22,6 +22,10 @@ pub(super) fn est_a_elle(icon: IconType) -> bool {
         icon,
         I::NouveauDocument | I::Recevoir | I::Bulle | I::Couleur | I::Fichier | I::Oeil
     ) || matches!(icon, I::Etincelle | I::Changer | I::Personnes | I::Entrer)
+        || matches!(
+            icon,
+            I::Arreter | I::Quitter | I::Inviter | I::Appareils | I::Cle
+        )
 }
 
 /// Les lignes brisées de chacune ; ce qui est rond s'y ajoute.
@@ -155,6 +159,47 @@ fn lignes_du_partage(icon: IconType) -> &'static [Ligne] {
             &[(8.0, 11.0), (12.0, 15.0), (16.0, 11.0)],
             &[(5.0, 20.0), (19.0, 20.0)],
         ],
+        _ => lignes_des_acces(icon),
+    }
+}
+
+/// Celles de qui entre, sort, ou peut tout.
+fn lignes_des_acces(icon: IconType) -> &'static [Ligne] {
+    match icon {
+        // Un rond barré.
+        IconType::Arreter => &[&[(6.0, 6.0), (18.0, 18.0)]],
+        // Une porte, et une flèche qui en sort.
+        IconType::Quitter => &[
+            &[(11.0, 4.0), (4.0, 4.0), (4.0, 20.0), (11.0, 20.0)],
+            &[(9.0, 12.0), (21.0, 12.0)],
+            &[(17.0, 8.0), (21.0, 12.0), (17.0, 16.0)],
+        ],
+        // Une personne, et un plus.
+        IconType::Inviter => &[&[(19.0, 8.0), (19.0, 14.0)], &[(16.0, 11.0), (22.0, 11.0)]],
+        // Un écran, et un téléphone devant.
+        IconType::Appareils => &[
+            &[
+                (11.0, 16.0),
+                (2.5, 16.0),
+                (2.5, 4.0),
+                (19.5, 4.0),
+                (19.5, 6.5),
+            ],
+            &[(7.0, 20.0), (11.0, 20.0)],
+            &[
+                (14.5, 10.0),
+                (21.5, 10.0),
+                (21.5, 21.0),
+                (14.5, 21.0),
+                (14.5, 10.0),
+            ],
+        ],
+        // Une clé : son anneau, sa tige et deux dents.
+        IconType::Cle => &[
+            &[(11.0, 13.0), (20.0, 4.0)],
+            &[(16.5, 7.5), (19.5, 10.5)],
+            &[(13.5, 10.5), (15.5, 12.5)],
+        ],
         _ => &[],
     }
 }
@@ -195,6 +240,14 @@ pub(super) fn dessiner(
             pb.cubic_to(19.6, 5.0, 19.6, 10.2, 15.5, 10.8);
             pb.move_to(18.0, 14.5);
             pb.cubic_to(20.3, 15.2, 21.5, 17.2, 21.5, 20.0);
+        }
+        IconType::Arreter => pb.push_circle(12.0, 12.0, 8.5),
+        IconType::Cle => pb.push_circle(7.5, 16.5, 4.5),
+        IconType::Inviter => {
+            pb.push_circle(9.0, 7.5, 3.5);
+            pb.move_to(2.5, 20.0);
+            pb.cubic_to(2.5, 16.0, 5.5, 14.0, 9.0, 14.0);
+            pb.cubic_to(12.5, 14.0, 15.5, 16.0, 15.5, 20.0);
         }
         IconType::Oeil => {
             pb.move_to(2.0, 12.0);
