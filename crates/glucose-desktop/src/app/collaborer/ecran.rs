@@ -17,6 +17,7 @@ use crate::ui::context_menu::MenuAction;
 use crate::ui::neuve::panneau::{groupe, ligne, Dit, Groupe, Ligne};
 use crate::ui::onglets::Invitation;
 use crate::ui::question::Reponse;
+use glucose_core::salle::code::Code;
 
 /// La place d'une phrase sous le titre, en points, et son corps : au-delà elle se couperait.
 const PLACE: f32 = 316.0;
@@ -88,18 +89,30 @@ impl GlucoseApp {
 
     fn partage_seul(&self) -> Dit {
         let une_ia = self.lancement.agents.publique.is_some();
+        // Le sien : celui d'un autre, qui portait son nom, ne montre ce document à personne. Il se rejoint par « J'ai reçu un code ».
+        let sien = (self.salle_du_document()).and_then(|s| Code::lire_le_texte(&s.code));
         let titre = match une_ia {
-            true => "Une IA d'internet peut y entrer",
+            true => qui::UNE_IA_PEUT,
+            false if sien.is_some() => "Partagé, mais tu n'y es plus",
             false => "Personne d'autre ne le voit",
         };
         // Claude Code, sur cette machine, le lit déjà : le taire serait mentir.
-        let phrase = match !cfg!(target_os = "android") && !self.qui_a_ton_accord().is_empty() {
-            true => "Sauf les programmes à qui tu as dit oui.",
-            false => "Rien ne part avant que tu aies choisi.",
+        let phrase = match (self.un_programme_le_lit(), sien.is_some()) {
+            (true, false) if !une_ia => "Sauf les programmes à qui tu as dit oui.",
+            (true, _) => "Les programmes à qui tu as dit oui le lisent.",
+            (false, true) => "Les autres n'ont plus ce que tu écris.",
+            (false, false) if une_ia => "Tu peux lui fermer la porte, plus bas.",
+            (false, false) => "Rien ne part avant que tu aies choisi.",
         };
-        let deja = self.salle_du_document().is_some() || self.salle_de_cote().is_some();
-        let a_plusieurs = if deja {
-            let phrase = "Il a déjà son partage : les autres t'y attendent.";
+        let ce_qu_ils_voient = match sien {
+            Some(_) => "",
+            None => "Ils voient ce que tu changes, et tu peux arrêter.",
+        };
+        let a_plusieurs = if let Some(code) = sien {
+            let phrase = match code.peut_administrer() {
+                true => "De là, tu peux aussi arrêter ce partage.",
+                false => "Il a déjà son partage : les autres t'y attendent.",
+            };
             vec![ligne(
                 MenuAction::Collaborer,
                 IconType::Personnes,
@@ -125,10 +138,7 @@ impl GlucoseApp {
         };
         let mut suite = a_plusieurs;
         suite.push(self.la_ligne_des_ia());
-        let mut groupes = vec![
-            groupe("Ils voient ce que tu changes, et tu peux arrêter.", suite),
-            une_copie(),
-        ];
+        let mut groupes = vec![groupe(ce_qu_ils_voient, suite), une_copie()];
         if une_ia {
             let phrase = "Sa porte se ferme ; rien n'est effacé.";
             groupes.push(groupe("", vec![arreter(effacer::FERMER_LA_PORTE, phrase)]));
@@ -144,10 +154,16 @@ impl GlucoseApp {
         }
     }
 
+    /// Un programme de cette machine, à qui on a dit oui.
+    fn un_programme_le_lit(&self) -> bool {
+        !cfg!(target_os = "android") && !self.qui_a_ton_accord().is_empty()
+    }
+
     fn la_ligne_des_ia(&self) -> Ligne {
         let phrase = match self.lancement.agents.publique {
             Some(_) => "L'accès des IA est ouvert.",
             None if self.le_canevas_a_des_ia() => "Avec ton accord, une ou plusieurs y entrent.",
+            None if self.un_programme_le_lit() => "Celles de cet appareil ont ton oui.",
             None => "Tu choisis ce qu'elle voit.",
         };
         une(PORTE, IconType::Etincelle, "Une IA", phrase)

@@ -35,6 +35,9 @@ const ARRIVE_ENCORE: &str = "Le document arrive encore : le partage continue.";
 const EN_ROUTE: &str = "Le partage s'arrête…";
 const NE_SAIT_PAS: &str =
     "Ce serveur ne sait pas arrêter un partage : il est d'une version d'avant. Rien n'a changé.";
+const SANS_REPONSE: &str =
+    "Le réseau est tombé avant la réponse : le partage n'est peut-être pas arrêté.";
+const IL_CONTINUE: &str = "Le réseau est revenu : le partage n'est pas arrêté, il continue.";
 const PORTE_FERMEE: &str = "Les IA d'internet n'y entrent plus.";
 
 /// **Où en est l'effacement**, vu d'ici.
@@ -44,6 +47,8 @@ pub(super) enum Effacement {
     Non,
     /// Demandé d'ici, par l'administrateur : le relais n'a pas encore répondu.
     Demande,
+    /// Demandé, et le réseau est tombé avant la réponse. **Il ne se redemande pas seul** : au retour, quelqu'un a pu écrire.
+    SansReponse,
     /// La salle n'existe plus ; `d_ici` : c'est cette fenêtre qui l'a demandé.
     Fait { d_ici: bool },
 }
@@ -119,7 +124,11 @@ impl GlucoseApp {
             return None;
         }
         if cp.lien.etat() != EtatDuLien::Relie {
-            return Some(PAS_RELIE);
+            // Déjà demandé, et sans réponse : la salle est peut-être effacée, « il continue » mentirait.
+            return Some(match cp.effacement {
+                Effacement::Demande | Effacement::SansReponse => SANS_REPONSE,
+                _ => PAS_RELIE,
+            });
         }
         if !cp.qui_entre.sait_effacer {
             return Some(NE_SAIT_PAS);
@@ -128,8 +137,7 @@ impl GlucoseApp {
             return Some(ARRIVE_ENCORE);
         }
         cp.effacement = Effacement::Demande;
-        cp.lien
-            .envoyer(Ordre::Admin("{\"t\":\"effacer\"}".to_string()));
+        cp.lien.envoyer(Ordre::Effacer);
         Some(EN_ROUTE)
     }
 
@@ -145,8 +153,26 @@ impl GlucoseApp {
     /// Le relais l'a dit : la sortie attend [`GlucoseApp::sortir_du_canevas_efface`].
     pub(super) fn la_salle_est_effacee(&mut self) {
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
-            let d_ici = cp.effacement == Effacement::Demande;
+            let d_ici = matches!(cp.effacement, Effacement::Demande | Effacement::SansReponse);
             cp.effacement = Effacement::Fait { d_ici };
+        }
+    }
+
+    /// La connexion est tombée avant la réponse : nul ne sait si la salle a effacé, et cela se dit.
+    pub(super) fn l_arret_est_sans_reponse(&mut self) {
+        let cp = self.lancement.agents.partage.as_mut();
+        if let Some(cp) = cp.filter(|cp| cp.effacement == Effacement::Demande) {
+            cp.effacement = Effacement::SansReponse;
+            self.dire_dans_collaborer(SANS_REPONSE);
+        }
+    }
+
+    /// La salle répond de nouveau : elle existe encore.
+    pub(super) fn l_arret_n_a_pas_eu_lieu(&mut self) {
+        let cp = self.lancement.agents.partage.as_mut();
+        if let Some(cp) = cp.filter(|cp| cp.effacement == Effacement::SansReponse) {
+            cp.effacement = Effacement::Non;
+            self.dire_dans_collaborer(IL_CONTINUE);
         }
     }
 

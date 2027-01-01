@@ -56,8 +56,12 @@ demarrer)
   nohup "$ANDROID_HOME/emulator/emulator" -avd "$NOM" -no-window -no-audio -no-boot-anim \
     -no-snapshot -gpu swangle_indirect -memory "${GLUCOSE_TELEPHONE_MO:-4096}" -vsync-rate "${GLUCOSE_TELEPHONE_HZ:-60}" -port "$PORT" > "$MAISON/emulateur.txt" 2>&1 &
   echo $! > "$MAISON/emulateur.pid"
-  "$ADB" wait-for-device
-  until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
+  # Borné : un émulateur qui n'a pas pris son port reste invisible d'adb pour toujours.
+  FIN=$((SECONDS + 240))
+  until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+    [ $SECONDS -lt $FIN ] || { echo "le téléphone virtuel ne répond pas après 4 min : $MAISON/emulateur.txt" >&2; exit 1; }
+    sleep 2
+  done
   echo "téléphone virtuel prêt"
   ;;
 construire)
@@ -87,7 +91,12 @@ capture) "$ADB" exec-out screencap -p > "$2" ;;
 adb) shift; "$ADB" "$@" ;;
 arreter)
   "$ADB" emu kill 2>/dev/null || true
-  [ -e "$MAISON/emulateur.pid" ] && kill "$(cat "$MAISON/emulateur.pid")" 2>/dev/null || true
+  # Attendre sa mort : tant qu'il vit, il tient son port, et le suivant démarrerait sans adb, qu'on attendrait pour rien.
+  if [ -e "$MAISON/emulateur.pid" ]; then
+    P="$(cat "$MAISON/emulateur.pid")"; kill "$P" 2>/dev/null || true
+    for _ in $(seq 60); do kill -0 "$P" 2>/dev/null || break; sleep 0.5; done
+    kill -9 "$P" 2>/dev/null || true
+  fi
   rm -f "$MAISON/emulateur.pid"
   ;;
 *) sed -n 2,21p "$0"; exit 2 ;;

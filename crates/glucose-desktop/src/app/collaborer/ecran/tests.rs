@@ -523,3 +523,95 @@ fn partager_732_une_phrase_longue_ne_se_coupe_pas() {
 }
 
 mod dessins;
+mod qui_lit;
+
+/// **Quitté, un partage continue sans nous** : le titre ne dit pas « personne », et qui peut tout apprend d'où il l'arrête. Le
+/// partage d'un autre document, qui portait ce nom, ne montre celui-ci à personne.
+#[test]
+fn partager_732_quitte_il_ne_dit_pas_que_personne_ne_voit() {
+    use crate::app::collaborer::reprise::{lire, retenir, tests::document_partage_par};
+    use crate::persist::disque::tests::dossier;
+    for (code, d_ou_l_arreter) in [
+        (Code::neuf([7; 32]), false),
+        (Code::neuf_administre([7; 32]), true),
+    ] {
+        let d = dossier(&format!("quitte-732-{d_ou_l_arreter}"));
+        let (mut app, chemin, _) = document_partage_par(&d, lien::d_epreuve().0, code);
+        app.repondre_a_collaborer(QUITTER);
+        let dit = app.dire_le_partage();
+        assert_eq!(dit.titre, "Partagé, mais tu n'y es plus");
+        let revenir = &dit.groupes[0].lignes[0];
+        assert_eq!(revenir.mot, "Y revenir");
+        assert_eq!(revenir.phrase.contains("arrêter"), d_ou_l_arreter);
+
+        let (canevas, nom) = (app.disque.canevas.clone(), chemin.display().to_string());
+        let s = lire(&canevas, &nom).expect("son partage");
+        retenir(&canevas, &format!("{nom} (mis de côté)"), Some(&s)).expect("retenu");
+        retenir(&canevas, &nom, None).expect("retenu");
+        let dit = app.dire_le_partage();
+        assert_eq!(dit.titre, "Personne d'autre ne le voit");
+        assert!(mots(&dit).contains(&"Écrire à plusieurs"));
+    }
+}
+
+/// **Un Glucose d'avant est là sans nom** : on ne dit pas « personne », ni « toi seul », et sa ligne mène à la liste. Les codes gardent
+/// leur place.
+#[test]
+fn partager_732_ceux_sans_nom_se_comptent() {
+    let moi = {
+        let app = partage(Code::neuf_administre([7; 32]), &[]);
+        let cp = app.lancement.agents.partage.as_ref();
+        cp.map_or(String::new(), |cp| cp.qui.nom.clone())
+    };
+    let lea = appareil("Léa", "ecrit", false, 5);
+    let foule = (0..5).map(|n| appareil(&format!("Invité {n}"), "lit", false, n));
+    for (autres, anonymes, titre, derniere) in [
+        (
+            vec![],
+            1,
+            "Quelqu'un y est, sans nom",
+            "Un Glucose plus ancien",
+        ),
+        (
+            vec![appareil(&moi, "admin", false, 2)],
+            2,
+            "Quelqu'un y est, sans nom",
+            "2 Glucose plus anciens",
+        ),
+        (vec![lea], 1, "Léa y a accès", "Un Glucose plus ancien"),
+        (
+            foule.collect(),
+            3,
+            "Invité 4 et 4 autres y ont accès",
+            "3 Glucose plus anciens",
+        ),
+    ] {
+        let mut app = administre(autres);
+        let cp = app.lancement.agents.partage.as_mut().expect("partagé");
+        cp.qui_entre.liste.as_mut().expect("sa liste").anonymes = anonymes;
+        let dit = app.dire_le_partage();
+        assert_eq!(dit.titre, titre);
+        let gens = &dit.groupes[0].lignes;
+        assert!(gens.len() <= 3, "{}", gens.len());
+        let la = gens.last().expect("une ligne");
+        assert_eq!(la.mot, derniere);
+        assert_eq!(la.action, MenuAction::Partage(appareils::QUI));
+    }
+}
+
+/// **Mon prénom n'est pas moi** : un invité qui le porte se lit par son nom, et le titre le compte.
+#[test]
+fn partager_732_qui_porte_mon_nom_n_est_pas_moi() {
+    let mut app = administre(vec![]);
+    let cp = app.lancement.agents.partage.as_mut().expect("partagé");
+    let moi = cp.qui.nom.clone();
+    let liste = cp.qui_entre.liste.as_mut().expect("sa liste");
+    liste.appareils.push(appareil(&moi, "ecrit", true, 3));
+    liste.appareils.push(appareil(&moi, "admin", false, 2));
+    let dit = app.dire_le_partage();
+    assert_eq!(dit.titre, format!("{moi} y a accès"));
+    let noms: Vec<_> = (dit.groupes[0].lignes.iter())
+        .map(|l| l.mot.as_str())
+        .collect();
+    assert_eq!(noms, [moi.as_str(), "Toi, sur un autre appareil"]);
+}

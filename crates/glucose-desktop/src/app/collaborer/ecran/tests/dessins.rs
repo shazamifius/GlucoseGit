@@ -21,7 +21,11 @@ fn scenes() -> Vec<(&'static str, GlucoseApp, MenuDesOnglets)> {
     let mut ferme = administre(gens());
     let cp = ferme.lancement.agents.partage.as_mut().expect("partagé");
     cp.qui_entre.liste.as_mut().expect("la liste").nouveaux = false;
+    let mut anciens = administre(gens());
+    let cp = anciens.lancement.agents.partage.as_mut().expect("partagé");
+    cp.qui_entre.liste.as_mut().expect("la liste").anonymes = 2;
     vec![
+        ("sans-nom", anciens, MenuDesOnglets::Partager),
         ("seul", neuve(), MenuDesOnglets::Partager),
         (
             "ecrire",
@@ -140,6 +144,17 @@ fn dessins_735_un_dessin_ne_sert_qu_une_fois() {
     }
 }
 
+/// Quitté : le document est sur le disque, son partage retenu dehors.
+fn quitte() -> (&'static str, GlucoseApp, MenuDesOnglets) {
+    let d = crate::persist::disque::tests::dossier("quitte-dessin-732");
+    let (code, fil) = (Code::neuf_administre([7; 32]), lien::d_epreuve().0);
+    let (mut app, ..) = crate::app::collaborer::reprise::tests::document_partage_par(&d, fil, code);
+    app.repondre_a_collaborer(QUITTER);
+    app.ui.question = None;
+    app.basculer_l_interface();
+    ("quitte", app, MenuDesOnglets::Partager)
+}
+
 /// L'image de chaque état, pour la juger : `GLUCOSE_IMAGES=<dossier> cargo test -p glucose-desktop --lib images_732 -- --ignored`.
 #[test]
 #[ignore = "écrit des images"]
@@ -147,7 +162,7 @@ fn images_732() {
     let Some(dossier) = std::env::var_os("GLUCOSE_IMAGES").map(std::path::PathBuf::from) else {
         return;
     };
-    for (nom, mut app, menu) in scenes() {
+    for (nom, mut app, menu) in scenes().into_iter().chain([quitte()]) {
         for (ou, l, h, etroite) in [
             ("pc", 1_100u32, 860u32, false),
             ("tel", 400, 860, true),

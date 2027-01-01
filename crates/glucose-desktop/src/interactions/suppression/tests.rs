@@ -130,3 +130,19 @@ fn suppression_591_annuler_ne_defait_qu_elle() {
         );
     }
 }
+
+/// **La pastille dit ce qui vient d'être fait, pas ce qu'elle ferait** (fiche 741) : « Annuler » seul, au-dessus de la rangée, se
+/// lisait comme un bouton.
+#[test]
+fn annuler_741_se_dit_au_passe() {
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    app.store.begin_live_edit();
+    app.store
+        .add_annotation(&b, Annotation::text("t", 0.0, 0.0, "un texte"));
+    app.store.end_live_edit();
+    app.annuler_un_geste();
+    assert_eq!(app.ui.toast_message(), Some("Geste annulé"));
+    app.retablir();
+    assert_eq!(app.ui.toast_message(), Some("Geste rétabli"));
+}

@@ -28,6 +28,7 @@ impl Souvenir {
             vu: Vu::lu(s, retenu),
             absences: Absence::lues(s),
             en_cours: EnCours::lu(s),
+            jete_de: (s.get("jete_de").and_then(Json::as_str)).map(str::to_string),
         })
     }
 
@@ -53,6 +54,8 @@ impl Souvenir {
         ];
         let attendaient = self.attendaient.map(|n| Json::Nombre(n as f64));
         cles.extend(attendaient.map(|n| ("attendaient", n)));
+        let jete_de = self.jete_de.clone().map(Json::texte);
+        cles.extend(jete_de.map(|d| ("jete_de", d)));
         cles.extend(self.en_cours.as_ref().map(|r| ("en_cours", r.ecrit())));
         Json::Objet(cles.into_iter().map(|(c, v)| (c.to_string(), v)).collect())
     }

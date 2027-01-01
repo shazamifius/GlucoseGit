@@ -12,6 +12,7 @@ pub mod appareils;
 mod copie;
 mod coupure;
 pub mod en_route;
+mod envoi;
 #[cfg(test)]
 mod epreuve;
 mod miennes;
@@ -51,6 +52,8 @@ pub enum Ordre {
     Curseur(Vec<u8>),
     /// Un message de l'administrateur à la salle (fermer, expire), tel quel : elle vérifie son grade.
     Admin(String),
+    /// Effacer la salle : il part tout de suite, ou jamais.
+    Effacer,
 }
 
 /// **Ce qui passe** : les octets d'une photo (`photo`), ou une demande — scellés en
@@ -103,6 +106,8 @@ pub enum Nouvelle {
     Trou(u64),
     /// **La salle n'existe plus** (fiche 503) : son administrateur l'a effacée du relais. Le fil s'arrête.
     Effacee,
+    /// On lui a demandé d'effacer, et la connexion est tombée avant sa réponse.
+    SansReponse,
 }
 
 /// **Le fil en marche** : le lâcher l'arrête.
@@ -197,6 +202,8 @@ struct Fil {
     redemande: Option<u64>,
     /// Mes lettres scellées, pas encore revenues numérotées.
     envoyes: VecDeque<(String, Vec<(String, String)>)>,
+    /// On a demandé d'effacer : effacée, la salle ferme la connexion, et la suivante le dit.
+    arret_demande: bool,
     miennes: miennes::Miennes,
     /// Le dossier des copies, jusqu'à la première connexion.
     copies: Option<PathBuf>,
@@ -274,6 +281,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         passes: Reassemblage::default(),
         redemande: None,
         envoyes: VecDeque::new(),
+        arret_demande: false,
         miennes: miennes::Miennes::de(Arc::clone(&lien.marque)),
         copies: None,
         copie: Default::default(),
@@ -321,6 +329,8 @@ impl Fil {
                     }
                     self.dire_l_etat(etat, EtatDuLien::Relie);
                     relance.relie();
+                    // Effacée, elle n'aurait pas rouvert.
+                    self.dire_l_arret_sans_reponse();
                     let raison = self.servir(canal);
                     crate::dire!("[Glucose] canevas partagé : {raison}");
                     coupure.perdue();
@@ -336,6 +346,7 @@ impl Fil {
                     if dit_refuse(&e) {
                         self.jeter_la_copie();
                     }
+                    self.dire_l_arret_sans_reponse();
                     if let Some(echec) = coupure.echec(&e) {
                         crate::dire!("[Glucose] canevas partagé : {echec}");
                     }
@@ -412,6 +423,7 @@ impl Fil {
                     })
                     .transpose()?,
                 Ordre::Admin(texte) => Some(vec![texte]),
+                Ordre::Effacer => self.demander_d_effacer(a_jour),
             };
             // Après une panne, le reste du lot se garde sans partir : les lettres repartiront au
             // prochain « à jour », le curseur et l'ordre de l'administrateur se redisent.
@@ -430,35 +442,6 @@ impl Fil {
         self.faire_partir(canal, a_jour)?;
         self.faire_partir_le_registre(canal)?;
         self.faire_passer(canal, a_jour)
-    }
-
-    /// **Ce qui passe, un par tour** — perdu si la salle n'est pas à jour.
-    fn faire_passer(&mut self, canal: &mut dyn Canal, a_jour: bool) -> Result<(), String> {
-        let Ok(Passe {
-            id,
-            clair,
-            photo,
-            a,
-        }) = self.a_passer.try_recv()
-        else {
-            return Ok(());
-        };
-        if !a_jour {
-            return Ok(());
-        }
-        let sorte = if photo { "photo" } else { "demande" };
-        for (l, o) in self.sceller(&id, &clair)? {
-            let mut champs = vec![
-                ("t", Json::texte(sorte)),
-                ("l", Json::texte(l)),
-                ("o", Json::texte(o)),
-            ];
-            if let Some(a) = &a {
-                champs.push(("a", Json::texte(a.clone())));
-            }
-            canal.envoyer(&message(champs))?;
-        }
-        Ok(())
     }
 
     /// Une lettre en morceaux scellés, chacun sous un nonce neuf du hasard du système.

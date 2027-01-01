@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Au-delà, une ligne dit combien d'autres, et mène à leur liste : le panneau garde la place de ses codes.
 const MONTRES: usize = 3;
+pub(super) const UNE_IA_PEUT: &str = "Une IA d'internet peut y entrer";
 
 /// Ceux qui ont accès, leur rang dans la liste de la salle, sans l'appareil d'ici ni ceux à qui la porte est fermée. Les présents
 /// d'abord, puis le dernier venu.
@@ -48,6 +49,22 @@ fn sont_la(noms: &[String]) -> String {
     }
 }
 
+/// Un autre de mes appareils ? Le même prénom ne suffit pas : lui seul, avec moi, peut tout.
+fn a_moi(a: &Appareil, moi: &str) -> bool {
+    a.grade == "admin" && a.nom.as_deref() == Some(moi)
+}
+
+/// Ceux d'une version d'avant sont là sans nom : la salle n'en dit que le nombre.
+fn sans_nom(combien: u64) -> Option<Ligne> {
+    let mot = match combien {
+        0 => return None,
+        1 => "Un Glucose plus ancien".to_string(),
+        n => format!("{n} Glucose plus anciens"),
+    };
+    let phrase = "Sans nom · là, maintenant";
+    Some(une(appareils::QUI, IconType::Personnes, &mot, phrase))
+}
+
 fn ligne_de((rang, a): (usize, &Appareil), moi: &str, maintenant: u64) -> Ligne {
     let (fait, icone) = match a.grade.as_str() {
         "admin" => ("Peut tout", IconType::Cle),
@@ -59,7 +76,7 @@ fn ligne_de((rang, a): (usize, &Appareil), moi: &str, maintenant: u64) -> Ligne 
         false => appareils::vu(maintenant, a.vu),
     };
     let phrase = quand.map_or_else(|| fait.to_string(), |q| format!("{fait} · {q}"));
-    let nom = match a.nom.as_deref() == Some(moi) {
+    let nom = match a_moi(a, moi) {
         true => "Toi, sur un autre appareil".to_string(),
         false => appareils::nom(a),
     };
@@ -75,30 +92,42 @@ impl GlucoseApp {
     /// Le titre du panneau, et une ligne par appareil qui a accès.
     pub(super) fn qui_y_a_acces(&self, cp: &CanevasPartage) -> (String, Vec<Ligne>) {
         let liste = cp.qui_entre.liste.as_ref();
+        let une_ia = self.lancement.agents.publique.is_some() || self.le_canevas_a_des_ia();
         let Some(liste) = liste.filter(|_| cp.code.peut_administrer()) else {
             let la: Vec<_> = cp.presents().iter().map(|p| p.nom.clone()).collect();
-            return (sont_la(&la), Vec::new());
+            let titre = match la.is_empty() && une_ia {
+                true => UNE_IA_PEUT.into(),
+                false => sont_la(&la),
+            };
+            return (titre, Vec::new());
         };
         let (moi, autres) = (cp.qui.nom.as_str(), acces(liste, &cp.qui.nom));
         let mut noms: Vec<String> = Vec::new();
         for (_, a) in &autres {
             let nom = appareils::nom(a);
-            if nom != moi && !noms.contains(&nom) {
+            if !a_moi(a, moi) && !noms.contains(&nom) {
                 noms.push(nom);
             }
         }
-        if self.lancement.agents.publique.is_some() || self.le_canevas_a_des_ia() {
+        let sans_nom_seuls = noms.is_empty() && liste.anonymes > 0;
+        if une_ia {
+            if sans_nom_seuls {
+                noms.push("Quelqu'un".into());
+            }
             noms.push("une IA".into());
         }
         let titre = match &noms[..] {
-            [ia] if ia == "une IA" => "Une IA d'internet peut y entrer".into(),
+            [] if sans_nom_seuls => "Quelqu'un y est, sans nom".into(),
+            [ia] if ia == "une IA" => UNE_IA_PEUT.into(),
             [] if !autres.is_empty() => "Toi seul, sur tes appareils".into(),
             noms => y_ont_acces(noms),
         };
         let maintenant = (SystemTime::now().duration_since(UNIX_EPOCH))
             .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+        let anciens = sans_nom(liste.anonymes);
+        let place = MONTRES - usize::from(anciens.is_some());
         let montres = match autres.len() {
-            n if n > MONTRES => MONTRES - 1,
+            n if n > place => place - 1,
             n => n,
         };
         let premiers = autres.iter().take(montres);
@@ -108,6 +137,7 @@ impl GlucoseApp {
             let phrase = "Tous ceux qui sont entrés.";
             lignes.push(une(appareils::QUI, IconType::Personnes, &mot, phrase));
         }
+        lignes.extend(anciens);
         (titre, lignes)
     }
 

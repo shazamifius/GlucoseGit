@@ -493,5 +493,20 @@
    "--",
    "rejoint_743"
   ]
+ },
+ {
+  "nom": "743 — quitté, un partage promet encore de partir",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "s.attendaient.filter(|_| s.dedans)",
+  "apres": "s.attendaient.filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
  }
 ]

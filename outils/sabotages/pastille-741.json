@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "741 — la pastille dit « Annuler », comme un bouton",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "self.toast_if(done, \"Geste annulé\");",
+  "apres": "self.toast_if(done, \"Annuler\");",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "741"
+  ]
+ },
+ {
+  "nom": "741 — la pastille dit « Rétablir », comme un bouton",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "self.toast_if(done, \"Geste rétabli\");",
+  "apres": "self.toast_if(done, \"Rétablir\");",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "741"
+  ]
+ }
+]

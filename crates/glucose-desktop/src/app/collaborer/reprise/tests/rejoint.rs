@@ -78,7 +78,7 @@ fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
     }
 }
 
-fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
+pub(super) fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
     let p = &app.store.project;
     (p.annotation(&p.active_board_id, id)).and_then(glucose_core::types::Annotation::own_text)
 }
@@ -230,6 +230,34 @@ fn rejoint_743_un_souvenir_d_avant_ne_dit_rien() {
         (de("/57"), de("/tue"), de("/ferme")),
         (None, Some(PAS_SUR), Some(PAS_ENVOYE))
     );
+}
+
+/// **Jeté ou quitté, il ne promet plus rien** : jeté, il n'est plus dans la liste, et qui prend son nom n'hérite pas de sa marque ;
+/// repris, il la retrouve ; quitté, rien n'y partira plus.
+#[test]
+fn rejoint_743_jete_ou_quitte_la_liste_se_tait() {
+    use super::super::attend::pas_tout_envoyes;
+    use crate::persist::documents::jeter::REPRENDRE;
+    use crate::persist::recents::PAS_ENVOYE;
+    let d = dossier("canevas-rejoint-jete-743");
+    let mut app = entre(&d);
+    noter(&mut app, "m1", "un mot");
+    app.suivre_le_canevas_partage();
+    let range = quitter(&mut app, &d);
+    let dit = || pas_tout_envoyes(&d.join(FICHIER)).get(&range).copied();
+    assert_eq!(dit(), Some(PAS_ENVOYE), "fermé");
+    app.jeter_le_document(&range);
+    if !crate::plateforme::corbeille::tests::la_corbeille_a_refuse(&range) {
+        assert_eq!(dit(), None, "jeté");
+        app.repondre_a_la_question(Some(REPRENDRE));
+        assert!(range.exists());
+        assert_eq!(dit(), Some(PAS_ENVOYE), "repris");
+    }
+    let s = souvenir(&d, &range).expect("son partage");
+    let quitte = Souvenir { dedans: false, ..s };
+    let nom = range.display().to_string();
+    retenir(&d.join(FICHIER), &nom, Some(&quitte)).unwrap();
+    assert_eq!(dit(), None, "quitté");
 }
 
 /// **Rouvert sans réseau, puis refermé** : on sait ce qu'on savait, tant que rien ne s'y est écrit.

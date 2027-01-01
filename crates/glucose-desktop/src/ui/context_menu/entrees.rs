@@ -413,7 +413,7 @@ fn entrees_pour_commencer() -> Vec<Def> {
 }
 
 /// Les entrées d'un menu ouvert sur le vide : ce qu'on y apporte, et le document.
-fn entrees_du_vide() -> Vec<Def> {
+pub(super) fn entrees_du_vide() -> Vec<Def> {
     vec![
         Some((
             MenuAction::AjouterDesImages,

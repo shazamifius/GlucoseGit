@@ -222,11 +222,11 @@ fn largeur_du_bouton(
 /// Les deux mots du verrou : à ouvrir, puis fermé.
 const VERROU: [&str; 2] = ["Verrouiller", "Verrouillé"];
 /// Le bouton du recadrage, et ses deux mots : à armer, puis armé.
-const RECADRER: ActionBarClick =
+pub(super) const RECADRER: ActionBarClick =
     ActionBarClick::Faire(Commande::ArmerLaPhoto(GesteDePhoto::Recadrer));
 /// Celui du quart de tour.
 const TOURNER: ActionBarClick = ActionBarClick::Faire(Commande::TournerDUnQuart);
-const RECADRAGE: [&str; 2] = ["Recadrer", "Fini"];
+pub(super) const RECADRAGE: [&str; 2] = ["Recadrer", "Fini"];
 /// Les deux mots de l'origine d'un groupe : commune, puis individuelle.
 const ORIGINE: [&str; 2] = ["Origine commune", "Origines individuelles"];
 

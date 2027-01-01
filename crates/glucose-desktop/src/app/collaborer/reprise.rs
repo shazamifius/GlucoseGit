@@ -88,6 +88,8 @@ pub struct Souvenir {
     pub absences: Vec<Absence>,
     /// Un retour qui s'écrit : tant que le disque ne l'a pas entier, tout le reste dit l'état d'avant lui.
     pub en_cours: Option<EnCours>,
+    /// Son document est jeté, et vient de là : ce souvenir se range alors sous l'endroit où il est.
+    pub jete_de: Option<String>,
 }
 
 /// Ce qui suit le nom d'un fichier dont un autre a pris la place, dans les souvenirs.
@@ -276,6 +278,7 @@ impl GlucoseApp {
             vu,
             absences: self.lancement.agents.absences.clone(),
             en_cours: None,
+            jete_de: None,
         })
     }
 
@@ -337,7 +340,6 @@ impl GlucoseApp {
 
     fn garder_ou_mettre_de_cote_sa_salle(&mut self, ouvert: &Ouvert, chemin: &Path) {
         let document = chemin.display().to_string();
-        let de_cote = format!("{document}{DE_COTE}");
         let canevas = self.disque.canevas.clone();
         let le_sien = |s: &Souvenir| s.trace.is_none_or(|t| t.est_dans(ouvert));
         let mut dire = false;
@@ -347,9 +349,9 @@ impl GlucoseApp {
                 dire = s.dedans;
                 mettre_de_cote(&canevas, &document, &s)
             }
-            None => match lire(&canevas, &de_cote).filter(|s| s.trace.is_some() && le_sien(s)) {
-                Some(s) => retenir(&canevas, &document, Some(&s))
-                    .and_then(|()| retenir(&canevas, &de_cote, None)),
+            None => match jete::le_sien_de_cote(&canevas, chemin, le_sien) {
+                Some((cle, s)) => retenir(&canevas, &document, Some(&jete::rendu(s)))
+                    .and_then(|()| retenir(&canevas, &cle, None)),
                 None => return,
             },
         };

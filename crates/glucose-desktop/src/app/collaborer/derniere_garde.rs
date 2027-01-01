@@ -18,7 +18,7 @@ impl CanevasPartage {
             Ordre::Lettre { clair, .. } | Ordre::Curseur(clair) => {
                 nomme_un_tableau_d_ici(clair, projet)
             }
-            Ordre::Admin(_) => false,
+            Ordre::Admin(_) | Ordre::Effacer => false,
         };
         match trop_dit {
             true => self.retenu.set(true),

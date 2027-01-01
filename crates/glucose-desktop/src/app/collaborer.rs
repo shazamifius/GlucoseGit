@@ -387,6 +387,7 @@ impl GlucoseApp {
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => self.la_salle_refuse(&pourquoi),
             Nouvelle::Effacee => self.la_salle_est_effacee(),
+            Nouvelle::SansReponse => self.l_arret_est_sans_reponse(),
             Nouvelle::Illisible(e) => crate::dire_erreur!("[Glucose] canevas partagé : {e}"),
             // 🐞 133 : ce document ne contiendra pas cette lettre ; sa borne s'arrête avant.
             Nouvelle::Trou(n) => self.store.un_trou(n),
@@ -410,6 +411,7 @@ impl GlucoseApp {
     /// continue d'attendre, la base peut encore venir.
     fn salle_a_jour(&mut self, n: u64) {
         self.sonder();
+        self.l_arret_n_a_pas_eu_lieu();
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };

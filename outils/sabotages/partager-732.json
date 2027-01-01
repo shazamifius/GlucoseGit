@@ -56,8 +56,8 @@
  {
   "nom": "732 — le même nom compte deux fois",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
-  "avant": "if nom != moi && !noms.contains(&nom)",
-  "apres": "if nom != moi",
+  "avant": "if !a_moi(a, moi) && !noms.contains(&nom)",
+  "apres": "if !a_moi(a, moi)",
   "cmd": [
    "nix",
    "develop",
@@ -74,7 +74,7 @@
  {
   "nom": "732 — mes autres appareils se comptent pour des gens",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
-  "avant": "if nom != moi && !noms.contains(&nom)",
+  "avant": "if !a_moi(a, moi) && !noms.contains(&nom)",
   "apres": "if !noms.contains(&nom)",
   "cmd": [
    "nix",
@@ -381,6 +381,384 @@
    "--lib",
    "--",
    "partager_7"
+  ]
+ },
+ {
+  "nom": "732 — quitté, il dit que personne ne voit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "false if sien.is_some() => \"Partagé",
+  "apres": "false if false => \"Partagé",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — quitté, il tait l'IA qui peut encore entrer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "let titre = match une_ia {",
+  "apres": "let titre = match une_ia && sien.is_none() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — quitté, il dit que les autres voient ce qu'on change",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "            Some(_) => \"\",\n",
+  "apres": "            Some(_) => \"Ils voient ce que tu changes, et tu peux arrêter.\",\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — les Glucose sans nom cachent l'IA",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "[] if sans_nom_seuls =>",
+  "apres": "_ if sans_nom_seuls =>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — un invité ne lit pas qu'une IA peut entrer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "la.is_empty() && une_ia",
+  "apres": "false && la.is_empty() && une_ia",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — dans un partage, il tait le programme autorisé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "None if self.un_programme_le_lit() =>",
+  "apres": "None if false && self.un_programme_le_lit() =>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — quitté, il tait le programme autorisé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "(true, _) => \"Les programmes à qui tu as dit oui le lisent.\"",
+  "apres": "(true, _) => \"Les autres n'ont plus ce que tu écris.\"",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — qui peut tout n'apprend pas d'où l'arrêter",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "let phrase = match code.peut_administrer() {",
+  "apres": "let phrase = match false && code.peut_administrer() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — le partage d'un autre passe pour le sien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "let sien = (self.salle_du_document())",
+  "apres": "let sien = (self.salle_du_document().or_else(|| self.salle_de_cote()))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — ceux sans nom ne comptent pas dans le titre",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "[] if sans_nom_seuls =>",
+  "apres": "[] if false && sans_nom_seuls =>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — ceux sans nom n'ont pas de ligne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "        lignes.extend(anciens);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — leur ligne prend la place des codes",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "MONTRES - usize::from(anciens.is_some())",
+  "apres": "MONTRES",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — mon prénom passe pour moi, dans la ligne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "let nom = match a_moi(a, moi) {",
+  "apres": "let nom = match a.nom.as_deref() == Some(moi) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — mon prénom passe pour moi, dans le titre",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "if !a_moi(a, moi) &&",
+  "apres": "if nom != moi &&",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — sans réponse, rien ne se dit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "            self.dire_dans_collaborer(SANS_REPONSE);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — touché de nouveau sans réseau, il dit que le partage continue",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "Effacement::Demande | Effacement::SansReponse => SANS_REPONSE",
+  "apres": "Effacement::Fait { .. } => SANS_REPONSE",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — la salle répond, et on la croit peut-être arrêtée",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "            self.dire_dans_collaborer(IL_CONTINUE);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — effacée après coup, ce n'est plus d'ici",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "Effacement::Demande | Effacement::SansReponse);",
+  "apres": "Effacement::Demande);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — l'ordre attend le retour du réseau",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "if !a_jour {\n            self.dire_l_arret",
+  "apres": "if false {\n            self.dire_l_arret",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — la salle rouvre, et l'arrêt reste en route",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "                    // Effacée, elle n'aurait pas rouvert.\n                    self.dire_l_arret_sans_reponse();\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — le réseau ne revient pas, et l'arrêt reste en route",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "                    self.dire_l_arret_sans_reponse();\n                    if let Some(echec)",
+  "apres": "                    if let Some(echec)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
   ]
  }
 ]
