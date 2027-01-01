@@ -121,7 +121,7 @@ impl GlucoseApp {
         if cp.lien.etat() != EtatDuLien::Relie {
             return Some(PAS_RELIE);
         }
-        if !peut_effacer(cp) {
+        if !cp.qui_entre.sait_effacer {
             return Some(NE_SAIT_PAS);
         }
         if cp.entree.attend() {

@@ -74,8 +74,8 @@
  {
   "nom": "503 — un travailleur l'ordonne",
   "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
-  "avant": "if !peut_effacer(cp) {",
-  "apres": "if false {",
+  "avant": "        if !cp.code.peut_administrer() {\n            return None;\n        }\n",
+  "apres": "",
   "cmd": [
    "nix",
    "develop",

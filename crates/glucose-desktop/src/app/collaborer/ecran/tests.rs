@@ -423,6 +423,24 @@ fn partager_732_arreter_part_du_panneau_et_y_revient() {
     assert_eq!(app.ui.onglets.menu, Some(MenuDesOnglets::Partager));
 }
 
+/// **Hors ligne, « Arrêter » se voit encore** : le cacher ferait croire qu'on ne le peut pas. Seul un relais d'avant, qui a répondu sans
+/// savoir le faire, laisse la place à « Quitter ».
+#[test]
+fn partager_732_arreter_se_voit_hors_ligne() {
+    use crate::agents::publique::lien::EtatDuLien;
+    for (etat, fin) in [
+        (EtatDuLien::Hors("panne".into()), "Arrêter de partager"),
+        (EtatDuLien::EnRoute, "Arrêter de partager"),
+        (EtatDuLien::Relie, "Quitter le partage"),
+    ] {
+        let mut app = partage(Code::neuf_administre([7; 32]), &[]);
+        let cp = app.lancement.agents.partage.as_mut().expect("partagé");
+        cp.qui_entre.sait_effacer = false;
+        cp.lien.poser_l_etat(etat);
+        assert_eq!(mots(&app.dire_le_partage()).last(), Some(&fin));
+    }
+}
+
 /// **Une phrase que le panneau couperait se lit dans la fenêtre** : un code qui n'a pas pu se copier doit pouvoir se recopier.
 #[test]
 fn partager_732_une_phrase_longue_ne_se_coupe_pas() {

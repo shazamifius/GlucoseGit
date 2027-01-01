@@ -253,6 +253,7 @@ fn neuve_708_le_panneau_tient_et_se_touche() {
         let p = p.expect("le panneau");
         let (x, y, w, haut) = p.boite;
         assert!(x >= 0.0 && x + w <= l && y >= app.ui.marges.haut && y + haut <= h + 0.01);
+        assert!(y >= app.ui.header_height(), "sous la bande, à {l} sur {h}");
         let lignes: Vec<_> = p.groupes.iter().flat_map(|g| &g.lignes).collect();
         assert!((5..=6).contains(&lignes.len()));
         let mut bas = y;
