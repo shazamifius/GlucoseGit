@@ -92,15 +92,17 @@ impl GlucoseApp {
         // Le sien : celui d'un autre, qui portait son nom, ne montre ce document à personne. Il se rejoint par « J'ai reçu un code ».
         let sien = (self.salle_du_document()).and_then(|s| Code::lire_le_texte(&s.code));
         let titre = match une_ia {
-            true => "Une IA d'internet peut y entrer",
+            true => qui::UNE_IA_PEUT,
             false if sien.is_some() => "Partagé, mais tu n'y es plus",
             false => "Personne d'autre ne le voit",
         };
         // Claude Code, sur cette machine, le lit déjà : le taire serait mentir.
-        let phrase = match !cfg!(target_os = "android") && !self.qui_a_ton_accord().is_empty() {
-            _ if sien.is_some() => "Les autres n'ont plus ce que tu écris.",
-            true => "Sauf les programmes à qui tu as dit oui.",
-            false => "Rien ne part avant que tu aies choisi.",
+        let phrase = match (self.un_programme_le_lit(), sien.is_some()) {
+            (true, false) if !une_ia => "Sauf les programmes à qui tu as dit oui.",
+            (true, _) => "Les programmes à qui tu as dit oui le lisent.",
+            (false, true) => "Les autres n'ont plus ce que tu écris.",
+            (false, false) if une_ia => "Tu peux lui fermer la porte, plus bas.",
+            (false, false) => "Rien ne part avant que tu aies choisi.",
         };
         let a_plusieurs = if let Some(code) = sien {
             let phrase = match code.peut_administrer() {
@@ -151,10 +153,16 @@ impl GlucoseApp {
         }
     }
 
+    /// Un programme de cette machine, à qui on a dit oui.
+    fn un_programme_le_lit(&self) -> bool {
+        !cfg!(target_os = "android") && !self.qui_a_ton_accord().is_empty()
+    }
+
     fn la_ligne_des_ia(&self) -> Ligne {
         let phrase = match self.lancement.agents.publique {
             Some(_) => "L'accès des IA est ouvert.",
             None if self.le_canevas_a_des_ia() => "Avec ton accord, une ou plusieurs y entrent.",
+            None if self.un_programme_le_lit() => "Celles de cet appareil ont ton oui.",
             None => "Tu choisis ce qu'elle voit.",
         };
         une(PORTE, IconType::Etincelle, "Une IA", phrase)

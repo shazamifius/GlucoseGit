@@ -404,8 +404,80 @@
  {
   "nom": "732 — quitté, il tait l'IA qui peut encore entrer",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "true => \"Une IA d'internet peut y entrer\",\n            false if sien",
-  "apres": "true if sien.is_none() => \"Une IA d'internet peut y entrer\",\n            _ if sien",
+  "avant": "true => qui::UNE_IA_PEUT,\n            false if sien",
+  "apres": "true if sien.is_none() => qui::UNE_IA_PEUT,\n            _ if sien",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — les Glucose sans nom cachent l'IA",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "[] if sans_nom_seuls =>",
+  "apres": "_ if sans_nom_seuls =>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — un invité ne lit pas qu'une IA peut entrer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "la.is_empty() && une_ia",
+  "apres": "false && la.is_empty() && une_ia",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — dans un partage, il tait le programme autorisé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "None if self.un_programme_le_lit() =>",
+  "apres": "None if false && self.un_programme_le_lit() =>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — quitté, il tait le programme autorisé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "(true, _) => \"Les programmes à qui tu as dit oui le lisent.\"",
+  "apres": "(true, _) => \"Les autres n'ont plus ce que tu écris.\"",
   "cmd": [
    "nix",
    "develop",
@@ -458,8 +530,8 @@
  {
   "nom": "732 — ceux sans nom ne comptent pas dans le titre",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
-  "avant": "_ if personne && liste.anonymes > 0 =>",
-  "apres": "_ if false =>",
+  "avant": "[] if sans_nom_seuls =>",
+  "apres": "[] if false && sans_nom_seuls =>",
   "cmd": [
    "nix",
    "develop",

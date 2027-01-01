@@ -523,6 +523,7 @@ fn partager_732_une_phrase_longue_ne_se_coupe_pas() {
 }
 
 mod dessins;
+mod qui_lit;
 
 /// **Quitté, un partage continue sans nous** : le titre ne dit pas « personne », et qui peut tout apprend d'où il l'arrête. Le
 /// partage d'un autre document, qui portait ce nom, ne montre celui-ci à personne.
@@ -542,19 +543,6 @@ fn partager_732_quitte_il_ne_dit_pas_que_personne_ne_voit() {
         let revenir = &dit.groupes[0].lignes[0];
         assert_eq!(revenir.mot, "Y revenir");
         assert_eq!(revenir.phrase.contains("arrêter"), d_ou_l_arreter);
-
-        // La porte des IA, elle, reste ouverte : c'est elle que le titre dit.
-        app.lancement.agents.publique = Some(crate::agents::publique::lien::lancer(
-            "http://127.0.0.1:9",
-            crate::agents::publique::accords::Etat::neuf().expect("un secret"),
-            d.join("porte.json"),
-            crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
-        ));
-        let dit = app.dire_le_partage();
-        assert_eq!(dit.titre, "Une IA d'internet peut y entrer");
-        assert!(dit.phrase.contains("autres"), "{}", dit.phrase);
-        assert_eq!(dit.groupes[0].lignes[0].mot, "Y revenir");
-        app.lancement.agents.publique = None;
 
         let (canevas, nom) = (app.disque.canevas.clone(), chemin.display().to_string());
         let s = lire(&canevas, &nom).expect("son partage");

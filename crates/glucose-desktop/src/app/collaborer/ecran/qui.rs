@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Au-delà, une ligne dit combien d'autres, et mène à leur liste : le panneau garde la place de ses codes.
 const MONTRES: usize = 3;
+pub(super) const UNE_IA_PEUT: &str = "Une IA d'internet peut y entrer";
 
 /// Ceux qui ont accès, leur rang dans la liste de la salle, sans l'appareil d'ici ni ceux à qui la porte est fermée. Les présents
 /// d'abord, puis le dernier venu.
@@ -91,9 +92,14 @@ impl GlucoseApp {
     /// Le titre du panneau, et une ligne par appareil qui a accès.
     pub(super) fn qui_y_a_acces(&self, cp: &CanevasPartage) -> (String, Vec<Ligne>) {
         let liste = cp.qui_entre.liste.as_ref();
+        let une_ia = self.lancement.agents.publique.is_some() || self.le_canevas_a_des_ia();
         let Some(liste) = liste.filter(|_| cp.code.peut_administrer()) else {
             let la: Vec<_> = cp.presents().iter().map(|p| p.nom.clone()).collect();
-            return (sont_la(&la), Vec::new());
+            let titre = match la.is_empty() && une_ia {
+                true => UNE_IA_PEUT.into(),
+                false => sont_la(&la),
+            };
+            return (titre, Vec::new());
         };
         let (moi, autres) = (cp.qui.nom.as_str(), acces(liste, &cp.qui.nom));
         let mut noms: Vec<String> = Vec::new();
@@ -103,13 +109,16 @@ impl GlucoseApp {
                 noms.push(nom);
             }
         }
-        let personne = noms.is_empty();
-        if self.lancement.agents.publique.is_some() || self.le_canevas_a_des_ia() {
+        let sans_nom_seuls = noms.is_empty() && liste.anonymes > 0;
+        if une_ia {
+            if sans_nom_seuls {
+                noms.push("Quelqu'un".into());
+            }
             noms.push("une IA".into());
         }
         let titre = match &noms[..] {
-            _ if personne && liste.anonymes > 0 => "Quelqu'un y est, sans nom".into(),
-            [ia] if ia == "une IA" => "Une IA d'internet peut y entrer".into(),
+            [] if sans_nom_seuls => "Quelqu'un y est, sans nom".into(),
+            [ia] if ia == "une IA" => UNE_IA_PEUT.into(),
             [] if !autres.is_empty() => "Toi seul, sur tes appareils".into(),
             noms => y_ont_acces(noms),
         };
