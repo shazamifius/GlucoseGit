@@ -257,7 +257,7 @@ fn internet_1_un_autre_document_garde_la_marque() {
         image_suivante(&mut app);
     }
     assert!(app.fermer_le_document());
-    let lu = lire_un_document(&chemin).expect("lisible");
+    let lu = lire_un_document(&chemin, usize::MAX).expect("lisible");
     let mut marques: Vec<(&str, bool)> = (lu.noeuds.iter())
         .map(|n| (n.decrit.id.as_str(), n.d_internet))
         .collect();
@@ -318,4 +318,27 @@ fn liste_499_une_lecture_ratee_se_refait() {
     r.relancer();
     attendre_la_fin(&mut r);
     assert_eq!(r.etat.vue(None).len(), 1, "il se relit");
+}
+
+/// 🐞 540 — un voisin jamais ouvert se lit dans la place d'un document ; un document connu, sans borne.
+#[test]
+fn place_540_un_voisin_jamais_ouvert_a_une_borne() {
+    use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
+    let d = dossier("recense-place");
+    let chemin = d.join("voisin.glucose");
+    let mut app = application(&d);
+    noter(&mut app, "n", "une idée");
+    app.save_to(chemin.clone());
+    image_suivante(&mut app);
+    assert!(app.fermer_le_document());
+    let machine = Some(crate::memoire::Memoire {
+        totale: 1 << 30,
+        disponible: 200,
+    });
+    let place = super::place_de(&chemin, &[], machine);
+    assert_eq!(place, 100, "la moitié de ce qui est libre");
+    assert!(lire_un_document(&chemin, place).is_none());
+    let connus = [chemin.clone()];
+    let place = super::place_de(&chemin, &connus, machine);
+    assert!(lire_un_document(&chemin, place).is_some());
 }

@@ -144,7 +144,8 @@ impl GlucoseApp {
 
     /// **L'histoire d'un document à ouvrir**, un retour coupé défait.
     pub(crate) fn lire_et_accorder(&mut self, chemin: &Path, f: File) -> CoreResult<Ouvert> {
-        let lu = histoire::ouvrir(&mut BufReader::new(f))?;
+        let place = self.disque.place_pour(chemin);
+        let lu = histoire::ouvrir_dans(&mut BufReader::new(f), place)?;
         Ok(self.accorder_un_retour(chemin, lu))
     }
 

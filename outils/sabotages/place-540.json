@@ -1,0 +1,272 @@
+[
+  {
+    "nom": "540 : un élément d'une liste ne prend pas sa place",
+    "fichier": "crates/glucose-core/src/persist/bytes.rs",
+    "avant": "self.occuper(size_of::<T>())?;",
+    "apres": "self.occuper(0)?;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_les_noeuds"
+    ]
+  },
+  {
+    "nom": "540 : un texte ne prend pas la sienne",
+    "fichier": "crates/glucose-core/src/persist/bytes.rs",
+    "avant": "self.occuper(len)?;",
+    "apres": "self.occuper(0)?;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_ce_qui_change"
+    ]
+  },
+  {
+    "nom": "540 : une case ne prend pas la sienne",
+    "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
+    "avant": "r.occuper(size_of::<T>())?;",
+    "apres": "r.occuper(0)?;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_ceux_que_les_gestes"
+    ]
+  },
+  {
+    "nom": "540 : une case ne dit pas ce qu'elle garde",
+    "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
+    "avant": "    let after = difference::lire_l_apres(r, avant, version, en_boite(&lire))?;\n    r.une_case(depuis, milieu);",
+    "apres": "    let after = difference::lire_l_apres(r, avant, version, en_boite(&lire))?;\n    let _ = (depuis, milieu);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_ceux_que_les_gestes"
+    ]
+  },
+  {
+    "nom": "540 : l'après en différence se lit hors du compte",
+    "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+    "avant": "            r.reprendre(rr.reste());\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_un_apres_en_difference"
+    ]
+  },
+  {
+    "nom": "540 : un geste appliqué garde toute sa place",
+    "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+    "avant": "                o.reste = o.reste.geste_applique(avant);\n",
+    "apres": "                let _ = avant;\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_ce_qui_change"
+    ]
+  },
+  {
+    "nom": "540 : ce qui part ne rend rien",
+    "fichier": "crates/glucose-core/src/persist/bytes/dilatation.rs",
+    "avant": "return Some(p.saturating_add(rendue).min(self.accordee));",
+    "apres": "return Some(p.saturating_add(rendue.min(0)).min(self.accordee));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_ce_qui_part"
+    ]
+  },
+  {
+    "nom": "540 : un instantané s'ajoute à ce qui précède",
+    "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+    "avant": "            o.reste = o.reste.place_rendue();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_un_instantane"
+    ]
+  },
+  {
+    "nom": "540 : un instantané se lit sans borne",
+    "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+    "avant": "o.projet = lire_instantane_dans(&contenu, &mut o.reste)?;",
+    "apres": "o.projet = lire_instantane_dans(&contenu, &mut Reste::entier())?;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_un_instantane"
+    ]
+  },
+  {
+    "nom": "540 : ouvert, il garde sa borne",
+    "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+    "avant": "    o.reste = o.reste.sans_borne();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "place_540_un_document_ouvert"
+    ]
+  },
+  {
+    "nom": "540 : l'ouverture ne demande pas la place",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+    "avant": "let place = self.disque.place_pour(chemin);",
+    "apres": "let place = usize::MAX;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_inconnu"
+    ]
+  },
+  {
+    "nom": "540 : un document connu a une borne",
+    "fichier": "crates/glucose-desktop/src/persist/place.rs",
+    "avant": "            || (self.brouillons.parent())\n                .is_some_and(|glucose| crate::recensement::deja_ouvert(glucose, chemin));",
+    "apres": "            || (self.brouillons.parent())\n                .is_some_and(|glucose| crate::recensement::deja_ouvert(glucose, chemin) && false);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_celui"
+    ]
+  },
+  {
+    "nom": "540 : un brouillon a une borne",
+    "fichier": "crates/glucose-desktop/src/persist/place.rs",
+    "avant": "chemin.starts_with(&self.brouillons)",
+    "apres": "(chemin.starts_with(&self.brouillons) && false)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_brouillon"
+    ]
+  },
+  {
+    "nom": "540 : un document renommé est un inconnu",
+    "fichier": "crates/glucose-desktop/src/recensement.rs",
+    "avant": "(c.numero.is_some() && c.numero == ici.numero)",
+    "apres": "(c.numero.is_some() && false)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_renomme"
+    ]
+  },
+  {
+    "nom": "540 : une liste illisible refuse",
+    "fichier": "crates/glucose-desktop/src/recensement.rs",
+    "avant": "    let Ok(liste) = lire_la_liste(&glucose.join(FICHIER)) else {\n        return true;",
+    "apres": "    let Ok(liste) = lire_la_liste(&glucose.join(FICHIER)) else {\n        return false;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_une_liste"
+    ]
+  },
+  {
+    "nom": "540 : une machine muette refuse",
+    "fichier": "crates/glucose-desktop/src/memoire.rs",
+    "avant": "machine.map_or(usize::MAX,",
+    "apres": "machine.map_or(0,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_inconnu"
+    ]
+  },
+  {
+    "nom": "540 : le recensement lit un voisin sans borne",
+    "fichier": "crates/glucose-desktop/src/recensement.rs",
+    "avant": "histoire::ouvrir_dans(&mut std::io::BufReader::new(fichier), place)",
+    "apres": "histoire::ouvrir_dans(&mut std::io::BufReader::new(fichier), place.max(usize::MAX))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_voisin"
+    ]
+  },
+  {
+    "nom": "540 : le recensement borne un document connu",
+    "fichier": "crates/glucose-desktop/src/recensement.rs",
+    "avant": "match connus.iter().any(|c| c == chemin) {",
+    "apres": "match connus.iter().any(|c| c == chemin) && false {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_voisin"
+    ]
+  }
+]

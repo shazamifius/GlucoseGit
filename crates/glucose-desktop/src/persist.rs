@@ -47,6 +47,7 @@ pub mod objets;
 mod partages;
 pub(crate) mod photo_cadree;
 pub(crate) mod photo_discrete;
+mod place;
 mod poussees;
 pub mod pousser;
 pub mod recents;

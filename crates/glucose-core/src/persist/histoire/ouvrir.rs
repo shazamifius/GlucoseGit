@@ -16,12 +16,12 @@ use super::super::container::{
     version_et_schema, ENTRY_LEN, HEADER_LEN, KIND_ASSET, KIND_DOCUMENT, KIND_MANIFEST, MAGIC,
 };
 use super::super::manifest::{self, Manifest};
-use super::{lire_geste_en_notant, lire_instantane, lire_jalon, lire_lien};
+use super::{lire_geste_en_notant, lire_instantane_dans, lire_jalon, lire_lien};
 use super::{nature, suivante, vue, Auteur, Chaine, Jalon, Largeurs, Note, NoteVisee, Vue, ENTETE};
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
 use crate::monde::Ramenes;
-use crate::persist::bytes::{trop_grand, Reader, Reste};
+use crate::persist::bytes::{Reader, Reste};
 use crate::store::journal::{suivre_l_ecriture, suivre_les_mains, Provenances};
 use crate::types::{NomsDesPhotos, Project};
 use enjamber::Enjambee;
@@ -123,13 +123,20 @@ pub struct Ouvert {
 
 /// Lit un document entier depuis un lecteur à accès direct.
 pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
+    ouvrir_dans(r, usize::MAX)
+}
+
+/// **Le même, s'il tient dans `place` octets de mémoire** (🐞 540) : sinon l'erreur le dit, et le fichier n'a pas été touché.
+pub fn ouvrir_dans<R: Read + Seek>(r: &mut R, place: usize) -> CoreResult<Ouvert> {
+    let mut reste = Reste::dans(place);
     let taille = r.seek(SeekFrom::End(0)).map_err(io)?;
     let base = lire_la_base(r, taille)?;
     let manifeste = manifest::decode(&lire_section(r, &base.manifeste)?)?;
     super::super::check_document_version(manifeste.document_version)?;
-    let document = super::super::decode_document_v(
+    let document = super::super::decode_document_dans(
         &lire_section(r, &base.document)?,
         manifeste.document_version,
+        &mut reste,
     )?;
     let mut ouvert = Ouvert {
         base: Tranche {
@@ -167,7 +174,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         geste_en_echec: None,
         abimees: Vec::new(),
         en_tetes_refaits: Vec::new(),
-        reste: Reste::entier(),
+        reste,
     };
     lire_jusqu_au_bout(r, &mut ouvert)?;
     Ok(ouvert)
@@ -198,10 +205,13 @@ fn lire_jusqu_au_bout<R: Read + Seek>(r: &mut R, o: &mut Ouvert) -> CoreResult<(
     if taille < o.fin {
         return Err(super::tronque("l'histoire déjà lue"));
     }
-    o.reste = Reste::entier();
+    o.reste = o.reste.recopie_rendue();
     let a_rejouer = lire_la_queue(r, taille, o)?;
-    o.reste = Reste::entier();
-    rejouer(o, a_rejouer)
+    o.reste = o.reste.recopie_rendue();
+    rejouer(o, a_rejouer)?;
+    // Ouvert, il n'a plus de borne : il grandit sous la main de celui qui l'a.
+    o.reste = o.reste.sans_borne();
+    Ok(())
 }
 
 fn io(e: std::io::Error) -> CoreError {
@@ -447,7 +457,14 @@ fn ranger_un_geste(
     // Qui a écrit quoi (MCP-AUTEUR) : chaque geste se relit — ~25 ms pour les 2 793 gestes de
     // son document (19 Mo, mesuré le 26/11). La provenance de MAIN-1 : le geste d'un agent la
     // change ; celui de l'humain, seulement s'il reste quelque chose à un agent.
-    if let Ok(g) = lire_geste_en_notant(&contenu, &mut Ramenes::default(), &mut o.reste) {
+    // Lu pour qui l'a écrit, puis jeté : il ne garde pas la place qu'il prend, mais aucun n'en prend plus que le document entier.
+    let mut pour_lui = o.reste.place_rendue();
+    let lu = lire_geste_en_notant(&contenu, &mut Ramenes::default(), &mut pour_lui);
+    if pour_lui.a_l_etroit() {
+        return Err(pour_lui.refus());
+    }
+    o.reste = o.reste.recopie_de(pour_lui);
+    if let Ok(g) = lu {
         let qui = o.auteurs.get(&auteur);
         let agent = qui.is_some_and(|a| a.agent);
         if agent || !o.des_agents.is_empty() {
@@ -487,7 +504,8 @@ fn ranger(
                 apres: o.gestes.len(),
                 tranche,
             });
-            o.projet = lire_instantane(&contenu)?;
+            o.reste = o.reste.place_rendue();
+            o.projet = lire_instantane_dans(&contenu, &mut o.reste)?;
             // Le rejeu repart de lui : un échec d'avant ne l'arrête plus.
             o.geste_en_echec = None;
             o.taille_de_l_instantane = tranche.longueur;
@@ -529,12 +547,13 @@ fn rejouer(o: &mut Ouvert, a_rejouer: Vec<ARejouer>) -> CoreResult<()> {
                 return Ok(());
             }
             ARejouer::Geste(rang, contenu) => {
-                let ramenes = &mut o.projet.ramenes;
+                let (ramenes, avant) = (&mut o.projet.ramenes, o.reste);
                 let applique = lire_geste_en_notant(&contenu, ramenes, &mut o.reste)
                     .map(|g| g.transaction.apply(&mut o.projet))
                     .unwrap_or(false);
+                o.reste = o.reste.geste_applique(avant);
                 if o.reste.depasse() {
-                    return Err(trop_grand());
+                    return Err(o.reste.refus());
                 }
                 if !applique {
                     o.geste_en_echec = Some(rang);

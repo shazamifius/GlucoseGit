@@ -2,8 +2,8 @@
  {
   "nom": "🐞 499 — une liste illisible passe pour vide",
   "fichier": "crates/glucose-desktop/src/recensement.rs",
-  "avant": "            Err(e) => Err(e),\n",
-  "apres": "            Err(_) => Ok(Vec::new()),\n",
+  "avant": "        Err(e) => Err(e),\n    }\n}\n",
+  "apres": "        Err(_) => Ok(Vec::new()),\n    }\n}\n",
   "cmd": [
    "cargo",
    "test",

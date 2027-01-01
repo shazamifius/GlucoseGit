@@ -170,6 +170,8 @@ pub struct Disque {
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
     pub fouille: crate::persist::recents::fouille::Fouille,
     pub recents: crate::persist::recents::epingles::Recents,
+    /// La mémoire de cet appareil, qu'une épreuve remplace (🐞 540).
+    pub(crate) machine: fn() -> Option<crate::memoire::Memoire>,
 }
 
 impl Disque {
@@ -226,6 +228,7 @@ impl Disque {
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
             recents: Default::default(),
+            machine: crate::memoire::Memoire::du_systeme,
         };
         disque.habiter(&crate::chemins::dossier_hors_lancement());
         disque

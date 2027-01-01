@@ -25,6 +25,7 @@
 //! le tableau de 8 000 images). Quand on en ouvre un autre, il redevient un fichier comme les autres,
 //! et la passe qui suit le lit tel qu'on l'a laissé.
 
+use crate::memoire::Memoire;
 use crate::plateforme::Reveil;
 use glucose_core::persist::{histoire, FILE_EXTENSION};
 use glucose_core::recensement::{recenser, DocumentRecense, Recensement};
@@ -107,11 +108,7 @@ impl Recenseur {
         let Some(fichier) = &self.fichier else {
             return Ok(Vec::new());
         };
-        match std::fs::read(fichier) {
-            Ok(octets) => Ok(connus::lire(&String::from_utf8_lossy(&octets))),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-            Err(e) => Err(e),
-        }
+        lire_la_liste(fichier)
     }
 
     /// **Récrit la liste** — un document retrouvé à sa nouvelle place, un autre qu'on oublie
@@ -211,10 +208,39 @@ fn fichiers_a_regarder(passe: &Passe) -> BTreeSet<PathBuf> {
     fichiers
 }
 
-/// Ce qu'un fichier dit de ses domaines, ou rien s'il n'est pas lisible.
-fn lire_un_document(chemin: &Path) -> Option<DocumentRecense> {
+fn lire_la_liste(fichier: &Path) -> std::io::Result<Vec<Connu>> {
+    match std::fs::read(fichier) {
+        Ok(octets) => Ok(connus::lire(&String::from_utf8_lossy(&octets))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e),
+    }
+}
+
+/// **Ce document s'est-il déjà ouvert ici ?** Sous ce nom, ou sous un autre : son numéro le dit. Une liste qui ne se lit pas ne
+/// permet pas de dire non. Lu dans le dossier de Glucose : au lancement, le document se rouvre avant que le recensement démarre.
+pub fn deja_ouvert(glucose: &Path, chemin: &Path) -> bool {
+    let Ok(liste) = lire_la_liste(&glucose.join(FICHIER)) else {
+        return true;
+    };
+    let ici = Connu::numerote(chemin);
+    liste
+        .iter()
+        .any(|c| c.chemin == ici.chemin || (c.numero.is_some() && c.numero == ici.numero))
+}
+
+/// **La place où lire ce fichier** : un document connu n'a pas de borne ; un voisin jamais ouvert se lit dans celle d'un
+/// document (🐞 540), ce fil passe dans des dossiers où personne n'a rien demandé.
+fn place_de(chemin: &Path, connus: &[PathBuf], machine: Option<Memoire>) -> usize {
+    match connus.iter().any(|c| c == chemin) {
+        true => usize::MAX,
+        false => Memoire::place_d_un_document(machine),
+    }
+}
+
+/// Ce qu'un fichier dit de ses domaines, ou rien s'il n'est pas lisible dans cette place.
+fn lire_un_document(chemin: &Path, place: usize) -> Option<DocumentRecense> {
     let fichier = std::fs::File::open(chemin).ok()?;
-    let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(fichier)).ok()?;
+    let ouvert = histoire::ouvrir_dans(&mut std::io::BufReader::new(fichier), place).ok()?;
     let recense = recenser(&chemin.display().to_string(), &ouvert.projet);
     Some(recense.avec_internet(&ouvert.provenances))
 }
@@ -259,8 +285,9 @@ fn servir(demandes: &Receiver<Passe>, arrivees: &Sender<Arrivee>, reveil: &Revei
             if vus.get(&chemin) == Some(&empreinte) {
                 continue;
             }
+            let place = place_de(&chemin, &passe.connus, Memoire::du_systeme());
             // Ce qui n'a pas pu se lire n'est pas vu : la passe suivante le relit (🐞 499).
-            let Some(document) = lire_un_document(&chemin) else {
+            let Some(document) = lire_un_document(&chemin, place) else {
                 continue;
             };
             vus.insert(chemin, empreinte);

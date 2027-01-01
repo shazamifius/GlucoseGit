@@ -30,8 +30,8 @@
  {
   "nom": "DIFFERENCE-325 l'avant relu avec son marqueur",
   "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
-  "avant": "    let debut = r.position() + 1;",
-  "apres": "    let debut = r.position();",
+  "avant": "    let (debut, depuis) = (r.position() + 1, r.reste());",
+  "apres": "    let (debut, depuis) = (r.position(), r.reste());",
   "cmd": [
    "cargo",
    "test",

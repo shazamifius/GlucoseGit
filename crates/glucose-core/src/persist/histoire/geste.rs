@@ -290,11 +290,26 @@ fn lire_le_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<Slot<Story
     if version >= crate::persist::SEQUENCES_DEPUIS {
         return lire_case(r, version, lire);
     }
+    let depuis = r.reste();
+    let before = r.opt(en_boite(&lire))?;
+    let milieu = r.reste();
+    let after = r.opt(en_boite(&lire))?;
+    r.une_case(depuis, milieu);
     Ok(Slot {
         index: 0,
-        before: r.opt(lire)?.map(Box::new),
-        after: r.opt(lire)?.map(Box::new),
+        before,
+        after,
     })
+}
+
+/// Un élément dans sa boîte, sa place prise d'abord (🐞 540).
+fn en_boite<T>(
+    lire: &impl Fn(&mut Reader<'_>) -> CoreResult<T>,
+) -> impl Fn(&mut Reader<'_>) -> CoreResult<Box<T>> + '_ {
+    move |r| {
+        r.occuper(size_of::<T>())?;
+        lire(r).map(Box::new)
+    }
 }
 
 fn lire_case<T>(
@@ -304,13 +319,15 @@ fn lire_case<T>(
 ) -> CoreResult<Slot<T>> {
     let index = usize::try_from(r.uvarint()?).map_err(|_| unknown("rang d'une case", 0xff))?;
     // L'avant, sans son marqueur : ce sur quoi l'après se dit, s'il s'écrit en différence.
-    let debut = r.position() + 1;
-    let before = r.opt(&lire)?.map(Box::new);
-    let avant = r.lus_depuis(debut);
+    let (debut, depuis) = (r.position() + 1, r.reste());
+    let before = r.opt(en_boite(&lire))?;
+    let (avant, milieu) = (r.lus_depuis(debut), r.reste());
+    let after = difference::lire_l_apres(r, avant, version, en_boite(&lire))?;
+    r.une_case(depuis, milieu);
     Ok(Slot {
         index,
         before,
-        after: difference::lire_l_apres(r, avant, version, &lire)?.map(Box::new),
+        after,
     })
 }
 

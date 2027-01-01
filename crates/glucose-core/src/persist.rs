@@ -56,7 +56,7 @@ mod tags;
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
 use crate::types::{AssetStore, Project};
-use bytes::{Reader, Writer};
+use bytes::{Reader, Reste, Writer};
 use container::Section;
 use manifest::{AssetEntry, Manifest};
 use std::collections::HashMap;
@@ -233,8 +233,19 @@ pub fn decode_document(payload: &[u8]) -> CoreResult<Project> {
 
 /// Relit un document nu écrit au schéma `version`.
 pub fn decode_document_v(payload: &[u8], version: u16) -> CoreResult<Project> {
-    let mut r = Reader::new(payload);
-    let mut project = document::read_project(&mut r, version)?;
+    decode_document_dans(payload, version, &mut Reste::entier())
+}
+
+/// Le même, dans la place qui `reste` : elle en sort entamée, que le document y tienne ou non.
+pub(crate) fn decode_document_dans(
+    payload: &[u8],
+    version: u16,
+    reste: &mut Reste,
+) -> CoreResult<Project> {
+    let mut r = Reader::avec(payload, *reste);
+    let lu = document::read_project(&mut r, version);
+    *reste = r.reste();
+    let mut project = lu?;
     r.finish()?;
     project.ramener_en_lisant();
     Ok(project)

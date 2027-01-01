@@ -96,8 +96,10 @@ pub(super) fn lire_l_apres<T>(
         ENTIER => lire(r).map(Some),
         EN_DIFFERENCE if version >= APRES_EN_DIFFERENCE_DEPUIS => {
             let octets = refaire(r, avant)?;
-            let mut rr = Reader::new(&octets);
-            let apres = lire(&mut rr)?;
+            let mut rr = Reader::avec(&octets, r.reste());
+            let lu = lire(&mut rr);
+            r.reprendre(rr.reste());
+            let apres = lu?;
             rr.finish()?;
             Ok(Some(apres))
         }

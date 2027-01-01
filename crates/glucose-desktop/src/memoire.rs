@@ -69,6 +69,14 @@ impl Memoire {
     pub fn part_pour_un_cache(&self) -> u64 {
         self.disponible / 2
     }
+
+    /// **Ce qu'un document jamais ouvert ici peut occuper** (🐞 540) : la même part, il ne prend pas plus que ce qu'il laisse. Une
+    /// machine qui ne dit pas sa mémoire ne refuse rien.
+    pub fn place_d_un_document(machine: Option<Self>) -> usize {
+        machine.map_or(usize::MAX, |m| {
+            usize::try_from(m.part_pour_un_cache()).unwrap_or(usize::MAX)
+        })
+    }
 }
 
 /// **Ce que le système accorde à Glucose sur la carte graphique, et ce qu'il y occupe**, en

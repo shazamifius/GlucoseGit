@@ -16,6 +16,8 @@ use crate::store::Store;
 use crate::types::{Annotation, AssetStore, BoardImage};
 use std::io::Cursor;
 
+mod place_540;
+
 /// Le fichier en mémoire, et la fin de chacune de ses entrées.
 struct Fichier {
     octets: Vec<u8>,
@@ -40,6 +42,10 @@ impl Fichier {
             self.ajouter(nature::GESTE, &contenu_geste(&g));
         }
         self.ajouter(nature::VUE, &contenu_vue(&Vue::de(&store.project)));
+    }
+
+    fn gestes_ecrits(&self) -> usize {
+        lu(&self.octets).gestes.len()
     }
 }
 
