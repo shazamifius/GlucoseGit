@@ -6,7 +6,7 @@ use crate::agents::protocole::Appel;
 use crate::interactions::text_edit::keys::Command;
 use crate::ui::question::{Reponse, Suite};
 use glucose_core::store::journal::Main;
-use glucose_core::types::Annotation;
+use glucose_core::types::{Annotation, Board, Viewport};
 
 /// Bob ouvre « c1 » et y tape.
 fn bob_tape(bob: &mut Dedans) {
@@ -105,8 +105,9 @@ fn delogee_330_le_noeud_range_emporte_le_texte() {
         .executer_pour_un_agent("glucose_ranger", &ranger.expect("du JSON"))
         .expect("rangé");
     let suite = Command::Insert(", et la suite".into());
-    bob.app.apply_text_command(suite, false);
     une_image(&mut bob);
+    bob.app.apply_text_command(suite, false);
+    bob.app.commit_editing();
     let la = bob
         .app
         .store
@@ -128,6 +129,85 @@ fn delogee_330_le_noeud_range_emporte_le_texte() {
     assert!(textes(&bob.app, &ici).is_empty(), "rien ne revient seul");
     bob.app.store.undo();
     assert_eq!(textes(&bob.app, &ici), [TAPE], "Ctrl+Z le rend entier");
+}
+
+/// 🐞 617 — **l'image d'après ne ferme pas la saisie du bloc rangé** : la vue l'a suivi, il n'a pas bougé à l'écran, l'écran dit où il est, et
+/// « Revenir » ramène.
+#[test]
+fn delogee_617_la_vue_suit_le_bloc_range_et_la_saisie_continue() {
+    let (_, mut bob) = alice_et_bob("delogee-617");
+    let ici = bob.app.store.project.active_board_id.clone();
+    let vue = Viewport {
+        x: 37.0,
+        y: 212.0,
+        scale: 1.5,
+    };
+    bob.app.store.set_viewport(&ici, vue);
+    let a_l_ecran = |app: &GlucoseApp| {
+        let vue = app.store.active_board().expect("un tableau").viewport;
+        vue.vers_l_ecran(place(app, "c1"))
+    };
+    let avant = a_l_ecran(&bob.app);
+    bob_tape(&mut bob);
+    let ranger = Json::lire(r#"{"ids":["c1"],"nouveau":"Archives"}"#);
+    (bob.app)
+        .executer_pour_un_agent("glucose_ranger", &ranger.expect("du JSON"))
+        .expect("rangé");
+    une_image(&mut bob);
+    let la = bob.app.store.project.active_board_id.clone();
+    assert_ne!(la, ici, "on est dans le dossier");
+    assert!(bob.app.editing_session.is_some(), "il tape encore");
+    let apres = a_l_ecran(&bob.app);
+    assert!(
+        (apres.0 - avant.0).abs() < 1e-6 && (apres.1 - avant.1).abs() < 1e-6,
+        "{avant:?} → {apres:?}"
+    );
+    let dit = bob.app.ui.toast_message().unwrap_or_default().to_string();
+    assert!(dit.contains("ranger ce bloc dans « Archives »"), "{dit}");
+    assert!(bob.app.la_touche_ecrit(Some("e")), "elle le laisse à lire");
+    assert!(!bob.app.la_touche_ecrit(Some("\u{1b}")) && !bob.app.la_touche_ecrit(None));
+    let suite = Command::Insert(", et la suite".into());
+    bob.app.apply_text_command(suite, false);
+    bob.app.commit_editing();
+    une_image(&mut bob);
+    assert_eq!(textes(&bob.app, &la), [format!("{TAPE}, et la suite")]);
+    assert!(!bob.app.la_touche_ecrit(Some("e")), "un raccourci le lit");
+    assert!(bob.app.revenir(true), "il y a où revenir");
+    let b = bob.app.store.active_board().expect("un tableau");
+    assert_eq!((b.id.as_str(), b.viewport), (ici.as_str(), vue));
+}
+
+/// 🐞 617 — **rangé dans le rideau qu'un autre montre** : on n'y entre pas, on n'y écrit pas, et ce qui est tapé continue ici.
+#[test]
+fn delogee_617_range_dans_le_rideau_d_un_autre_le_texte_reste_ici() {
+    let (_, mut bob) = alice_et_bob("delogee-617-rideau");
+    let ici = bob.app.store.project.active_board_id.clone();
+    let avant = place(&bob.app, "c1");
+    bob_tape(&mut bob);
+    let la = "rideau-r~unautre-1";
+    let p = &mut bob.app.store.project;
+    let b = p.boards.iter_mut().find(|b| b.id == ici).expect("le sien");
+    let i = b.annotations.iter().position(|a| a.id() == "c1");
+    let parti = b.annotations.remove(i.expect("il y est"));
+    let mut rideau = Board::new(la, "Rideau");
+    rideau.annotations.push(parti);
+    p.boards.push(rideau);
+    assert!(bob.app.store.lecteur_de(la));
+    bob.app.suivre_la_saisie_delogee();
+    une_image(&mut bob);
+    assert_eq!(
+        bob.app.store.project.active_board_id, ici,
+        "on n'y entre pas"
+    );
+    let neuve = bob.app.editing_session.as_ref().expect("il tape encore");
+    let id = neuve.ann_id.clone();
+    assert_eq!(place(&bob.app, &id), avant, "à la place du bloc");
+    let dit = bob.app.ui.toast_message().unwrap_or_default().to_string();
+    assert!(dit.contains("dans son rideau"), "{dit}");
+    let suite = Command::Insert(", et la suite".into());
+    bob.app.apply_text_command(suite, false);
+    bob.app.commit_editing();
+    assert_eq!(textes(&bob.app, &ici), [format!("{TAPE}, et la suite")]);
 }
 
 /// **Seul, sans canevas partagé**, une IA retire le nœud où l'on tape : le texte continue aussi, tout de suite.
