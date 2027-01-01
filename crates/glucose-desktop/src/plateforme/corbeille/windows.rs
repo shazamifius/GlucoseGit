@@ -8,7 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use windows::core::{implement, Ref, Result as Dit, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::Foundation::E_ABORT;
-use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, IBindCtx, CLSCTX_ALL};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, IBindCtx, CLSCTX_ALL,
+    COINIT_APARTMENTTHREADED,
+};
 use windows::Win32::UI::Shell::{
     FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
     IShellItem, SHCreateItemFromParsingName, FILEOPERATION_FLAGS, FOFX_EARLYFAILURE,
@@ -17,6 +20,26 @@ use windows::Win32::UI::Shell::{
 };
 
 const PAS_DE_CORBEILLE: &str = "ce disque n'a pas de corbeille, ou il est trop gros pour elle";
+
+/// **L'appartement du fil**, sans lequel Windows refuse toute opération. `winit` ouvre celui de la fenêtre en y posant sa cible de
+/// dépôt : on n'en dépend pas. Déjà ouvert, celui-ci ne fait que compter un de plus, et le rend.
+struct Appartement(bool);
+
+impl Appartement {
+    fn ouvrir() -> Self {
+        // SAFETY: aucun pointeur ; chaque ouverture réussie est rendue une fois, sur ce même fil.
+        Self(unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok())
+    }
+}
+
+impl Drop for Appartement {
+    fn drop(&mut self) {
+        if self.0 {
+            // SAFETY: rend l'ouverture réussie plus haut ; né le premier, il part après tout ce qu'il a servi.
+            unsafe { CoUninitialize() }
+        }
+    }
+}
 
 /// Ce que l'opération raconte : où le fichier est arrivé, et si la Corbeille n'en voulait pas.
 #[derive(Default)]
@@ -154,7 +177,7 @@ fn operer(
 ) -> (Recit, Dit<()>) {
     let recit = Arc::new(Mutex::new(Recit::default()));
     let ecoute: IFileOperationProgressSink = Ecoute(Arc::clone(&recit)).into();
-    // SAFETY: le fil de la fenêtre a déjà fait `OleInitialize` ; l'écoute vit jusqu'à la fin de l'opération.
+    // SAFETY: l'appelant tient l'appartement du fil ; l'écoute vit jusqu'à la fin de l'opération.
     let fait = (|| unsafe {
         let operation: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
         operation.SetOperationFlags(FOF_NO_UI | FOFX_EARLYFAILURE | comment)?;
@@ -169,6 +192,7 @@ fn operer(
 }
 
 pub(super) fn jeter(fichier: &Path) -> Result<Jete, String> {
+    let _appartement = Appartement::ouvrir();
     let jete = item(fichier).map_err(|e| e.message())?;
     // SAFETY: l'élément vit jusqu'à la fin de l'opération.
     let (recit, fait) = operer(FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE, |o| unsafe {
@@ -187,6 +211,7 @@ pub(super) fn jeter(fichier: &Path) -> Result<Jete, String> {
 
 /// La même porte le sort : la Corbeille retire alors sa fiche elle-même.
 pub(super) fn reprendre(ou: &Path, noms: impl Iterator<Item = PathBuf>) -> Result<PathBuf, String> {
+    let _appartement = Appartement::ouvrir();
     let mut libres = noms.filter(|n| std::fs::symlink_metadata(n).is_err());
     let place = libres.next().ok_or("aucun nom libre")?;
     let jete = item(ou).map_err(|e| e.message())?;

@@ -273,6 +273,12 @@ fn jeter_732_repris_il_retrouve_sa_salle() {
     let d = dossier("canevas-jete-732");
     let (mut app, range) = range_puis_quitte(&d);
     app.jeter_le_document(&range);
+    if crate::plateforme::corbeille::tests::la_corbeille_a_refuse(&range) {
+        return assert!(
+            souvenir(&d, &range).is_some_and(|s| s.dedans),
+            "sa salle aussi"
+        );
+    }
     assert_eq!(souvenir(&d, &range), None);
     std::fs::write(&range, "un autre").unwrap();
     app.repondre_a_la_question(Some(crate::persist::documents::jeter::REPRENDRE));
