@@ -37,7 +37,7 @@ fn test_avec_le_rail_la_bande_n_a_que_les_onglets() {
 }
 
 /// **Le rail porte exactement les boutons de la barre**, dans le même ordre, avec leur état : une
-/// seule liste, deux mises en page.
+/// seule liste, deux mises en page. Puis « Réglages », que le mot GLUCOSE ouvre dans la barre.
 #[test]
 fn test_le_rail_porte_les_boutons_de_la_barre() {
     let typo = Typography::new();
@@ -51,7 +51,9 @@ fn test_le_rail_porte_les_boutons_de_la_barre() {
     let actions = |b: &[TopbarButtonDef]| -> Vec<(UiAction, bool)> {
         b.iter().map(|b| (b.action.clone(), b.active)).collect()
     };
-    assert_eq!(actions(&rail.boutons), actions(&barre.buttons));
+    let mut attendus = actions(&barre.buttons);
+    attendus.push((UiAction::Reglages, false));
+    assert_eq!(actions(&rail.boutons), attendus);
 }
 
 /// **Au doigt** : chaque case fait 48 points de côté au moins, et tout le panneau tient dans
