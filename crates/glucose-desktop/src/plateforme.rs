@@ -42,6 +42,7 @@ pub mod devant;
 pub mod disque_d_ici;
 pub mod doigt;
 pub mod ecran;
+pub mod effort;
 pub mod empreinte;
 #[cfg(any(windows, test))]
 mod fichiers_poses;

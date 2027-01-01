@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "60 — au repos, de la vitesse se demande",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "        if !self.la_vue_bouge() {\n            return;\n        }\n        let attendu",
+  "apres": "        let attendu",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
+ },
+ {
+  "nom": "60 — l'heure attendue passe pour du travail",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "let attendu = crate::perf::duree_du_compteur(\"tempo_attente_us\")\n            + crate",
+  "apres": "let attendu = crate",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
+ },
+ {
+  "nom": "60 — un texte attendu passe pour du travail",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "            + crate::perf::duree_du_compteur(\"textes_attente_us\")\n            + crate::perf::duree_du_poste",
+  "apres": "            + crate::perf::duree_du_poste",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
+ },
+ {
+  "nom": "60 — l'écran attendu passe pour du travail",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "\n            + crate::perf::duree_du_poste(\"present\")",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
+ },
+ {
+  "nom": "60 — une veille passe pour du travail",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "self.dire_l_effort(debut.elapsed().saturating_sub(dormi))",
+  "apres": "self.dire_l_effort(debut.elapsed())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
+ }
+]
