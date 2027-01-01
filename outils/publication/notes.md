@@ -10,6 +10,7 @@
 * **`Ctrl+Z` juste après un retour ne défait plus tout ce que vous aviez fait sans réseau**, chez les autres aussi : ces gestes-là se retrouvent dans la Time Machine (`Ctrl+H`).
 * **Un document partagé garde toujours un onglet**, même si chacun supprime le sien pendant que l'autre est parti.
 * **La nouvelle interface se propose d'elle-même**, une fois, quand rien n'est en cours. Et *Réglages* se trouve au téléphone : la flèche au bord gauche de l'écran, puis la dernière case.
+* **Au téléphone, vos réglages restent** quand Android fait de la place. Ils s'effaçaient avec le cache.
 * **Coller un fichier copié sur un autre ordinateur de votre réseau vous le demande d'abord** : « Coller depuis « … » ? ».
 
 **Installer sur Mac, toujours à l'essai**
