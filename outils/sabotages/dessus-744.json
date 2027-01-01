@@ -1,0 +1,68 @@
+[
+ {
+  "nom": "744 — « Copier » s'offre à un dossier seul",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "ferme && n.choisi && n.copiable,",
+  "apres": "ferme && n.choisi,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — « Rétablir » reste quand il n'y a plus rien",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "            ferme && n.refaire,",
+  "apres": "            ferme,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — pendant qu'on écrit, « Rétablir » s'offre toujours",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "Some(_) => self.historique_du_texte.a_refaire(),",
+  "apres": "Some(_) => true,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ }
+]

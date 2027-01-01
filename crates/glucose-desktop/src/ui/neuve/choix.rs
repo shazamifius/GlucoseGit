@@ -9,8 +9,8 @@
 //! aucun écran. Le pouce qui cherche « Entourer » de mémoire ne peut pas tomber dessus.
 //!
 //! **Étroite, une seconde rangée au-dessus de la première** ([`du_dessus`]) : chaque place y a un seul sens, pour toujours, et ce
-//! qui ne sert pas laisse un trou. Rien ne vient jamais au-dessus de « Texte » : on y toucherait « Supprimer » en
-//! visant autre chose. « Plusieurs » est au-dessus d'« Entourer » : on choisit plusieurs choses pour les entourer (🐞 594).
+//! qui ne sert pas laisse un trou. Rien ne vient jamais au-dessus de « Texte » : « Copier » y toucherait « Supprimer », et l'on viserait ce
+//! qui garde pour toucher ce qui retire. « Plusieurs » est au-dessus d'« Entourer » : on choisit plusieurs choses pour les entourer (🐞 594).
 //!
 //! **Un tiroir s'ouvre au-dessus** : les couleurs en grandes cases, puis les contours d'un texte, chacun dessiné et nommé.
 
@@ -138,6 +138,16 @@ pub(super) fn du_dessus(ui: &UiState) -> Vec<(usize, Dite)> {
     let places = [
         (n.choisi, 0, supprimer()),
         (
+            ferme && n.choisi && n.copiable,
+            2,
+            commande(IconType::Copier, "Copier", Commande::Copier),
+        ),
+        (
+            ferme && n.refaire,
+            3,
+            commande(IconType::Retablir, "Rétablir", Commande::Retablir),
+        ),
+        (
             ferme && (n.choisi || plusieurs),
             4,
             outil_plusieurs(plusieurs),
@@ -145,6 +155,16 @@ pub(super) fn du_dessus(ui: &UiState) -> Vec<(usize, Dite)> {
     ];
     let la = places.into_iter().filter(|p| p.0);
     la.map(|(_, place, dite)| (place, dite)).collect()
+}
+
+fn commande(icone: IconType, mot: &'static str, commande: Commande) -> Dite {
+    Dite {
+        icone,
+        mot,
+        geste: Geste::Commande(commande),
+        active: false,
+        eteinte: false,
+    }
 }
 
 fn outil_plusieurs(active: bool) -> Dite {

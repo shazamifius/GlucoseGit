@@ -57,6 +57,9 @@ pub enum IconType {
     Recadrer,
     /// L'interface neuve (fiche 708), sur une grille de 24.
     Annuler,
+    Retablir,
+    /// Deux feuilles écrites, l'une devant l'autre.
+    Copier,
     Photo,
     Chercher,
     Partager,

@@ -12,6 +12,8 @@ pub(super) fn est_a_elle(icon: IconType) -> bool {
     matches!(
         icon,
         I::Annuler
+            | I::Retablir
+            | I::Copier
             | I::Photo
             | I::Chercher
             | I::Partager
@@ -31,6 +33,19 @@ pub(super) fn est_a_elle(icon: IconType) -> bool {
 fn lignes(icon: IconType) -> &'static [Ligne] {
     match icon {
         IconType::Annuler => &[&[(8.0, 5.0), (4.0, 9.0), (8.0, 13.0)]],
+        IconType::Retablir => &[&[(15.0, 5.0), (19.0, 9.0), (15.0, 13.0)]],
+        IconType::Copier => &[
+            &[
+                (9.0, 7.0),
+                (20.0, 7.0),
+                (20.0, 21.0),
+                (9.0, 21.0),
+                (9.0, 7.0),
+            ],
+            &[(12.0, 12.0), (17.0, 12.0)],
+            &[(12.0, 16.0), (17.0, 16.0)],
+            &[(5.0, 17.0), (5.0, 3.0), (16.0, 3.0)],
+        ],
         IconType::Photo => &[
             &[
                 (3.0, 5.0),
@@ -194,6 +209,14 @@ pub(super) fn dessiner(
             pb.cubic_to(16.76, 9.0, 19.0, 11.24, 19.0, 14.0);
             pb.cubic_to(19.0, 16.76, 16.76, 19.0, 14.0, 19.0);
             pb.line_to(9.0, 19.0);
+        }
+        // « Annuler », vu dans un miroir.
+        IconType::Retablir => {
+            pb.move_to(19.0, 9.0);
+            pb.line_to(9.0, 9.0);
+            pb.cubic_to(6.24, 9.0, 4.0, 11.24, 4.0, 14.0);
+            pb.cubic_to(4.0, 16.76, 6.24, 19.0, 9.0, 19.0);
+            pb.line_to(14.0, 19.0);
         }
         IconType::Photo => {
             pb.move_to(16.0, 9.0);

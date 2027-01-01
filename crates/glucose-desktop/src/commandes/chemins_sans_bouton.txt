@@ -317,7 +317,6 @@ chercher.precedent : son nom ou sa touche
 chercher.suivant : son nom ou sa touche
 choisir-les-relies : menu caché
 coller : menu caché
-copier : menu caché
 couper : menu caché
 dater : menu caché
 disposer-en-colonnes : menu caché
@@ -388,7 +387,6 @@ ranger : menu caché
 relation.aucune : son nom ou sa touche
 remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché
-retablir : menu caché
 retirer-les-bordures : menu caché
 retrouver-le-fichier : n'existe pas au téléphone
 rideau.qui-le-voit : son nom ou sa touche

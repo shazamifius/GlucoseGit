@@ -300,6 +300,26 @@
   ]
  },
  {
+  "nom": "594 — « Copier » touche « Supprimer »",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "            2,\n            commande(IconType::Copier",
+  "apres": "            1,\n            commande(IconType::Copier",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
   "nom": "594 — toucher une vidéo la lance",
   "fichier": "crates/glucose-desktop/src/interactions/video.rs",
   "avant": "if choisit || self.resize_session",

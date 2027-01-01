@@ -36,6 +36,8 @@ fn dans_chaque_etat(
             ui.neuve = Some(Neuve {
                 couleurs: ouvert,
                 // Tout ce qui peut se montrer se montre.
+                refaire: true,
+                copiable: true,
                 ..Default::default()
             });
             decider(&mut ui, typo, &store, ecran);
@@ -150,8 +152,8 @@ fn neuve_594_chaque_place_du_dessus_a_un_seul_sens() {
                 let attendu = [
                     &["Supprimer"][..],
                     &[],
-                    &[],
-                    &[],
+                    &["Copier"],
+                    &["Rétablir"],
                     &["Plusieurs"],
                     &[],
                 ];

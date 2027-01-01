@@ -89,6 +89,13 @@ impl GlucoseApp {
             None => "Glucose le garde. Il n'a pas encore de nom.".to_string(),
         };
         let defaire = !self.ui.au_passe && self.s_applique(Commande::Annuler);
+        // Pendant qu'on écrit, la loi dit toujours oui : ce texte-là a sa propre histoire.
+        let refaire = !self.ui.au_passe
+            && match self.editing_session {
+                Some(_) => self.historique_du_texte.a_refaire(),
+                None => self.s_applique(Commande::Retablir),
+            };
+        let copiable = self.s_applique(Commande::Copier);
         let reponses = match self.disque.voyage {
             Some(_) => 0,
             None => self.non_lus.reponses(),
@@ -102,6 +109,7 @@ impl GlucoseApp {
             n.reponses = reponses;
             n.tableau = tableau;
             (n.nom, n.lieu, n.defaire) = (nom, lieu, defaire);
+            (n.refaire, n.copiable) = (refaire, copiable);
         }
     }
 
