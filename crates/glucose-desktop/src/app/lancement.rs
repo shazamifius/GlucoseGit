@@ -70,6 +70,8 @@ pub struct Lancement {
     pub reseau: super::reseau::Reseau,
     /// **Glucose s'est déjà ouvert sur cette machine** : la première fois, aucune question avant la feuille (fiche 681).
     pub deja_ouvert: bool,
+    /// Personne n'a encore choisi son interface sur cet appareil : la neuve se propose, une fois (🐞 589).
+    pub interface_a_proposer: bool,
     /// La boîte noire qui voyage, et l'accord de cette machine (fiche 54).
     pub telemetrie: crate::telemetrie::Telemetrie,
     /// La porte des agents, et ce que l'utilisateur a accordé à chacun (fiche 75).

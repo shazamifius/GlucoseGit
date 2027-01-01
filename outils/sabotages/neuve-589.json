@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "589 — « Réglages » quitte le menu de la languette",
+  "fichier": "crates/glucose-desktop/src/ui/rail.rs",
+  "avant": "    cases.extend(reglages);",
+  "apres": "    let _ = reglages;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reglages_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se propose à la première ouverture",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "            && self.lancement.deja_ouvert\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se pose avant la première image",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "            && self.renderer.horloge_ms.is_some();",
+  "apres": ";",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se pose par-dessus ce qui est en cours",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "        if attendue && self.rien_n_est_en_cours() {",
+  "apres": "        if attendue {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se pose sur une question ou une frappe",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "        self.ce_qui_est_ouvert().iter().all(pose)\n            && !self.un_doigt",
+  "apres": "        self.ce_qui_est_ouvert().iter().map(pose).count() < 99\n            && !self.un_doigt",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se pose pendant un glisser",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            && !self.un_geste_suit_le_curseur()\n            && !self.is_panning\n",
+  "apres": "            && !self.is_panning\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se pose pendant que la vue bouge",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            && !self.is_panning\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle chasse un message",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            && self.ui.current_toast.is_none()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — « Plus tard » n'est pas retenu",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "        let retenu = self.retenir_l_interface(oui);",
+  "apres": "        let retenu = !oui || self.retenir_l_interface(oui);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — « L'essayer » n'allume rien",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "        self.poser_l_interface(oui);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — « L'essayer » n'est pas retenu",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "        let retenu = self.retenir_l_interface(oui);",
+  "apres": "        let retenu = oui || self.retenir_l_interface(oui);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — éteinte après coup, elle se propose encore",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "        self.lancement.interface_a_proposer = false;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — la réponse d'avant ne compte pas",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": " && matches!(reglages.join(FICHIER).try_exists(), Ok(false))",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — sans dossier, elle demande quand même",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "    !reglages.as_os_str().is_empty() && matches!",
+  "apres": "    matches!",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — « Plus tard » nomme GLUCOSE là où il ne se voit pas",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage/proposer.rs",
+  "avant": "        let porte = match self.ui.rail.actif {",
+  "apres": "        let porte = match false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ },
+ {
+  "nom": "589 — elle se pose sous un doigt",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            && !self.un_doigt_est_pose()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_589"
+  ]
+ }
+]

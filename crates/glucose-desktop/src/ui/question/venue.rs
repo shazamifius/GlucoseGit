@@ -11,6 +11,7 @@ impl Suite {
             Suite::Telemetrie
             | Suite::MiseAJour(_)
             | Suite::Certificats
+            | Suite::InterfaceNeuve
             | Suite::Agent(_)
             | Suite::AccordPublic(_)
             | Suite::TexteDeloge(_)

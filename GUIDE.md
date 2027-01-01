@@ -29,6 +29,12 @@ droite, la **minicarte**.
 *Chercher*, en bas, puis le mot écrit sur le bouton (« Storyboard », « Trier », « Exporter »…). *Réglages* est sous le nom du document ;
 *Collaborer*, sous *Partager*, puis *Tous les réglages*.
 
+**Où sont les *Réglages*** ? Partout où ce guide écrit « *Réglages → …* », commencez par là :
+
+- **sur un ordinateur**, le mot **GLUCOSE**, en haut à gauche ;
+- **au téléphone**, la flèche au bord gauche de l'écran, puis *Réglages*, la dernière case ;
+- **dans l'interface neuve**, le nom du document, en haut, puis *Réglages*.
+
 Une règle vaut pour tout le logiciel : **ce qui modifie le document s'annule par `Ctrl+Z`**,
 un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 
@@ -501,7 +507,7 @@ que si vous les posez vous-même. **Lancé par Nix, c'est pareil** : une version
 GitHub, obéit aux mêmes réglages, et vous dit quoi taper ; elle n'installe rien elle-même. Le code du jour, compilé
 par Nix, ne demande rien.
 
-Sans terminal : cliquez sur le mot **GLUCOSE**, en haut à gauche (dans l'interface neuve : le nom du document, puis *Réglages*) — la fenêtre **« Réglages »** dit l'état
+Sans terminal : [ouvrez les *Réglages*](#1-premier-lancement) — la fenêtre **« Réglages »** dit l'état
 de chaque réglage et ouvre sa fenêtre — ou, dans la palette (Ctrl+Maj+P), **« Version et mises à jour… »** : elle
 dit la version de votre Glucose, et coupe ou rétablit cette recherche ; le choix est retenu d'un lancement à l'autre.
 
