@@ -2,7 +2,7 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.55** — une interface plus calme, à l'essai, et d'autres lumières. Rien ne s'allume sans vous.
+**Ce qui change depuis la 2.0.4-beta.56** — une interface plus calme, à l'essai, et d'autres lumières. Rien ne s'allume sans vous.
 
 **Si vous venez d'avant** : votre écran reste celui que vous connaissez, et vos documents sont les mêmes dans les deux interfaces.
 

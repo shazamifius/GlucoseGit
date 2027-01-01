@@ -28,6 +28,19 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui peut perdre un texte, ou le montrer
 
+- **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
+  avec elle.
+  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à
+  gauche, puis « Garder mes documents hors de Glucose… ».
+- **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
+  reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
+  *En attendant* : donnez une image (`Ctrl+E`, un nom en `.png`), ou copiez ce que vous voulez donner dans un document neuf
+  (`Ctrl+N`).
+- **Un rideau que vous avez ouvert aux autres, puis repris, a pu être gardé.** Qui l'a vu le garde dans son passé, et qui
+  rejoint le partage plus tard, avec les mêmes codes, peut techniquement le relire.
+  *En attendant* : n'ouvrez que ce que vous voulez vraiment donner. Pour les prochains venus, `Changer les codes`, dans
+  Collaborer, repart sans lui, dans une salle neuve. Si vous n'administrez pas ce partage, l'ancienne reste ouverte à ses codes :
+  qui les a peut encore l'y relire.
 - **Un document ouvert, qu'un autre programme remplace ou efface, n'a plus de fichier à lui.** Sous Linux et macOS :
   un outil de synchronisation (Syncthing, Nextcloud…) pose sa version par-dessus le fichier ouvert, ou quelqu'un
   l'efface. Glucose le voit au geste suivant, affiche « pas enregistré », et propose de garder votre version ailleurs.
@@ -47,9 +60,9 @@ Chacun s'explique plus bas, avec le reste.
 - **La copie d'un texte récrit à deux peut manquer si l'un de vous le supprime, puis le rend par `Ctrl+Z`.** Dans un document
   partagé, ce texte ou son onglet, au moment où l'autre l'écrit. *En attendant* : la version recouverte est dans la Time
   Machine (`Ctrl+H`).
-- **Une photo peut manquer si Glucose s'arrête net juste après l'avoir reçue.** Collée, ou partagée depuis une autre
-  application au téléphone. Son bloc reste et le dit ; tout ce que vous avez écrit ensuite est là. *En attendant* :
-  donnez-la-lui de nouveau.
+- **Une photo collée peut manquer si Glucose s'arrête net juste après.** Son bloc reste et le dit ; tout ce que vous avez écrit
+  ensuite est là. Partagée depuis une autre application au téléphone, elle est gardée dès que Glucose l'a lue, sauf disque
+  plein. *En attendant* : collez-la de nouveau.
 - **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un document partagé, au même moment.
   Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
   *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était : copiez-y vos mots (`Ctrl+C`).
@@ -61,19 +74,10 @@ Chacun s'explique plus bas, avec le reste.
   storyboard pendant que vous y écrivez, votre mot se perd, chez les deux. Et ce qu'on y écrit dans un texte supprimé au même
   moment par un autre ne revient pas. Ces mots restent dans la Time Machine (`Ctrl+H`) de qui les a tapés.
   *En attendant* : mettez à jour tous les appareils du partage.
-- **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
-  reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
-  *En attendant* : donnez une image (`Ctrl+E`, un nom en `.png`), ou copiez ce que vous voulez donner dans un document neuf
-  (`Ctrl+N`).
 - **Le nom de vos domaines part chez ceux avec qui vous partagez un document.** Même celui d'un domaine créé derrière
   votre rideau personnel, le côté d'une membrane que vous seul voyez. Et un domaine que deux de vos documents ont en
   commun, renommé dans l'un, prend ce nom dans l'autre, partagé ou non. Vos textes, eux, restent derrière le rideau.
   *En attendant* : pas de nom privé pour un domaine.
-- **Un rideau que vous avez ouvert aux autres, puis repris, a pu être gardé.** Qui l'a vu le garde dans son passé, et qui
-  rejoint le partage plus tard, avec les mêmes codes, peut techniquement le relire.
-  *En attendant* : n'ouvrez que ce que vous voulez vraiment donner. Pour les prochains venus, `Changer les codes`, dans
-  Collaborer, repart sans lui, dans une salle neuve. Si vous n'administrez pas ce partage, l'ancienne reste ouverte à ses codes :
-  qui les a peut encore l'y relire.
 - **Quelqu'un qui a le code « écrire » et un Glucose modifié peut écrire dans votre rideau ouvert.** Ce que Glucose
   envoie n'est pas signé. Un rideau que vous n'avez jamais ouvert, lui, n'est pas parti.
   *En attendant* : ne donnez le code « écrire » qu'à des gens de confiance ; le code « lire » suffit pour regarder.
@@ -87,10 +91,6 @@ Chacun s'explique plus bas, avec le reste.
   son chemin complet part avec lui, et il contient souvent votre nom de session.
   *En attendant* : avant de partager, clic droit sur le dossier, « Garder ses photos dans le document » ; pour une
   vidéo, choisissez de la mettre dans le document.
-- **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
-  avec elle.
-  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à
-  gauche, puis « Garder mes documents hors de Glucose… ».
 
 ## Ce qui gêne, sans rien perdre
 
