@@ -24,13 +24,19 @@ fn relire(fichier: File, reperes: Reperes, gestes: usize) -> Option<Receiver<Pas
     std::thread::Builder::new()
         .name("poussees".into())
         .spawn(move || {
-            let mut r = BufReader::new(fichier);
-            if let Ok(passe) = Poussees::du_passe(&mut r, &reperes, gestes) {
+            if let Some(passe) = lire(fichier, reperes, gestes) {
                 let _ = envoi.send(passe);
             }
+            // Le document y a été rejoué en entier, et vient de mourir : sa place revient au système (fiche 740).
+            crate::plateforme::tas::rendre();
         })
         .ok()?;
     Some(recu)
+}
+
+/// Prend le lecteur et les repères : rendus avec elle, leur place part avec le reste.
+fn lire(fichier: File, reperes: Reperes, gestes: usize) -> Option<Passe> {
+    Poussees::du_passe(&mut BufReader::new(fichier), &reperes, gestes).ok()
 }
 
 impl GlucoseApp {

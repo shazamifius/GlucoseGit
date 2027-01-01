@@ -5,8 +5,17 @@
 //! d'abord les applications qui pèsent.
 
 /// **Rend au système ce que l'allocateur garde sans s'en servir.** Après un gros travail rare, sur son fil : les réservations
-/// suivantes redemandent leurs pages. Sans effet ailleurs que sous Android, ni sur un Android qui ne sait pas le faire (avant 9).
+/// suivantes redemandent leurs pages. Sans effet ailleurs que sous Android et Linux, ni sur un Android qui ne sait pas le faire
+/// (avant 9).
+///
+/// Sous Linux, cent mille textes rouverts gardaient 353 Mo pour 98 qui vivaient (fiche 740). Le tas s'y rend en vingt
+/// millisecondes, pendant lesquelles un autre fil qui demande de la mémoire attend.
 pub fn rendre() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        // SAFETY: la fonction de la glibc ne prend qu'un nombre, et se garde elle-même des autres fils.
+        unsafe { libc::malloc_trim(0) };
+    }
     #[cfg(target_os = "android")]
     {
         const M_PURGE: libc::c_int = -101;
@@ -19,5 +28,43 @@ pub fn rendre() {
                 std::mem::transmute::<*mut libc::c_void, Mallopt>(mallopt)(M_PURGE, 0);
             }
         }
+    }
+}
+
+#[cfg(all(test, target_os = "linux", target_env = "gnu"))]
+mod tests {
+    /// Ce que ce programme tient pour lui seul, en Mo.
+    fn a_lui() -> f64 {
+        let dit = std::fs::read_to_string("/proc/self/status").expect("Linux");
+        let ligne = dit.lines().find_map(|l| l.strip_prefix("RssAnon:"));
+        let ko = ligne.and_then(|l| l.split_whitespace().next()?.parse::<f64>().ok());
+        ko.expect("RssAnon") / 1024.0
+    }
+
+    /// **Des trous entre deux morceaux qui vivent** : l'allocateur ne les rend pas de lui-même, `rendre` si. Les morceaux sont
+    /// trop petits pour avoir leur place à part, et un sur mille reste : aucun bout du tas n'est libre d'un tenant.
+    #[test]
+    fn tas_740_les_trous_reviennent_au_systeme() {
+        let mut tous: Vec<Option<Vec<u8>>> = (0..200_000).map(|_| Some(vec![1; 1000])).collect();
+        for (i, m) in tous.iter_mut().enumerate() {
+            if i % 1000 != 0 {
+                *m = None;
+            }
+        }
+        let avant = a_lui();
+        super::rendre();
+        let rendu = avant - a_lui();
+        assert!(tous.iter().flatten().count() == 200);
+        // Deux cents de libres ; les autres épreuves, à côté, en prennent et en rendent.
+        assert!(rendu > 100.0, "rendu : {rendu} Mo sur {avant}");
+    }
+
+    /// La relecture du passé rend sa place, une fois le lecteur et les repères lâchés.
+    #[test]
+    fn tas_740_la_relecture_rend_sa_place() {
+        let source = include_str!("../persist/poussees.rs");
+        let lu = source.find("= lire(fichier, reperes, gestes)");
+        let rendu = source.find("crate::plateforme::tas::rendre();");
+        assert!(lu.expect("lue") < rendu.expect("rendue"));
     }
 }
