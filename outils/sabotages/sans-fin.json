@@ -52,6 +52,19 @@
   ]
  },
  {
+  "nom": "SANS FIN — arrêtée, la faute ne compte pas comme vue",
+  "fichier": "outils/saboter.py",
+  "avant": "return tombes + arretes, f",
+  "apres": "return tombes, f",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-v",
+   "outils.test_saboter.SansFin"
+  ]
+ },
+ {
   "nom": "BORNE — celle qui attend ne dit pas qui tient la machine",
   "fichier": "outils/borne.sh",
   "avant": "if [ -n \"${qui:-}\" ] && kill",

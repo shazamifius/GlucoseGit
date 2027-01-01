@@ -274,7 +274,7 @@ def juger(saboteur, ensemble, programmes):
     par_commande = collections.defaultdict(list)
     for numero, sab in ensemble.items():
         par_commande[lire_commande(sab["cmd"])].append(numero)
-    verdicts, a_reprendre, limites = {}, {}, {}
+    verdicts, a_reprendre, sains = {}, {}, {}
     with concurrent.futures.ThreadPoolExecutor(ENSEMBLE) as mains:
         zeros = dict(zip(par_commande, mains.map(lambda c: jouer(programmes[c[0]], c[1], 0, 1800), par_commande)))
     fragiles = {c for c, (code, _, _) in zeros.items() if code != 0}
@@ -286,12 +286,12 @@ def juger(saboteur, ensemble, programmes):
             pourquoi = "le numéro 0 tombe" if code else "aucune épreuve ne répond"
             a_reprendre.update({n: f"{pourquoi} : {saboteur.dire(saboteur.tombees(sortie))}" for n in numeros})
         else:
-            limites[cle, joue] = duree + saboteur.MARGE
-    file = [(c, n) for c in limites for n in par_commande[c] + [0]]
+            sains[cle, joue] = duree, saboteur.finies(sortie)
+    file = [(c, n) for c in sains for n in par_commande[c] + [0]]
 
     def un(quoi):
         (cle, joue), numero = quoi
-        return quoi, jouer(programmes[cle], joue, numero, limites[cle, joue])
+        return quoi, jouer(programmes[cle], joue, numero, sains[cle, joue][0] + saboteur.MARGE)
 
     with concurrent.futures.ThreadPoolExecutor(ENSEMBLE) as mains:
         rendus = list(mains.map(un, file))
@@ -300,13 +300,18 @@ def juger(saboteur, ensemble, programmes):
         if numero == 0:
             continue
         tombees = saboteur.tombees(sortie)
-        if not tombees or c in fragiles:  # seul, un fil à la fois : la carte graphique n'est plus disputée
-            code, sortie, duree = jouer(programmes[c[0]], c[1], numero, limites[c] * (os.cpu_count() or 1), un_fil=True)
+        temps, finies = sains[c]
+        # Seul, un fil à la fois : la carte graphique n'est plus disputée. Arrêté, il ne se rejoue pas : il finirait aussi peu.
+        if c in fragiles or not tombees and code is not None:
+            limite = temps * (os.cpu_count() or 1) + saboteur.MARGE
+            code, sortie, duree = jouer(programmes[c[0]], c[1], numero, limite, un_fil=True)
             tombees = saboteur.tombees(sortie)
-        if tombees and code is not None:
+        if code is None:
+            verdicts[numero] = saboteur.sans_fin(finies, sortie, duree)
+        elif tombees:
             verdicts[numero] = f"TOMBE : {saboteur.dire(tombees)}"
         else:
-            a_reprendre[numero] = "ne finit pas" if code is None else "passe"
+            a_reprendre[numero] = "passe"
     return verdicts, a_reprendre
 
 
@@ -352,15 +357,16 @@ def main(saboteur, arguments):
     joue_en = time.monotonic() - depart - compile_en
     for n, v in verdicts.items():
         print(f"{ensemble[n]['nom']:60s} {v}", flush=True)
-    print(f"— ensemble : {len(verdicts)} tombés ; {tours} tour(s) de compilation en {compile_en:.0f} s, joués en {joue_en:.0f} s", flush=True)
+    print(f"— ensemble : {len(verdicts)} vus ; {tours} tour(s) de compilation en {compile_en:.0f} s, joués en {joue_en:.0f} s", flush=True)
     a_part += [(ensemble[n], pourquoi) for n, pourquoi in a_reprendre.items()]
-    temoins, tombes = {}, len(verdicts)
+    temoins, tous = {}, list(verdicts.values())
     for sab, pourquoi in a_part:
         cle = tuple(sab["cmd"])
         temoins[cle] = temoins.get(cle) or saboteur.temoin(sab["cmd"])
         verdict = saboteur.lancer(sab) if temoins[cle][0] is None else f"SANS TÉMOIN ({temoins[cle][0]})"
-        tombes += verdict.startswith("TOMBE")
+        tous.append(verdict)
         print(f"{sab['nom']:60s} {verdict}   [à part : {pourquoi}]", flush=True)
-    print(f"{tombes} tombés sur {len(sabotages)} écrits, en {time.monotonic() - depart:.0f} s", flush=True)
-    sys.exit(tombes < len(sabotages))
+    vues, dit = saboteur.total(tous, len(sabotages))
+    print(f"{dit}, en {time.monotonic() - depart:.0f} s", flush=True)
+    sys.exit(vues < len(sabotages))
 
