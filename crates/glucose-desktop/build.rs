@@ -21,4 +21,6 @@ fn main() {
     // L'éditeur de liens écrit l'heure dans l'en-tête ; `/Brepro` y met l'empreinte du programme, et le même code
     // donne le même fichier.
     println!("cargo:rustc-link-arg-bins=/Brepro");
+    // Les bibliothèques liées sont celles de Windows : elles se prennent dans son dossier (`0x800`, System32).
+    println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
 }

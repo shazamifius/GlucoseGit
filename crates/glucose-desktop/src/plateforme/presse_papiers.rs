@@ -21,6 +21,8 @@
 //! `GlobalSize` rend la taille du **bloc**, que Windows peut arrondir : huit octets de longueur
 //! précèdent donc le lot, et la lecture n'en prend pas un de plus.
 
+use super::disque_d_ici::CheminDAutrui;
+
 /// Le nom du format. Il ne change jamais : deux versions de Glucose doivent se reconnaître, et
 /// c'est le `.glucose` qu'il porte qui dit son schéma.
 #[cfg(windows)]
@@ -125,22 +127,23 @@ pub fn lire_l_image() -> Lu<crate::plateforme::selection::Image> {
     Ok(None)
 }
 
-/// **Les fichiers que porte le presse-papiers** — copiés dans un gestionnaire de fichiers —, ceux
-/// qui existent ici. Sous Wayland, la liste qu'il offre (fiche 100) ; ailleurs, ce qu'`arboard`
-/// en lit ; aucun, une liste vide.
-pub fn lire_les_fichiers() -> Result<Vec<std::path::PathBuf>, String> {
+/// **Les fichiers que porte le presse-papiers**, copiés dans un gestionnaire de fichiers (fiche 100) : ceux qui se
+/// proposent ([`CheminDAutrui::se_propose`]).
+pub fn lire_les_fichiers() -> Result<Vec<CheminDAutrui>, String> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if super::selection_wayland::actif() {
-        return super::selection_wayland::lire_les_fichiers();
+        let liste = super::selection_wayland::lire_les_fichiers()?;
+        return Ok(liste.into_iter().map(CheminDAutrui::from).collect());
     }
     #[cfg(windows)]
     let liste = imp::lire_les_fichiers();
     #[cfg(not(any(windows, target_os = "android")))]
-    let liste = lu(arboard::Clipboard::new().and_then(|mut c| c.get().file_list()));
+    let liste = lu(arboard::Clipboard::new().and_then(|mut c| c.get().file_list()))
+        .map(|l| l.map(|l| l.into_iter().map(CheminDAutrui::from).collect::<Vec<_>>()));
     #[cfg(not(target_os = "android"))]
     return liste.map(|l| {
         (l.unwrap_or_default().into_iter())
-            .filter(|c| c.exists())
+            .filter(CheminDAutrui::se_propose)
             .collect()
     });
     #[cfg(target_os = "android")]
@@ -357,7 +360,7 @@ mod imp {
     }
 
     /// Les fichiers copiés : la liste se lit dans son bloc, jamais au-delà (🐞 303).
-    pub(super) fn lire_les_fichiers() -> super::Lu<Vec<std::path::PathBuf>> {
+    pub(super) fn lire_les_fichiers() -> super::Lu<Vec<super::CheminDAutrui>> {
         let ouvert = Ouvert::prendre()?;
         Ok(ouvert
             .copier(u32::from(CF_HDROP.0))

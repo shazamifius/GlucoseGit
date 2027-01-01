@@ -73,10 +73,10 @@ impl Drop for Porte {
     }
 }
 
-/// **Le chemin de la prise de cet utilisateur.**
-pub fn nom_par_defaut() -> Option<String> {
-    let dossier = match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
-        Some(d) => PathBuf::from(d),
+/// **Le dossier de cette session**, que cet utilisateur seul ouvre : ce qui n'a de sens que le temps d'une session s'y pose.
+pub fn dossier_de_la_session() -> Option<PathBuf> {
+    match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
+        Some(d) => Some(PathBuf::from(d)),
         None => {
             let d = crate::present::souvenir::dossier().join("porte");
             std::fs::DirBuilder::new()
@@ -86,14 +86,15 @@ pub fn nom_par_defaut() -> Option<String> {
                 .ok()?;
             // Un dossier qui existait déjà, ouvert aux autres : on n'y met rien.
             let mode = std::fs::metadata(&d).ok()?.permissions().mode();
-            if mode & 0o077 != 0 {
-                return None;
-            }
-            d
+            (mode & 0o077 == 0).then_some(d)
         }
-    };
+    }
+}
+
+/// **Le chemin de la prise de cet utilisateur.**
+pub fn nom_par_defaut() -> Option<String> {
     Some(
-        dossier
+        dossier_de_la_session()?
             .join("glucose-agents.sock")
             .to_string_lossy()
             .into_owned(),

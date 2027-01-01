@@ -10,7 +10,7 @@
 //!
 //! # Où, et combien de temps
 //!
-//! Dans `glucose-copies/<la date du lot>/`, sous le dossier temporaire du système, au nom de
+//! Dans `glucose-copies/<la date du lot>/`, sous le cache de l'utilisateur ([`dossier_des_copies`]), au nom de
 //! chaque image. Le dossier d'une sélection partie s'efface quand la suivante part **de la même
 //! façon** : le presse-papiers ne portait plus que la nouvelle. Un glisser n'efface pas ce qu'un
 //! collage lira encore. Une application peut donc relire son fichier après le lâcher. Ce qu'une fermeture laisse, le
@@ -31,7 +31,15 @@ thread_local! {
 
 /// Le dossier où les copies de Glucose posent leurs fichiers.
 pub fn dossier_des_copies() -> PathBuf {
-    std::env::temp_dir().join("glucose-copies")
+    crate::chemins::dossier_passager().join("glucose-copies")
+}
+
+/// Crée ce dossier et ceux qui manquent au-dessus, ouverts à ce compte seul.
+fn creer_a_soi(dossier: &Path) -> std::io::Result<()> {
+    let mut neuf = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut neuf, 0o700);
+    neuf.recursive(true).create(dossier)
 }
 
 /// Les fichiers d'une sélection partie : où ils s'écriront, et ce qui l'a déjà été.
@@ -83,7 +91,7 @@ fn balayer(racine: &Path, maintenant: i64) {
 
 /// Écrit chaque image sous un nom libre du dossier, ses octets d'origine tels quels.
 fn ecrire_les_fichiers(fichiers: &[Fichier], dossier: &Path) -> Result<Vec<PathBuf>, String> {
-    std::fs::create_dir_all(dossier).map_err(|e| e.to_string())?;
+    creer_a_soi(dossier).map_err(|e| e.to_string())?;
     let mut pris = HashSet::new();
     let mut chemins = Vec::with_capacity(fichiers.len());
     for f in fichiers {

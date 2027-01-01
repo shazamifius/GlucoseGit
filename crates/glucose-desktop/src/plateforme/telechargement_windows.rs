@@ -74,16 +74,9 @@ pub(super) fn telecharger(
 ) -> Result<Etape, super::Refus> {
     piste.juger_le_nom(adresse, passe)?;
     let requete = ouvrir(adresse, "GET", passe)?;
-    let jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
-    // SAFETY: la requête est ouverte et vit dans `requete` ; `jamais` vit pendant l'appel, avec la taille
-    // d'un `u32`. La session est synchrone : rien n'est gardé après le retour.
+    // SAFETY: la requête est ouverte et vit dans `requete`. La session est synchrone : rien n'est gardé après le
+    // retour.
     unsafe {
-        WinHttpSetOption(
-            Some(requete.requete.0),
-            WINHTTP_OPTION_REDIRECT_POLICY,
-            Some(&jamais),
-        )
-        .map_err(|e| raison("redirections", &e))?;
         WinHttpSendRequest(requete.requete.0, None, None, 0, 0, 0)
             .map_err(|e| raison("envoi", &e))?;
         WinHttpReceiveResponse(requete.requete.0, core::ptr::null_mut())
@@ -341,7 +334,7 @@ fn ouvrir_la_session(nom: &str) -> Result<Poignee, String> {
 fn ouvrir(adresse: &Adresse, verbe: &str, passe: &Passe) -> Result<Requete, String> {
     let session = session(passe.nom_de_client())?;
     // SAFETY: la session ne se ferme jamais ; la connexion n'est employée que non nulle (`ou`) et vit plus
-    // longtemps que sa requête (l'ordre des champs) ; chaque `HSTRING` vit jusqu'au retour de son appel.
+    // longtemps que sa requête (l'ordre des champs) ; la `HSTRING` vit jusqu'au retour de son appel.
     unsafe {
         let connexion = Poignee(WinHttpConnect(
             session,
@@ -350,11 +343,29 @@ fn ouvrir(adresse: &Adresse, verbe: &str, passe: &Passe) -> Result<Requete, Stri
             0,
         ))
         .ou("connexion")?;
-        let drapeaux = if adresse.securise {
-            WINHTTP_FLAG_SECURE
-        } else {
-            WINHTTP_OPEN_REQUEST_FLAGS(0)
-        };
+        Ok(Requete {
+            requete: requete(&connexion, adresse, verbe)?,
+            _connexion: connexion,
+        })
+    }
+}
+
+/// **La requête de cette adresse**, par cette connexion : celle de chaque demande, et celle d'un WebSocket. Un renvoi se rend
+/// à l'appelant, comme toute réponse.
+pub(super) fn requete(
+    connexion: &Poignee,
+    adresse: &Adresse,
+    verbe: &str,
+) -> Result<Poignee, String> {
+    let drapeaux = if adresse.securise {
+        WINHTTP_FLAG_SECURE
+    } else {
+        WINHTTP_OPEN_REQUEST_FLAGS(0)
+    };
+    let jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
+    // SAFETY: la connexion est empruntée, donc ouverte ; chaque `HSTRING` et `jamais`, de la taille d'un `u32`,
+    // vivent jusqu'au retour de leur appel ; la requête n'est employée que non nulle (`ou`).
+    unsafe {
         let requete = Poignee(WinHttpOpenRequest(
             connexion.0,
             &HSTRING::from(verbe),
@@ -365,10 +376,13 @@ fn ouvrir(adresse: &Adresse, verbe: &str, passe: &Passe) -> Result<Requete, Stri
             drapeaux,
         ))
         .ou("requete")?;
-        Ok(Requete {
-            requete,
-            _connexion: connexion,
-        })
+        WinHttpSetOption(
+            Some(requete.0),
+            WINHTTP_OPTION_REDIRECT_POLICY,
+            Some(&jamais),
+        )
+        .map_err(|e| raison("redirections", &e))?;
+        Ok(requete)
     }
 }
 

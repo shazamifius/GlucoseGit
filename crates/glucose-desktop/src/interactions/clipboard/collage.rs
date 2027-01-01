@@ -16,10 +16,10 @@ use crate::app::GlucoseApp;
 use crate::interactions::endroit::Endroit;
 use crate::interactions::presse_papiers::{self, Acces, Lu};
 use crate::interactions::question::frappe::OuEcrire;
+use crate::plateforme::disque_d_ici::CheminDAutrui;
 use crate::plateforme::presse_papiers::LotALire;
 use crate::plateforme::selection::{Image, RENONCE};
 use glucose_core::persist::GlucoseFile;
-use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
@@ -35,7 +35,7 @@ const SE_VOIT: Duration = Duration::from_secs(1);
 pub(super) enum Forme {
     Lot(Box<GlucoseFile>),
     Image(Image),
-    Fichiers(Vec<PathBuf>),
+    Fichiers(Vec<CheminDAutrui>),
     Texte(String),
 }
 
@@ -266,7 +266,7 @@ impl GlucoseApp {
             }),
             // Des fichiers copiés dans un gestionnaire de fichiers (fiche 100) : ils se posent sous le
             // curseur comme s'ils y étaient déposés, en un seul geste.
-            Forme::Fichiers(fichiers) => app.deposer_les_fichiers(&fichiers, endroit),
+            Forme::Fichiers(fichiers) => app.coller_des_fichiers(fichiers, endroit),
             Forme::Texte(texte) => app.coller_un_texte(board, ou, &texte),
         });
     }

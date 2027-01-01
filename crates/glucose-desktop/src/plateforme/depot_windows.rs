@@ -81,6 +81,7 @@ pub(super) use formats::lot_porte;
 pub(super) use formats::Bloc;
 use formats::{dire_les_formats, format_enregistre, offre, tirer};
 
+use super::disque_d_ici::CheminDAutrui;
 use super::moisson::{self, Depot, Moisson, Recu};
 use std::sync::mpsc::Sender;
 use windows::core::{implement, Interface, Ref, Result as WinResult};
@@ -316,7 +317,10 @@ fn recolter(objet: &IDataObject) -> (Moisson, Sorte) {
     let par_fichiers = fichiers_reels(objet);
     if !par_fichiers.is_empty() {
         let m = Moisson {
-            chemins: par_fichiers,
+            // Glissés par l'utilisateur lui-même, depuis un dossier qu'il a sous les yeux.
+            chemins: (par_fichiers.into_iter())
+                .map(CheminDAutrui::voulu)
+                .collect(),
             ..Moisson::default()
         };
         return (m, Sorte::Contenu);
@@ -416,7 +420,7 @@ fn bitmap_pose(objet: &IDataObject) -> Vec<Recu> {
 }
 
 /// Les chemins d'un `CF_HDROP` — ce que `winit` transmettait, et rien de plus.
-fn fichiers_reels(objet: &IDataObject) -> Vec<std::path::PathBuf> {
+fn fichiers_reels(objet: &IDataObject) -> Vec<CheminDAutrui> {
     let Some(mut medium) = tirer(objet, CF_HDROP.0, TYMED_HGLOBAL, -1) else {
         return Vec::new();
     };
