@@ -362,7 +362,7 @@ impl GlucoseApp {
         let pas = self.store.undo_depth();
         let done = self.defaire_sans_perdre_la_vue();
         self.rendre_le_focus_quitte(rideau);
-        self.toast_if(done, "Annuler");
+        self.toast_if(done, "Geste annulé");
         self.dire_le_pas_perdu(!done && self.store.undo_depth() < pas, "défaire");
         self.sonder();
     }
@@ -384,7 +384,7 @@ impl GlucoseApp {
         let done = self.store.redo();
         self.rouvrir_le_rideau_rendu(&rideaux);
         self.renderer.glissements.poser_tout();
-        self.toast_if(done, "Rétablir");
+        self.toast_if(done, "Geste rétabli");
         self.dire_le_pas_perdu(!done && self.store.redo_depth() < pas, "refaire");
         self.sonder();
     }
