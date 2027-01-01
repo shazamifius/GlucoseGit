@@ -45,23 +45,12 @@ pub fn dossier() -> Option<PathBuf> {
 /// Le dossier des téléchargements de cet utilisateur, tel que le système le connaît.
 #[cfg(windows)]
 fn du_systeme() -> Option<PathBuf> {
-    connu(&windows::Win32::UI::Shell::FOLDERID_Downloads)
-}
-
-/// **Le dossier où cet utilisateur range ses documents** (fiche 743). Aucun sous Android, où une application n'a que le sien.
-#[cfg(windows)]
-pub fn documents() -> Option<PathBuf> {
-    connu(&windows::Win32::UI::Shell::FOLDERID_Documents)
-}
-
-#[cfg(windows)]
-fn connu(dossier: &windows::core::GUID) -> Option<PathBuf> {
     use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KNOWN_FOLDER_FLAG};
+    use windows::Win32::UI::Shell::{FOLDERID_Downloads, SHGetKnownFolderPath, KNOWN_FOLDER_FLAG};
     // SAFETY: l'appel ne lit que ses arguments ; la chaîne qu'il rend est à nous, et se rend
     // au système par `CoTaskMemFree`, une fois copiée.
     unsafe {
-        let chaine = SHGetKnownFolderPath(dossier, KNOWN_FOLDER_FLAG(0), None).ok()?;
+        let chaine = SHGetKnownFolderPath(&FOLDERID_Downloads, KNOWN_FOLDER_FLAG(0), None).ok()?;
         let chemin = chaine.to_string().ok().map(PathBuf::from);
         CoTaskMemFree(Some(chaine.0 as *const core::ffi::c_void));
         chemin
@@ -72,37 +61,23 @@ fn connu(dossier: &windows::core::GUID) -> Option<PathBuf> {
 /// il est traduit (« Téléchargements » sur un bureau français) —, sinon `~/Downloads`.
 #[cfg(not(windows))]
 fn du_systeme() -> Option<PathBuf> {
-    du_compte("XDG_DOWNLOAD_DIR", "Downloads")
-}
-
-/// **Le dossier où cet utilisateur range ses documents** (fiche 743). Aucun sous Android, où une application n'a que le sien.
-#[cfg(not(windows))]
-pub fn documents() -> Option<PathBuf> {
-    match cfg!(target_os = "android") {
-        true => None,
-        false => du_compte("XDG_DOCUMENTS_DIR", "Documents"),
-    }
-}
-
-#[cfg(not(windows))]
-fn du_compte(cle: &str, sinon: &str) -> Option<PathBuf> {
     let personnel = PathBuf::from(std::env::var_os("HOME")?);
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| personnel.join(".config"));
     let nomme = std::fs::read_to_string(config.join("user-dirs.dirs"))
         .ok()
-        .and_then(|texte| dossier_nomme(&texte, cle, &personnel));
-    Some(nomme.unwrap_or_else(|| personnel.join(sinon)))
+        .and_then(|texte| dossier_nomme(&texte, &personnel));
+    Some(nomme.unwrap_or_else(|| personnel.join("Downloads")))
 }
 
-/// La ligne `XDG_DOWNLOAD_DIR="$HOME/…"`, ou celle d'un autre de ces dossiers, d'un `user-dirs.dirs`, lue. Pure, pour s'éprouver.
+/// La ligne `XDG_DOWNLOAD_DIR="$HOME/…"` d'un `user-dirs.dirs`, lue. Pure, pour s'éprouver.
 #[cfg(not(windows))]
-fn dossier_nomme(texte: &str, cle: &str, personnel: &Path) -> Option<PathBuf> {
+fn dossier_nomme(texte: &str, personnel: &Path) -> Option<PathBuf> {
     let valeur = texte
         .lines()
         .map(str::trim)
-        .find_map(|l| l.strip_prefix(cle)?.strip_prefix('='))?
+        .find_map(|l| l.strip_prefix("XDG_DOWNLOAD_DIR="))?
         .trim_matches('"');
     match valeur.strip_prefix("$HOME") {
         Some(reste) => Some(personnel.join(reste.trim_start_matches('/'))),
@@ -206,18 +181,16 @@ mod tests {
     #[test]
     fn test_le_dossier_nomme_se_lit_dans_user_dirs() {
         let perso = Path::new("/home/moi");
-        let texte = "# commentaire\nXDG_DESKTOP_DIR=\"$HOME/Bureau\"\nXDG_DOWNLOAD_DIR=\"$HOME/Téléchargements\"\nXDG_DOCUMENTS_DIR=\"$HOME/Papiers\"\n";
-        let lu = |texte| dossier_nomme(texte, "XDG_DOWNLOAD_DIR", perso);
+        let texte = "# commentaire\nXDG_DESKTOP_DIR=\"$HOME/Bureau\"\nXDG_DOWNLOAD_DIR=\"$HOME/Téléchargements\"\n";
         assert_eq!(
-            dossier_nomme(texte, "XDG_DOCUMENTS_DIR", perso),
-            Some(PathBuf::from("/home/moi/Papiers"))
+            dossier_nomme(texte, perso),
+            Some(PathBuf::from("/home/moi/Téléchargements"))
         );
-        assert_eq!(lu(texte), Some(PathBuf::from("/home/moi/Téléchargements")));
         assert_eq!(
-            lu("XDG_DOWNLOAD_DIR=\"/data/dl\""),
+            dossier_nomme("XDG_DOWNLOAD_DIR=\"/data/dl\"", perso),
             Some(PathBuf::from("/data/dl"))
         );
-        assert_eq!(lu("XDG_DOWNLOAD_DIR=\"relatif\""), None);
-        assert_eq!(lu(""), None);
+        assert_eq!(dossier_nomme("XDG_DOWNLOAD_DIR=\"relatif\"", perso), None);
+        assert_eq!(dossier_nomme("", perso), None);
     }
 }

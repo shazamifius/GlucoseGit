@@ -9,6 +9,7 @@
 //! laisse le brouillon où il est. Le lancement suivant le rouvre.
 
 use crate::app::GlucoseApp;
+use crate::interactions::tools::NEW_TEXT;
 use crate::ui::question::{Question, Reponse};
 use glucose_core::store::est_vierge;
 
@@ -112,9 +113,9 @@ impl GlucoseApp {
         }
     }
 
-    /// Une carte ouverte puis refermée sans un mot n'est pas un travail. Un canevas partagé en est un : il sait revenir dans sa salle.
+    /// Une carte posée sans un mot, refermée ou non, n'est pas un travail. Un canevas partagé en est un : il sait revenir dans sa salle.
     pub(crate) fn rien_n_y_fut_ecrit(&mut self) -> bool {
-        est_vierge(&self.store.project)
+        est_vierge(&self.store.project, NEW_TEXT)
             && self.salle_du_document().is_none()
             && (self.disque.ecriture.as_mut())
                 .is_some_and(|e| e.brouillon && e.rien_n_y_fut_ecrit())

@@ -1,7 +1,9 @@
-//! **Un brouillon où rien n'a jamais été écrit** (fiche 743) : une carte ouverte puis refermée sans un mot l'avait fait naître. Il ne
+//! **Un brouillon où rien n'a jamais été écrit** (fiche 743) : une carte posée, qui dit encore « Nouveau texte », ou refermée sans
+//! un mot, l'avait fait naître. Il ne
 //! se range pas, il s'en va. **Au moindre doute, il reste.**
 
 use super::Ecriture;
+use crate::interactions::tools::NEW_TEXT;
 use glucose_core::persist::histoire::{lire_geste, Genre};
 use glucose_core::store::journal::{Edit, Transaction};
 use glucose_core::store::BIENVENUE;
@@ -41,7 +43,9 @@ fn ne_dit_rien(t: &Transaction) -> bool {
 /// La carte d'accueil n'est pas de sa main : la retirer non plus n'est pas un travail.
 fn est_muette(a: &Annotation) -> bool {
     match a {
-        Annotation::Text { id, text, .. } => id == BIENVENUE || text.trim().is_empty(),
+        Annotation::Text { id, text, .. } => {
+            id == BIENVENUE || text.trim().is_empty() || text == NEW_TEXT
+        }
         _ => false,
     }
 }

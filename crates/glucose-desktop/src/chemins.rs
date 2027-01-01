@@ -108,6 +108,14 @@ pub(crate) fn cache_du_compte(xdg: Option<PathBuf>, personnel: Option<PathBuf>) 
     cache.map(|d| d.join("glucose"))
 }
 
+/// **Là où Glucose range de lui-même un travail sans nom** : `Glucose`, tout droit dans le dossier personnel (fiche 743). Pas dans
+/// Documents, que OneDrive et iCloud envoient souvent ailleurs : ce que personne n'a nommé reste sur l'appareil. Aucun au téléphone,
+/// où une application n'a que son dossier.
+pub fn dossier_des_documents(personnel: Option<PathBuf>) -> Option<PathBuf> {
+    let personnel = personnel.filter(|d| d.is_absolute() && !cfg!(target_os = "android"));
+    personnel.map(|d| d.join("Glucose"))
+}
+
 /// Le nom d'un document qui n'a pas encore de fichier : celui du lancement, et celui de `Ctrl+N`.
 pub const NOM_D_UN_DOCUMENT_NEUF: &str = "Glucose Native";
 
@@ -236,6 +244,17 @@ mod tests {
         assert_eq!(lire(cache.join("interface")), None, "partie du cache");
         assert_eq!(lire(ici.join("minicarte")).as_deref(), Some("la sienne"));
         assert!(!ici.join("verrous").exists(), "un verrou ne voyage pas");
+    }
+
+    /// Jamais dans Documents, et jamais un chemin qui dépend d'où l'on lance Glucose.
+    #[test]
+    fn nom_743_ce_que_glucose_range_est_dans_le_dossier_personnel() {
+        let moi = std::env::temp_dir().join("moi");
+        let range = dossier_des_documents(Some(moi.clone()));
+        let au_bureau = !cfg!(target_os = "android");
+        assert_eq!(range, au_bureau.then(|| moi.join("Glucose")));
+        assert_eq!(dossier_des_documents(Some("relatif".into())), None);
+        assert_eq!(dossier_des_documents(None), None);
     }
 
     #[test]

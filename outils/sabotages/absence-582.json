@@ -196,9 +196,9 @@
  },
  {
   "nom": "un trou n'arrête plus la borne à la fermeture",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "(self.store.borne_sure()?, self.vu_maintenant()?)",
-  "apres": "(self.store.partage.as_ref()?.confirme, self.vu_maintenant()?)",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "(self.store.borne_sure(), self.vu_maintenant())",
+  "apres": "(self.store.partage.as_ref().map(|p| p.confirme), self.vu_maintenant())",
   "cmd": [
    "cargo",
    "test",

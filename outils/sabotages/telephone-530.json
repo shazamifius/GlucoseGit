@@ -533,9 +533,9 @@
  },
  {
   "nom": "Quitter pendant le retour laisse dedans",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            .or_else(|| lire(&self.disque.canevas, &document));",
-  "apres": ";",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "            _ => lire(&self.disque.canevas, &document)?,\n",
+  "apres": "            _ => return None,\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

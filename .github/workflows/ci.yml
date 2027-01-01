@@ -196,6 +196,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path (Join-Path $ici 'Glucose') | Out-Null
           "envoyer=non`nvue=oui`ninstallation=00000000000000000000000000000abd`n" | Set-Content (Join-Path $ici 'Glucose\telemetrie.txt')
           $env:LOCALAPPDATA = $ici
+          $env:USERPROFILE = $ici
           $p = Start-Process -FilePath 'target\debug\glucose-desktop.exe' -PassThru
           Start-Sleep -Seconds 12
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing

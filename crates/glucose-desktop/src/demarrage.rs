@@ -123,10 +123,9 @@ fn brancher_le_systeme(app: &mut GlucoseApp) {
     // ne dérive pas de celui de l'application, et seul le vrai lancement le connaît.
     app.depot.telechargements = crate::plateforme::telechargements::dossier();
     app.depot.recues = crate::plateforme::telechargements::de_l_application();
-    // Un travail sans nom se range là où l'on range ses documents (fiche 743) : on l'y retrouve sans Glucose. Au téléphone, le
-    // dossier de l'application : il n'y en a pas d'autre.
-    if let Some(documents) = crate::plateforme::telechargements::documents() {
-        app.disque.documents = documents.join("Glucose");
+    // Un travail sans nom se range là où on le retrouve sans Glucose (fiche 743).
+    if let Some(ici) = crate::chemins::dossier_des_documents(std::env::home_dir()) {
+        app.disque.documents = ici;
     }
     // Le presse-papiers du système, pour l'application seule : les épreuves ont le leur.
     crate::interactions::presse_papiers::prendre_celui_du_systeme();

@@ -197,8 +197,8 @@
  {
   "nom": "402 : quitter ne retient pas ce qui attendait",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": ".map(|(_, s)| Souvenir { attendaient, ..s })",
-  "apres": ".map(|(_, s)| Souvenir { attendaient: attendaient.map(|_| 0), ..s })",
+  "avant": "self.souvenir_du_canevas().map(|(_, s)| s),",
+  "apres": "self.souvenir_du_canevas().map(|(_, s)| Souvenir { attendaient: None, ..s }),",
   "cmd": [
    "cargo",
    "test",

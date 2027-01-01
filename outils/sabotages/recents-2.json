@@ -200,7 +200,7 @@
  {
   "nom": "RECENTS-2 — l'âge sans son dossier vide",
   "fichier": "crates/glucose-desktop/src/persist/recents.rs",
-  "avant": "[etat, dossier, age]",
+  "avant": "[attend, etat, dossier, age]",
   "apres": "[etat, dossier.or(Some(String::new())), age]",
   "cmd": [
    "bash",

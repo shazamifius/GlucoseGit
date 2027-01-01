@@ -136,6 +136,31 @@ fn quitter_743_ce_qui_n_est_nulle_part_se_demande() {
     relu(&d, &d.join("documents/ma liste.glucose"), &["un"], "rangé");
 }
 
+/// **Une carte posée, qui dit encore « Nouveau texte »** quand on ferme, n'est pas un travail ; déplacée, elle en est un.
+#[test]
+fn quitter_743_rien_d_ecrit_dans_une_carte_neuve() {
+    for deplacee in [false, true] {
+        let d = dossier(&format!("quitter-743-neuve-{deplacee}"));
+        let mut app = GlucoseApp::new();
+        app.habiter(&d);
+        noter(&mut app, "c", crate::interactions::tools::NEW_TEXT);
+        if deplacee {
+            let t = app.store.project.active_board_id.clone();
+            app.store.set_selected_annotation_ids(vec!["c".into()]);
+            app.store.move_selected(&t, 300.0, 0.0);
+        }
+        app.consigner();
+        assert_eq!(brouillons(&d).len(), 1, "la prémisse");
+        app.fermer_puis(Apres::Quitter);
+        assert!(app.ui.fermer_la_fenetre);
+        drop(app);
+        assert!(brouillons(&d).is_empty());
+        let noms = ranges(&d);
+        assert_eq!(noms.len(), usize::from(deplacee), "{noms:?}");
+        assert!(!noms.iter().any(|n| n.contains("Nouveau")), "{noms:?}");
+    }
+}
+
 /// **Une carte ouverte puis refermée sans un mot ne laisse rien**, pas même un brouillon ; un texte effacé, si : il est dans la
 /// Time Machine.
 #[test]

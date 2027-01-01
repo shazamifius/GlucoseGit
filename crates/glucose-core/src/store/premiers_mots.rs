@@ -8,24 +8,32 @@ use super::BIENVENUE;
 use crate::copie_md::{nom_sur, NOM_MAX};
 use crate::types::{Annotation, Project};
 
-/// Le nom que ses premiers mots lui donnent, qu'un système de fichiers accepte ; rien s'il n'a aucun mot.
-pub fn premiers_mots(projet: &Project) -> Option<String> {
+/// Le nom que ses premiers mots lui donnent, qu'un système de fichiers accepte ; rien s'il n'a aucun mot. `de_naissance` : ce que
+/// disent un texte, une note ou une membrane qu'on vient de poser, et que personne n'a écrit.
+pub fn premiers_mots(projet: &Project, de_naissance: &[&str]) -> Option<String> {
     let caches = derriere_un_rideau_personnel(projet);
     let tableaux = projet.boards.iter().filter(|b| !caches.contains(&b.id));
     (tableaux.flat_map(|b| &b.annotations))
         .filter(|a| a.id() != BIENVENUE)
-        .find_map(|a| nom_de(ce_qu_il_dit(a)?))
+        .filter_map(ce_qu_il_dit)
+        .filter(|dit| !de_naissance.contains(&dit.trim()))
+        .find_map(nom_de)
 }
 
-/// **Une feuille où il n'y a rien** : celle qu'on vient d'ouvrir, ou celle de l'accueil.
-pub fn est_vierge(projet: &Project) -> bool {
+/// **Une feuille où personne n'a rien mis** : celle qu'on vient d'ouvrir, celle de l'accueil, ou un texte posé qui dit encore ce
+/// qu'il dit `de_naissance`.
+pub fn est_vierge(projet: &Project, de_naissance: &str) -> bool {
+    let muet = |a: &Annotation| {
+        let dit = matches!(a, Annotation::Text { .. }).then(|| ce_qu_il_dit(a));
+        a.id() == BIENVENUE || dit.flatten() == Some(de_naissance)
+    };
     let [t] = projet.boards.as_slice() else {
         return false;
     };
     t.images.is_empty()
         && t.folders.is_empty()
         && t.storyboards.is_empty()
-        && t.annotations.iter().all(|a| a.id() == BIENVENUE)
+        && t.annotations.iter().all(muet)
 }
 
 /// Un reflet montre les mots d'un autre, d'un rideau peut-être : il ne dit rien de lui-même.
@@ -84,7 +92,7 @@ mod tests {
     }
 
     fn mots(textes: &[&str]) -> Option<String> {
-        premiers_mots(&avec(textes).project)
+        premiers_mots(&avec(textes).project, &["Nouveau texte"])
     }
 
     #[test]
@@ -102,6 +110,8 @@ mod tests {
         assert_eq!(mots(&["…", "", "ensuite"]).as_deref(), Some("ensuite"));
         assert_eq!(mots(&[]), None);
         assert_eq!(mots(&["🎉", "---"]), None, "aucun mot");
+        assert_eq!(mots(&["Nouveau texte"]), None, "personne ne l'a écrit");
+        assert_eq!(mots(&["Nouveau texte", "à moi"]).as_deref(), Some("à moi"));
     }
 
     #[test]
@@ -118,7 +128,7 @@ mod tests {
         let mut s = avec(&[]);
         let t = s.active_board_id().to_string();
         s.add_annotation(&t, Annotation::text(BIENVENUE, 0.0, 0.0, "Bienvenue"));
-        assert_eq!(premiers_mots(&s.project), None);
+        assert_eq!(premiers_mots(&s.project, &[]), None);
     }
 
     /// Ni ce que porte mon rideau, ni un dossier qu'on n'ouvre que de là, même si leur tableau vient le premier.
@@ -136,14 +146,18 @@ mod tests {
         s.add_annotation(&rideau, Annotation::text("s", 0.0, 0.0, "mon secret"));
         let i = s.project.boards.iter().position(|b| b.id == rideau);
         s.project.boards.swap(0, i.expect("son tableau"));
-        assert_eq!(premiers_mots(&s.project), None, "sa date, pas mon secret");
+        assert_eq!(
+            premiers_mots(&s.project, &[]),
+            None,
+            "sa date, pas mon secret"
+        );
         let mut reflet = Annotation::text("r", 0.0, 0.0, "mon secret");
         if let Annotation::Text { mirror_of, .. } = &mut reflet {
             *mirror_of = Some("s".into());
         }
         s.add_annotation(&t, reflet);
-        assert_eq!(premiers_mots(&s.project), None, "son reflet non plus");
+        assert_eq!(premiers_mots(&s.project, &[]), None, "son reflet non plus");
         s.add_annotation(&t, Annotation::text("p", 0.0, 0.0, "pour tous"));
-        assert_eq!(premiers_mots(&s.project).as_deref(), Some("pour tous"));
+        assert_eq!(premiers_mots(&s.project, &[]).as_deref(), Some("pour tous"));
     }
 }

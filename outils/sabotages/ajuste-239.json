@@ -58,5 +58,20 @@
    "--",
    "singe_les_graines_fixes"
   ]
+ },
+ {
+  "nom": "239 — l'état ajusté ne s'écrit pas avant un glisser",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "                self.ecrire_l_ajuste();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_239_"
+  ]
  }
 ]

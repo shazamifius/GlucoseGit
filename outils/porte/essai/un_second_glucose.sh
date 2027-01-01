@@ -13,6 +13,6 @@ M=/tmp/glucose-second
 mkdir -p "$M/state/glucose" "$M/data" "$M/config" "$M/cache" "$M/tmp"
 accord="$M/state/glucose/telemetrie.txt"
 [ -e "$accord" ] || printf 'envoyer=non\nvue=oui\ninstallation=%032x\n' 4 > "$accord"
-exec env XDG_STATE_HOME="$M/state" XDG_DATA_HOME="$M/data" XDG_CONFIG_HOME="$M/config" \
+exec env HOME="$M" XDG_STATE_HOME="$M/state" XDG_DATA_HOME="$M/data" XDG_CONFIG_HOME="$M/config" \
   XDG_CACHE_HOME="$M/cache" TMPDIR="$M/tmp" GLUCOSE_MISE_A_JOUR=non \
   "${GLUCOSE_EXE:-glucose}" > "$HOME/sortie-glucose-bob.txt" 2>&1

@@ -191,6 +191,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
         vu: vu_a(2, &souvenir(&d, &chemin).unwrap()),
+        attendaient: Some(0),
         ..Souvenir::default()
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
@@ -208,7 +209,12 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     assert_ne!(cp.qui.marque, "a1b2", "une marque neuve");
     assert_eq!(cp.borne.retenue, 2);
     assert!(relance.store.partage.is_none(), "pas avant la salle");
-    assert_eq!(souvenir(&d, &chemin), Some(attendu));
+    // Rouvert, Glucose peut être tué : ce qui attend ne se sait plus.
+    let ouvert = Souvenir {
+        attendaient: None,
+        ..attendu
+    };
+    assert_eq!(souvenir(&d, &chemin), Some(ouvert));
 }
 
 /// **Après « Changer les codes », le redémarrage mène à la salle NEUVE** (🐞 4, fiche 194) : le

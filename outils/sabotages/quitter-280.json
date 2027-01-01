@@ -79,7 +79,7 @@
     "nom": "« Quitter quand même » lâche le document avant d'avoir lu l'autre",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
     "avant": "                self.disque.sans_le_garder = !self.entier_ailleurs();\n",
-    "apres": "                self.abandonner_le_brouillon();\n",
+    "apres": "                self.lacher_le_document();\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -326,7 +326,7 @@
     "nom": "Renommer efface l'original abîmé",
     "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
     "avant": "match quitte.filter(|q| q == chemin) {",
-    "apres": "match quitte.map(|_| chemin.to_path_buf()) {",
+    "apres": "match quitte.map_or(Some(chemin.to_path_buf()), |_| Some(chemin.to_path_buf())) {",
     "cmd": [
       "bash",
       "outils/borne.sh",

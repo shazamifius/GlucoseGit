@@ -47,6 +47,8 @@ pub struct Document {
     pub touche: Option<SystemTime>,
     /// Une étoile le garde en tête ([`epingles`]).
     pub epingle: bool,
+    /// Partagé, et fermé avant que les autres aient tout reçu, ou sans qu'on le sache (fiche 743) : ce qu'il faut en dire.
+    pub pas_envoye: Option<&'static str>,
 }
 
 /// Un document trouvé hors de la liste des connus : son chemin, et son numéro.
@@ -102,6 +104,7 @@ pub fn composer(connus: Vec<Connu>, trouves: &[Trouve]) -> (Vec<Document>, Optio
             sorte,
             touche,
             epingle: false,
+            pas_envoye: None,
         });
         corriges.push(connu);
     }
@@ -115,6 +118,7 @@ pub fn composer(connus: Vec<Connu>, trouves: &[Trouve]) -> (Vec<Document>, Optio
                 sorte: Sorte::JamaisOuvert,
                 touche: Some(touche(p)?),
                 epingle: false,
+                pas_envoye: None,
             })
         })
         .collect();
@@ -179,6 +183,11 @@ pub fn dossier_court(chemin: &Path, personnel: Option<&Path>) -> String {
     })
 }
 
+/// Ce que dit la rangée d'un document partagé, fermé avant d'avoir tout envoyé.
+pub const PAS_ENVOYE: &str = "pas encore chez les autres";
+/// Glucose a été tué : il ne sait pas ce qui était parti, et ne laisse pas croire que tout l'est.
+pub const PAS_SUR: &str = "peut-être pas encore chez les autres";
+
 /// **Ce qu'une rangée dit à droite du nom** : son dossier tel qu'on le lit (raccourci par `~`,
 /// aucun au téléphone), et depuis quand il n'a pas été touché — ou ce qui lui arrive.
 pub fn precision(document: &Document, dossier: Option<String>, maintenant: SystemTime) -> String {
@@ -195,7 +204,8 @@ pub fn precision(document: &Document, dossier: Option<String>, maintenant: Syste
         (Sorte::Recent, _) => None,
     };
     let age = document.touche.filter(|_| etat.is_none()).map(depuis);
-    [etat, dossier, age]
+    let attend = document.pas_envoye.map(str::to_string);
+    [attend, etat, dossier, age]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
@@ -212,6 +222,7 @@ pub fn ranges(dossier: &Path) -> Vec<Document> {
             sorte: Sorte::Recent,
             touche: Some(quand),
             epingle: false,
+            pas_envoye: None,
         })
         .collect()
 }

@@ -358,5 +358,110 @@
    "--",
    "ranger_693"
   ]
+ },
+ {
+  "nom": "743 — un dossier relatif suit l'endroit d'où on lance Glucose",
+  "fichier": "crates/glucose-desktop/src/chemins.rs",
+  "avant": "d.is_absolute() && !cfg!",
+  "apres": "!cfg!",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_743"
+  ]
+ },
+ {
+  "nom": "743 — fermé, on oublie ce que les autres n'ont pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "            return Some(p.en_attente());\n",
+  "apres": "            return Some(p.en_attente() * 0);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — la liste marque aussi qui a tout envoyé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "        Some(0) => None,\n        Some(_) => Some(PAS_ENVOYE),",
+  "apres": "        Some(_) => Some(PAS_ENVOYE),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — tué, Glucose laisse croire que tout est parti",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "s.dedans.then_some(PAS_SUR)",
+  "apres": "s.attendaient.is_some().then_some(PAS_SUR)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — écrit loin de la salle, tout passe encore pour parti",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "(trace == Some(ou)).then_some(combien)",
+  "apres": "(trace == Some(ou) || trace.is_some()).then_some(combien)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — « Nouveau texte » nomme le document",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": "!de_naissance.contains(&dit.trim())",
+  "apres": "!de_naissance.contains(&dit.trim()) || !dit.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "743 — une carte neuve laisse un document",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/vide.rs",
+  "avant": " || text == NEW_TEXT",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_rien"
+  ]
  }
 ]

@@ -108,7 +108,7 @@ pub struct Disque {
     /// personne.
     pub brouillons: PathBuf,
     /// **Là où un travail sans nom se range** quand on le quitte (DOCUMENTS-1, fiche 743) : dans le dossier de Glucose au
-    /// téléphone, `Documents/Glucose` au bureau. Le vrai lancement seul y met le dossier de l'utilisateur.
+    /// téléphone, `Glucose` dans le dossier personnel au bureau. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub documents: PathBuf,
     /// Où le bureau les rangeait avant : ceux qui y sont se lisent toujours.
     pub documents_d_avant: PathBuf,

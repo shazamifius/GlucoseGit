@@ -243,7 +243,7 @@
     "nom": "MEMB-7 la croissance ne remonte pas",
     "fichier": "crates/glucose-core/src/store/agents.rs",
     "avant": "            (membrane, boite) = (parente, neuf);",
-    "apres": "            let _ = (parente, neuf);\n            return Ok(());",
+    "apres": "            let _ = (parente, neuf);\n            return;\n",
     "cmd": [
       "cargo",
       "test",

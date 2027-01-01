@@ -38,6 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 pub(crate) mod absence;
+pub(crate) mod attend;
 pub(crate) mod en_cours;
 mod jete;
 mod ligne;
@@ -73,7 +74,8 @@ pub struct Souvenir {
     /// **De quoi reconnaître ce document** (🐞 270) : un nom de fichier se reprend. `None` : écrit par
     /// une version d'avant ; le contenu de la salle en décidera.
     pub trace: Option<Trace>,
-    /// Combien de mes gestes attendaient leur numéro quand on a quitté la salle. `None` : on y est, ou l'on ne sait pas.
+    /// Combien de mes gestes attendaient leur numéro quand on a quitté la salle, ou fermé le document. `None` : on y est, ou l'on
+    /// ne sait pas.
     pub attendaient: Option<usize>,
     /// Ce que cet appareil retient de ses rideaux ouverts.
     pub rideaux: MesRideaux,
@@ -151,6 +153,8 @@ pub struct Borne {
     /// La trace du document tel que le disque le tient à coup sûr.
     pub trace: Option<Trace>,
     pub vu: Vu,
+    /// Ce qui attendait la dernière fois qu'on l'a quittée, et où en était le document.
+    su: Option<(usize, Trace)>,
     /// Un retour s'écrit : le souvenir garde celui d'avant jusqu'à ce que le disque l'ait entier.
     pub(super) a_retenir: ARetenir,
     en_vol: Option<EnVol>,
@@ -250,18 +254,6 @@ impl GlucoseApp {
                 .or_else(|| code.texte_ecrire())
                 .unwrap_or_else(|| code.texte_lire()),
         )
-    }
-
-    /// **Ce que le document partagé laisse en se fermant**, tout consigné : son code, et le dernier
-    /// numéro de la salle qu'il contient — retenu une fois le fichier synchronisé.
-    pub(crate) fn souvenir_du_canevas(&self) -> Option<(String, Souvenir)> {
-        // Une lettre refusée arrête la borne avant elle (🐞 133), pas ce que l'histoire d'ici contient.
-        let (retenu, vu) = (self.store.borne_sure()?, self.vu_maintenant()?);
-        let trace = self.disque.ecriture.as_ref().map(Ecriture::trace);
-        Some((
-            self.document_du_canevas()?,
-            self.souvenir_dedans(retenu, vu, trace)?,
-        ))
     }
 
     /// Dans la salle, le fichier contenant ceci d'elle.
@@ -447,10 +439,10 @@ impl GlucoseApp {
         };
         // Pas encore revenu (sans réseau, une salle fermée), rien ne se calcule : celui du disque dit la salle, et c'est lui
         // qu'il faut mettre dehors. Sans cela, on y retournait au lancement suivant (fiche 530).
-        let attendaient = self.store.partage.as_ref().map(|p| p.en_attente());
-        let souvenir = (sur.then(|| self.souvenir_du_canevas()).flatten())
-            .map(|(_, s)| Souvenir { attendaient, ..s })
-            .or_else(|| lire(&self.disque.canevas, &document));
+        let souvenir = match sur {
+            true => self.souvenir_du_canevas().map(|(_, s)| s),
+            false => lire(&self.disque.canevas, &document),
+        };
         if let Some(s) = souvenir {
             let dehors = Souvenir { dedans: false, ..s };
             self.retenir_le_canevas(Some((document, dehors)));
@@ -574,8 +566,12 @@ impl GlucoseApp {
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
                 (self.chronique).noter_le_travail(Travail::SalleAttendue);
+                let su = souvenir.attendaient.zip(souvenir.trace);
                 if !self.revenir_selon(code, souvenir) {
                     self.ui.ajouter_au_toast(PAS_REVENU_SEUL);
+                }
+                if let Some(cp) = self.lancement.agents.partage.as_mut() {
+                    cp.borne.su = su;
                 }
             }
             Some(_) => {}

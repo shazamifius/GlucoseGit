@@ -6,6 +6,7 @@
 //! geste comme tout document nommé.
 
 use crate::app::GlucoseApp;
+use crate::interactions::tools;
 use glucose_core::persist::FILE_EXTENSION;
 use std::path::{Path, PathBuf};
 
@@ -32,6 +33,9 @@ pub(crate) fn nom_du_jour(instant: i64) -> String {
     crate::plateforme::heure::heure_locale(instant)
         .map_or_else(|| super::UNTITLED.to_string(), |h| h.jour_en_mots())
 }
+
+/// Ce que dit un nœud qu'on vient de poser, et qui ne nomme rien.
+const DE_NAISSANCE: [&str; 3] = [tools::NEW_TEXT, tools::NEW_STICKY, tools::NEW_MEMBRANE];
 
 /// Ces deux fichiers sont-ils la copie l'un de l'autre ? Le poids seul confondait deux fenêtres qui se rangent au même instant.
 fn memes_octets(a: &Path, b: &Path) -> bool {
@@ -172,7 +176,7 @@ impl GlucoseApp {
         let donne = projet.name.trim();
         (!neufs.contains(&donne))
             .then(|| glucose_core::copie_md::nom_sur(donne))
-            .or_else(|| glucose_core::store::premiers_mots(projet))
+            .or_else(|| glucose_core::store::premiers_mots(projet, &DE_NAISSANCE))
     }
 
     /// Celui sous lequel il se range. Un document qu'on n'écrivait plus à sa place garde le sien, et dit que c'est notre version.

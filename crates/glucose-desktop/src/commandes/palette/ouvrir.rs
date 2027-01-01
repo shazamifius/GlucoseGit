@@ -40,6 +40,18 @@ impl GlucoseApp {
     /// place, un numéro qui manquait. Composer ne relance pas la fouille : chaque trouvaille
     /// recompose, et une fouille relancée à chaque fois ne finirait jamais.
     pub(super) fn composer_les_documents(&mut self) -> Vec<Document> {
+        let mut documents = self.les_documents_trouves();
+        let retenus =
+            crate::app::collaborer::reprise::attend::pas_tout_envoyes(&self.disque.canevas);
+        for d in &mut documents {
+            // Celui qu'on regarde le dit lui-même, à l'instant.
+            let ouvert = self.project_path.as_ref() == Some(&d.chemin);
+            d.pas_envoye = retenus.get(&d.chemin).copied().filter(|_| !ouvert);
+        }
+        documents
+    }
+
+    fn les_documents_trouves(&mut self) -> Vec<Document> {
         if self.ui.documents_ranges {
             return recents::ranges(&self.disque.documents);
         }

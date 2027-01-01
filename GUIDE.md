@@ -391,7 +391,7 @@ leur poignée `⠿⠿` ; les tirer hors de l'écran les ferme.
 
 **Glucose enregistre à chaque geste.** Un document qui a un nom s'écrit au fil de l'eau, sans
 jamais figer l'écran ; un document sans nom vit dans un **brouillon**. **Fermer ne demande rien** : il se
-range alors dans le dossier `Glucose` de tes documents, sous ses premiers mots (la date, s'il n'en a pas),
+range alors dans le dossier `Glucose` de ton dossier personnel, sur cet ordinateur, sous ses premiers mots (la date, s'il n'en a pas),
 et se retrouve en tête de `Ctrl+O`. Une question ne vient que si le disque refuse et que partir perdrait
 quelque chose. Un texte en cours de frappe survit même à un plantage.
 
