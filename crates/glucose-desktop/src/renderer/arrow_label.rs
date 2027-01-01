@@ -40,7 +40,7 @@ use tiny_skia::{Paint, PathBuilder, PixmapMut, Rect, Transform};
 // retire quand ils deviendraient illisibles, comme le texte d'une carte.
 
 /// Corps de l'étiquette, en unités du monde (Glucose Tauri : `fontSize={11}`).
-const LABEL_CORPS: f32 = 11.0;
+pub(crate) const LABEL_CORPS: f32 = 11.0;
 
 /// Marge horizontale autour du texte, en unités du monde (Glucose Tauri : `x={-w/2 - 4}`).
 const LABEL_PAD_X: f32 = 5.0;

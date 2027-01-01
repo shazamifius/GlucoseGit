@@ -79,15 +79,40 @@ impl GlucoseApp {
         // D'abord dans sa boîte, si le texte est serré et défile (🐞 192 A) ; `card_box` en tient
         // compte : la ligne est là où le dessin la montre.
         self.garder_la_ligne_dans_sa_boite();
-        let Some(session) = self.editing_session.as_ref() else {
+        let (Some(ligne), Some(session)) = (self.ligne_du_curseur(), self.editing_session.as_ref())
+        else {
             return;
         };
-        let (Some(boite), Some((mise_en_page, corps))) = (
-            self.card_box(&session.ann_id, &session.buffer),
-            self.editing_layout(),
-        ) else {
-            return;
-        };
+        let mut vue = self.vue_de_la_frappe();
+        let depuis = vue;
+        let s = vue.scale;
+        let haut = ligne.top * s + vue.y;
+        let x = ligne.left * s + vue.x;
+        let air = ligne.height * s;
+        let plafond = f64::from(self.ui.header_height());
+        let (droite, plancher) = self.ce_qui_se_voit();
+        let place = (plafond, f64::from(plancher));
+        let id_du_bloc = &session.ann_id;
+        // Le clavier sort après que la vue s'est approchée : le bloc ne le touche pas (fiche 756).
+        let autour = if self.la_vue_est_a_nous() { air } else { 0.0 };
+        let montrer = (self.bloc_entier(id_du_bloc, vue, place))
+            .map(|(haut, bas)| (haut - autour, bas + autour))
+            .unwrap_or((haut, haut + air));
+        let dy = rapprocher(montrer, place);
+        let dx = rapprocher((x - air, x + air), (0.0, f64::from(droite)));
+        if dx != 0.0 || dy != 0.0 {
+            vue.x += dx;
+            vue.y += dy;
+            self.la_frappe_glisse(depuis, vue);
+            self.sonder();
+        }
+    }
+
+    /// Le curseur et sa ligne, là où ils se voient.
+    pub(super) fn ligne_du_curseur(&self) -> Option<Rect> {
+        let session = self.editing_session.as_ref()?;
+        let boite = self.card_box(&session.ann_id, &session.buffer)?;
+        let (mise_en_page, corps) = self.editing_layout()?;
         let rang = line_of_offset(&mise_en_page, session.selection.head);
         let x_du_curseur = mise_en_page.lines.get(rang).map_or(0.0, |ligne| {
             let police = crate::renderer::richtext::font_of(ligne.kind, corps.body);
@@ -102,8 +127,8 @@ impl GlucoseApp {
             )
         });
         let hauteur = f64::from(corps.line_height);
-        // Le curseur et sa ligne, là où ils se voient : dans une minimisée, à son échelle (fiche 278).
-        let ligne = self.renderer.reduites.montree(
+        // Dans une minimisée, à son échelle (fiche 278).
+        Some(self.renderer.reduites.montree(
             &session.ann_id,
             Rect::new(
                 boite.origin.0 + f64::from(boite.marge.0 + x_du_curseur),
@@ -111,28 +136,7 @@ impl GlucoseApp {
                 0.0,
                 hauteur,
             ),
-        );
-        let Some(board) = self.store.active_board() else {
-            return;
-        };
-        let (mut vue, id) = (board.viewport, board.id.clone());
-        let s = vue.scale;
-        let haut = ligne.top * s + vue.y;
-        let x = ligne.left * s + vue.x;
-        let air = ligne.height * s;
-        let plafond = f64::from(self.ui.header_height());
-        let (droite, plancher) = self.ce_qui_se_voit();
-        let place = (plafond, f64::from(plancher));
-        let id_du_bloc = &session.ann_id;
-        let montrer = (self.bloc_entier(id_du_bloc, vue, place)).unwrap_or((haut, haut + air));
-        let dy = rapprocher(montrer, place);
-        let dx = rapprocher((x - air, x + air), (0.0, f64::from(droite)));
-        if dx != 0.0 || dy != 0.0 {
-            vue.x += dx;
-            vue.y += dy;
-            self.store.set_viewport(&id, vue);
-            self.sonder();
-        }
+        ))
     }
 }
 
@@ -199,7 +203,7 @@ fn vue_qui_montre(
 /// fraction de pixel change la phase de chaque nœud, et tout se repeignait à chaque lettre tapée
 /// contre le bord ; d'un nombre entier de pixels, l'image d'avant glisse et seule la bande
 /// découverte se repeint (fiche 282). Loin de zéro : ce qu'on montre entre en entier.
-fn rapprocher((a, b): (f64, f64), (debut, fin): (f64, f64)) -> f64 {
+pub(super) fn rapprocher((a, b): (f64, f64), (debut, fin): (f64, f64)) -> f64 {
     let d = if a < debut || b - a > fin - debut {
         debut - a
     } else if b > fin {

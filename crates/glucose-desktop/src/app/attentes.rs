@@ -19,6 +19,8 @@ use crate::ui::question::Suite;
 /// Ce qui attend des pixels pour s'appliquer.
 #[derive(Default)]
 pub struct Attentes {
+    /// Ce qu'on a quitté pour se voir écrire, et qui attend qu'on ait fini (fiche 756).
+    pub approcher: crate::interactions::text_edit::approcher::Approcher,
     /// Un `Ctrl+B` dont les originaux reviennent de chez le système.
     pub bordures: Option<LotDeBordures>,
     /// Un rangement par la couleur qui attend ses couleurs.

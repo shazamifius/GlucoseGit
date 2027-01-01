@@ -10,6 +10,7 @@
 //! Tant que les deux existaient séparément, chaque geste devait penser à mettre les deux à
 //! jour, et le premier oubli laissait un surlignage fantôme derrière le curseur.
 
+pub mod approcher;
 mod code;
 mod delogee;
 pub mod geometry;

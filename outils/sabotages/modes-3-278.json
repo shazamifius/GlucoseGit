@@ -527,8 +527,8 @@
  {
   "nom": "MODE-3 : la ligne réduite qu'on écrit se cherche à sa place vraie",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
-  "avant": "        let ligne = self.renderer.reduites.montree(",
-  "apres": "        let ligne = crate::renderer::reduites::ReduitesDuRendu::default().montree(",
+  "avant": "        Some(self.renderer.reduites.montree(",
+  "apres": "        Some(crate::renderer::reduites::ReduitesDuRendu::default().montree(",
   "cmd": [
    "bash",
    "outils/borne.sh",
