@@ -214,9 +214,7 @@ fn draw_code_background(
     (font, face): (f32, Face),
 ) {
     let (pad_x, pad_y) = (font * CODE_PAD_X, font * CODE_PAD_Y);
-    let Some(lm) = ctx.typography.font(face).horizontal_line_metrics(font) else {
-        return;
-    };
+    let lm = ctx.typography.font(face).lignes(font);
     let baseline = at.1 + font;
     let mut pb = PathBuilder::new();
     push_rounded_rect(
@@ -256,8 +254,7 @@ fn draw_underline(
     (font, face): (f32, Face),
     color: Color,
 ) {
-    let metrics = ctx.typography.font(face).horizontal_line_metrics(font);
-    let creux = metrics.map_or(font * STRIKE_WIDTH * 2.0, |m| -m.descent / 2.0);
+    let creux = -ctx.typography.font(face).lignes(font).descent / 2.0;
     let thickness = (font * STRIKE_WIDTH).max(1.0);
     let Some(rect) = Rect::from_xywh(from, top + font + creux, to - from, thickness) else {
         return;
@@ -321,31 +318,22 @@ pub(crate) fn ligne_en_vecteurs<V: crate::renderer::vectoriel::Vectoriel>(
         }
         let (largeur, _) = ctx.typography.measure_text(slice, font, style.face);
         if fragment.emphasis.code() && !plate {
-            if let Some(lm) = ctx
-                .typography
-                .font(style.face)
-                .horizontal_line_metrics(font)
-            {
-                let (pad_x, pad_y) = (font * CODE_PAD_X, font * CODE_PAD_Y);
-                let haut = at.1 + font - lm.ascent - pad_y;
-                let boite = (
-                    x - pad_x,
-                    haut,
-                    largeur + pad_x * 2.0,
-                    lm.ascent - lm.descent + pad_y * 2.0,
-                );
-                v.rectangle(boite, font * CODE_RADIUS, ctx.theme.code_bg);
-            }
+            let lm = ctx.typography.font(style.face).lignes(font);
+            let (pad_x, pad_y) = (font * CODE_PAD_X, font * CODE_PAD_Y);
+            let haut = at.1 + font - lm.ascent - pad_y;
+            let boite = (
+                x - pad_x,
+                haut,
+                largeur + pad_x * 2.0,
+                lm.ascent - lm.descent + pad_y * 2.0,
+            );
+            v.rectangle(boite, font * CODE_RADIUS, ctx.theme.code_bg);
         }
         v.texte(ctx.typography, (x, at.1), slice, style);
         let fin = x + largeur;
         let epaisseur = (font * STRIKE_WIDTH).max(1.0);
         if fragment.emphasis.link() {
-            let metrics = ctx
-                .typography
-                .font(style.face)
-                .horizontal_line_metrics(font);
-            let creux = metrics.map_or(font * STRIKE_WIDTH * 2.0, |m| -m.descent / 2.0);
+            let creux = -ctx.typography.font(style.face).lignes(font).descent / 2.0;
             let trait_ = (x, at.1 + font + creux, fin - x, epaisseur);
             v.rectangle(trait_, 0.0, style.color);
         }

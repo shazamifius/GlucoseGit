@@ -17,7 +17,7 @@ use crate::ui::question::{Precision, Question, Reponse, Suite};
 use std::path::{Path, PathBuf};
 
 /// **La réponse de la dernière rangée**, « Parcourir ce PC… » : l'ouverture d'avant, au cas où.
-pub(super) const PARCOURIR: Reponse = Reponse::Oui;
+pub(crate) const PARCOURIR: Reponse = Reponse::Oui;
 
 /// Ce qu'elle dit tant qu'on n'a rien écrit.
 pub(super) const AIDE: &str = selon_la_main(
@@ -25,14 +25,14 @@ pub(super) const AIDE: &str = selon_la_main(
         "Écris un nom ou un dossier ; Entrée ouvre le document en évidence. \
          L'étoile, ou ",
         crate::commandes::dire::ctrl!(),
-        "+D, le garde en tête de la liste."
+        "+D, le garde en tête de la liste. Un clic droit : le renommer, le dupliquer, le jeter."
     ),
     AIDE_AU_DOIGT,
 );
 
 /// Ce qu'elle dit au téléphone : l'appui long ne se devine pas (DOCUMENTS-2).
 pub(super) const AIDE_AU_DOIGT: &str = "Touche le champ pour chercher, l'étoile pour garder un \
-    document en tête. Un appui long : le renommer, le dupliquer, le supprimer.";
+    document en tête. Un appui long : le renommer, le dupliquer, le jeter.";
 
 impl GlucoseApp {
     /// **Compose la liste des documents**, avec ce que la fouille a trouvé jusqu'ici. La liste des
@@ -40,13 +40,26 @@ impl GlucoseApp {
     /// place, un numéro qui manquait. Composer ne relance pas la fouille : chaque trouvaille
     /// recompose, et une fouille relancée à chaque fois ne finirait jamais.
     pub(super) fn composer_les_documents(&mut self) -> Vec<Document> {
+        let mut documents = self.les_documents_trouves();
+        let retenus =
+            crate::app::collaborer::reprise::attend::pas_tout_envoyes(&self.disque.canevas);
+        for d in &mut documents {
+            // Celui qu'on regarde le dit lui-même, à l'instant.
+            let ouvert = self.project_path.as_ref() == Some(&d.chemin);
+            d.pas_envoye = retenus.get(&d.chemin).copied().filter(|_| !ouvert);
+        }
+        documents
+    }
+
+    fn les_documents_trouves(&mut self) -> Vec<Document> {
         if self.ui.documents_ranges {
             return recents::ranges(&self.disque.documents);
         }
         // Une liste qui n'a pas pu se lire se montre vide ; vide, elle n'apprend rien, et ne se récrit pas (🐞 499).
         let connus = self.disque.recenseur.la_liste().unwrap_or_default();
         let voisins = connus.iter().filter_map(|c| c.chemin.parent());
-        let dossiers = voisins.chain(std::iter::once(self.disque.documents.as_path()));
+        let ranges = [&self.disque.documents, &self.disque.documents_d_avant];
+        let dossiers = voisins.chain(ranges.map(|d| d.as_path()));
         let mut trouves = recents::dans_ces_dossiers(dossiers);
         trouves.extend(self.disque.fouille.trouves());
         let (documents, a_recrire) = recents::composer(connus, &trouves);
@@ -91,12 +104,13 @@ impl GlucoseApp {
         });
     }
 
-    /// **Le document sous le doigt** d'un appui long, au téléphone : celui dont on demande ce
-    /// qu'on en fait (DOCUMENTS-2). Au bureau, aucun — supprimer y est définitif, hors de la
-    /// corbeille du système.
+    /// **Le document sous le doigt** d'un appui long, ou du clic droit : celui dont on demande ce
+    /// qu'on en fait (DOCUMENTS-2). Un document introuvable n'a rien à offrir que d'être oublié.
     pub(crate) fn document_a_gerer(&self, etat: &Etat, rang: usize) -> Option<PathBuf> {
         let documents = trouves_pour(&etat.filtre, &etat.documents, &self.lecteur());
-        let document = documents.get(rang).filter(|_| self.ui.documents_ranges)?;
+        let document = documents
+            .get(rang)
+            .filter(|d| d.sorte != Sorte::Introuvable)?;
         Some(document.chemin.clone())
     }
 
@@ -113,6 +127,9 @@ impl GlucoseApp {
     pub(super) fn ouvrir_depuis_la_palette(&mut self, etat: &Etat, reponse: Reponse) {
         if reponse == PARCOURIR {
             self.open_project();
+            return;
+        }
+        if self.repondre_au_bas_de_la_liste(reponse) {
             return;
         }
         let Reponse::Choix(i) = reponse else {
@@ -150,10 +167,7 @@ impl GlucoseApp {
     /// **La réponse** : retiré ou non, la liste revient.
     pub(crate) fn repondre_a_l_oubli(&mut self, chemin: &Path, oublier: bool) {
         if oublier {
-            if let Ok(mut liste) = self.disque.recenseur.la_liste() {
-                liste.retain(|c| c.chemin != chemin);
-                self.disque.recenseur.ecrire_la_liste(&liste);
-            }
+            self.retirer_de_la_liste(chemin);
             self.disque.recents.oublier(chemin);
         }
         self.ouvrir_la_palette(super::But::Ouvrir);

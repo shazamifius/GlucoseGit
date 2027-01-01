@@ -1,8 +1,7 @@
-//! SAVE-3 — fermer ne perd jamais de travail (R-48), et la question qui le demande se dessine
-//! (POPUP-1).
+//! SAVE-3 — fermer ne perd jamais de travail (R-48), et ne demande rien (fiche 743) ; la question qui reste, quand le disque
+//! refuse, se dessine (POPUP-1).
 
 use super::*;
-use crate::interactions::question::tests::repondre;
 use crate::persist::read_project_file;
 use glucose_core::types::Annotation;
 use std::path::PathBuf;
@@ -19,6 +18,17 @@ fn scratch(name: &str) -> PathBuf {
 pub(crate) fn fermer(app: &mut GlucoseApp) -> bool {
     app.fermer_puis(Apres::Quitter);
     app.ui.fermer_la_fenetre
+}
+
+/// **Un travail que rien ne prend** : ni son brouillon, ni un document. La croix a de quoi demander.
+pub(crate) fn rien_ne_s_ecrit(app: &mut GlucoseApp) {
+    let bloque = scratch("un-fichier-a-la-place");
+    std::fs::write(&bloque, b"").expect("écrire");
+    app.disque.brouillons = bloque.join("brouillons");
+    app.disque.documents = bloque.join("documents");
+    crate::persist::disque::tests::noter(app, "nulle-part", "nulle part");
+    app.consigner();
+    assert!(app.disque.ecriture.is_none() && app.is_dirty());
 }
 
 /// Salit le document d'une note, comme le ferait l'utilisateur.
@@ -58,42 +68,25 @@ fn test_save_3_a_clean_document_closes_without_asking() {
     assert!(app.ui.question.is_none(), "sans question");
 }
 
-/// **La croix sur un travail modifié pose la question, et la fenêtre attend** : rien ne part
-/// avant la réponse. « Annuler » la garde ; « Ne pas enregistrer » la laisse partir sans rien
-/// écrire — par les vrais boutons.
+/// **Jamais écrit, il l'est avant que la fenêtre ne parte**, et aucune question ne vient : elle était le seul chemin vers
+/// « Ne pas enregistrer ».
 #[test]
-fn test_save_3_la_croix_attend_la_reponse_et_annuler_garde_tout() {
+fn fermer_743_un_travail_sans_nom_se_range_et_la_fenetre_part() {
     let mut app = dirty_app();
-    assert!(!fermer(&mut app), "la fenêtre attend la réponse");
+    assert!(fermer(&mut app), "la croix ferme");
+    assert!(app.ui.question.is_none(), "sans rien demander");
+    let range = app.project_path.clone().expect("il a un nom");
     assert!(
-        matches!(app.ui.question, Some((_, Suite::Fermer(Apres::Quitter)))),
-        "la question est posée"
+        range.starts_with(&app.disque.documents),
+        "parmi ses documents"
     );
-    repondre(&mut app, Reponse::Annuler);
-    assert!(!app.ui.fermer_la_fenetre, "Annuler ne ferme pas");
-    assert!(app.is_dirty(), "et ne touche pas au document");
-
-    assert!(!fermer(&mut app));
-    repondre(&mut app, Reponse::Non);
-    assert!(app.ui.fermer_la_fenetre, "Ne pas enregistrer ferme");
-    assert!(app.project_path.is_none(), "et n'écrit rien");
-}
-
-/// **« Enregistrer » écrit, puis ferme** — par le vrai bouton.
-#[test]
-fn test_save_3_enregistrer_ecrit_puis_ferme() {
-    let path = scratch("fermeture-par-la-question.glucose");
-    let _ = std::fs::remove_file(&path);
-    let mut app = dirty_app();
-    app.project_path = Some(path.clone());
-    assert!(!fermer(&mut app), "modifié et jamais écrit : la question");
-    repondre(&mut app, Reponse::Oui);
-    assert!(app.ui.fermer_la_fenetre, "enregistré, la fenêtre part");
-    assert!(
-        path.exists(),
-        "le fichier existe avant que la fenêtre ne parte"
+    assert_eq!(
+        crate::persist::documents::nom_de(&range),
+        "ce texte ne doit pas disparaitre",
+        "ses premiers mots"
     );
-    std::fs::remove_file(&path).expect("nettoyage");
+    let relu = read_project_file(&range).expect("relecture");
+    assert_eq!(relu.project, app.store.project, "et tout y est");
 }
 
 #[test]
@@ -115,7 +108,7 @@ fn test_save_3_discard_closes_and_writes_nothing() {
     );
     assert!(
         app.project_path.is_none(),
-        "abandonner ne doit creer aucun fichier"
+        "partir sans attendre ne doit creer aucun document"
     );
 }
 
@@ -173,20 +166,46 @@ fn test_save_3_a_failed_save_does_not_close_the_window() {
     );
 }
 
-/// **Chaque réponse dit ce qu'elle fait**, sur son bouton : « Enregistrer » d'abord — la
-/// réponse qui ne perd rien, celle d'Entrée —, « Annuler » pour Échap.
+/// **Un travail sans nom que le disque refuse** : ce qui garde d'abord, ce qui perd ensuite, et chaque réponse dit ce qu'elle fait.
 #[test]
-fn test_save_3_chaque_reponse_dit_ce_qu_elle_fait() {
-    let q = question_du_travail("carnet", None);
-    assert!(q.texte.contains("carnet"));
-    let libelles: Vec<&str> = q.choix.iter().map(|(l, _)| l.as_str()).collect();
-    assert_eq!(libelles, ["Enregistrer", "Ne pas enregistrer", "Annuler"]);
+fn fermer_743_chaque_reponse_dit_ce_qu_elle_fait() {
+    use crate::ui::question::{echappatoire, reponse_en_evidence};
+    let libelles =
+        |q: &Question| -> Vec<String> { q.choix.iter().map(|(l, _)| l.clone()).collect() };
+    let q = laisser::question_du_brouillon("carnet", (3, false, true));
+    assert!(q.texte.contains("carnet") && q.texte.contains("tes 3 derniers"));
     assert_eq!(
-        crate::ui::question::reponse_en_evidence(&q),
-        Some(Reponse::Oui)
+        libelles(&q),
+        [
+            "Enregistrer ailleurs…",
+            "Réessayer",
+            "Fermer et les perdre",
+            "Annuler"
+        ]
     );
+    assert_eq!(reponse_en_evidence(&q), Some(laisser::AILLEURS));
+    assert_eq!(echappatoire(&q), Some(Reponse::Annuler));
+    // Au téléphone, aucun endroit à choisir.
+    let q = laisser::question_du_brouillon("carnet", (1, false, false));
     assert_eq!(
-        crate::ui::question::echappatoire(&q),
-        Some(Reponse::Annuler)
+        libelles(&q),
+        ["Réessayer", "Fermer et le perdre", "Annuler"]
     );
+    let q = laisser::question_du_brouillon("carnet", (1, true, false));
+    assert!(q.texte.contains("à l'abri") && !q.texte.contains("perdu"));
+}
+
+/// Un nom qu'il n'a jamais écrit est peut-être celui d'un autre : il se range à côté, et le dit dans son nom.
+#[test]
+fn fermer_743_un_document_nomme_jamais_ecrit_ne_recouvre_rien() {
+    let path = scratch("jamais-ecrit.glucose");
+    std::fs::write(&path, b"un autre").expect("écrire");
+    let mut app = dirty_app();
+    app.project_path = Some(path.clone());
+    assert!(fermer(&mut app));
+    assert_eq!(std::fs::read(&path).expect("là"), b"un autre");
+    let range = app.project_path.clone().expect("rangé");
+    assert!(range
+        .to_string_lossy()
+        .contains("jamais-ecrit (ma version)"));
 }

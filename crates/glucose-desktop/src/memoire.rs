@@ -21,6 +21,9 @@
 //! Il rend `None`, et ne devine pas. Un appelant qui ne sait pas combien il y a de mémoire doit
 //! se comporter prudemment — pas se fier à un chiffre inventé ici.
 
+/// Comment se lit la mémoire de cet appareil : celle du système, ou celle qu'une épreuve choisit.
+pub type Machine = fn() -> Option<Memoire>;
+
 /// Ce que le système dit de sa mémoire, en octets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Memoire {
@@ -68,6 +71,14 @@ impl Memoire {
     /// le disponible baisse et qu'on le relit.
     pub fn part_pour_un_cache(&self) -> u64 {
         self.disponible / 2
+    }
+
+    /// **Ce qu'un document jamais ouvert ici peut occuper** (🐞 540) : la même part, il ne prend pas plus que ce qu'il laisse. Une
+    /// machine qui ne dit pas sa mémoire ne refuse rien.
+    pub fn place_d_un_document(machine: Option<Self>) -> usize {
+        machine.map_or(usize::MAX, |m| {
+            usize::try_from(m.part_pour_un_cache()).unwrap_or(usize::MAX)
+        })
     }
 }
 

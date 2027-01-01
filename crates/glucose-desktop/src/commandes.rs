@@ -79,6 +79,8 @@ pub enum Commande {
     // Le document.
     NouveauDocument,
     OuvrirUnDocument,
+    /// À la corbeille du système ; la liste le rend (fiche 732).
+    JeterLeDocument,
     Enregistrer,
     EnregistrerSous,
     Exporter,
@@ -483,6 +485,7 @@ impl Commande {
             C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
             C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
             C::EnregistrerUnPreset | C::ChoisirLesRelies | C::GarderLesPhotos => false,
+            C::JeterLeDocument => false,
             // Le passé ne montre pas ce qu'on choisit : l'anneau n'y serait pas.
             C::NoeudVoisin(_) => false,
         }

@@ -224,6 +224,8 @@ pub struct UiState {
     /// liste, là où le système n'a pas de sélecteur de fichiers qu'on appelle — Android
     /// (DOCUMENTS-1).
     pub documents_ranges: bool,
+    /// **Il y a un document à jeter**, suivi avant chaque image : seule l'application le sait (fiche 732).
+    pub se_jette: bool,
     /// **La fenêtre a le droit de partir** (SAVE-3) : la boucle s'arrête à son prochain tour.
     /// Une réponse arrive dans un clic, loin de la boucle ; elle le dit ici (POPUP-1).
     pub fermer_la_fenetre: bool,
@@ -377,6 +379,7 @@ impl UiState {
             allumage: None,
             index_de_recherche: Default::default(),
             documents_ranges: cfg!(target_os = "android"),
+            se_jette: false,
             fermer_la_fenetre: false,
             scale_factor: 1.0,
             echelle_choisie: 100,
@@ -475,36 +478,6 @@ impl UiState {
         } else {
             1.0
         }
-    }
-
-    pub fn show_toast(&mut self, msg: impl Into<String>) {
-        self.current_toast = Some(Toast::new(msg));
-    }
-
-    /// **Un message de plus, sans effacer celui qui est là** : au lancement, ses raccourcis et
-    /// son thème peuvent avoir chacun une faute à dire, et un seul message s'affiche à la fois.
-    pub fn ajouter_au_toast(&mut self, msg: impl Into<String>) {
-        let msg = msg.into();
-        match self.current_toast.take() {
-            Some(la) => {
-                self.current_toast = Some(Toast {
-                    alerte: la.alerte,
-                    ..Toast::a_lire(toast::a_la_suite(&la.message, &msg))
-                })
-            }
-            None => self.show_toast(msg),
-        }
-    }
-
-    /// **Un message qui demande d'être lu**, plus long à l'écran (MOTEUR-1).
-    pub fn show_toast_a_lire(&mut self, msg: impl Into<String>) {
-        self.current_toast = Some(Toast::a_lire(msg));
-    }
-
-    /// Le message du toast affiché, s'il y en a un — ce que les tests lisent.
-    #[cfg(test)]
-    pub fn toast_message(&self) -> Option<&str> {
-        self.current_toast.as_ref().map(|t| t.message.as_str())
     }
 }
 

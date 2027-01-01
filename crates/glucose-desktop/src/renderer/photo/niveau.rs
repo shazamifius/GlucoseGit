@@ -82,6 +82,17 @@ impl Niveau {
         }
     }
 
+    /// S'il est offert, il est perdu, et ce qu'il tenait se rend à l'appelant (MEMOIRE-5, fiche 720).
+    pub(super) fn rendre_si_offert(&mut self) -> Option<Offerte> {
+        match std::mem::replace(&mut self.octets, Octets::Perdus) {
+            Octets::Offerts(o) => Some(o),
+            autre => {
+                self.octets = autre;
+                None
+            }
+        }
+    }
+
     /// Ce qu'il pèse, où qu'il soit.
     pub(super) fn taille(&self) -> usize {
         self.largeur as usize * self.hauteur as usize * 4

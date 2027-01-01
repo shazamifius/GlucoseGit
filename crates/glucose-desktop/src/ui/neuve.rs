@@ -12,7 +12,7 @@ pub mod choix;
 pub mod coins;
 mod dessin;
 pub mod panneau;
-pub(super) mod panneau_dessin;
+pub(crate) mod panneau_dessin;
 pub mod rangee;
 
 use super::UiState;

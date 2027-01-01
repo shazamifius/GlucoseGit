@@ -5,8 +5,9 @@
 //! Sur une machine sans carte utilisable, l'épreuve se saute : l'absence de matériel n'est pas
 //! un défaut du code.
 
-use super::{Envoi, PATIENCE};
+use super::{retenir_le_refus, Envoi, PATIENCE};
 use crate::present::banc_gpu;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Une texture qu'on peut relire.
 fn texture(peripherique: &wgpu::Device, (l, h): (u32, u32)) -> wgpu::Texture {
@@ -279,4 +280,20 @@ fn bug_510_une_carte_bloquee_ne_s_attend_qu_une_fois() {
         assert_eq!(patience, PATIENCE, "repartie, elle s'attend de nouveau");
         Ok(wgpu::PollStatus::QueueEmpty)
     });
+}
+
+/// 🐞 532 : une place refusée se retient ; une commande refusée se dit, sans plus.
+#[test]
+fn bug_532_une_place_refusee_se_retient() {
+    let retient = |e: wgpu::Error| {
+        let sans_place = AtomicBool::new(false);
+        retenir_le_refus(&e, &sans_place);
+        sans_place.load(Ordering::Acquire)
+    };
+    let source = || Box::new(std::io::Error::other("essai"));
+    assert!(retient(wgpu::Error::OutOfMemory { source: source() }));
+    assert!(!retient(wgpu::Error::Validation {
+        source: source(),
+        description: "essai".into(),
+    }));
 }

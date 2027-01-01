@@ -4,6 +4,7 @@
 
 use super::retour_tests::{self, Rencontre};
 use crate::app::GlucoseApp;
+use crate::persist::now_millis;
 use glucose_core::hasard::Hasard;
 use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
@@ -56,12 +57,42 @@ pub(super) fn revenir(app: &mut GlucoseApp, graine: u64) -> bool {
     else {
         return false;
     };
-    let revenu = rentrer(&mut app.store, &base, graine);
+    let revenu = rentrer_par_une_copie(app, &base, graine);
     app.sonder();
     // Il en repart aussitôt : la partie continue seule, et peut repartir d'ici.
     app.store.quitter_le_partage();
     oublier();
     VOYAGE.set(true);
+    revenu
+}
+
+/// **Par les deux chemins** (🐞 407) : le retour joué sur le document même, puis sur une copie qui verse ses gestes et que l'écran
+/// prend d'un bloc, comme le fait Glucose. Le même document, la même histoire, geste par geste, et les mêmes lettres.
+fn rentrer_par_une_copie(app: &mut GlucoseApp, base: &Project, graine: u64) -> bool {
+    app.consigner();
+    let mut sur_place = app.store.clone();
+    let revenu = rentrer(&mut sur_place, base, graine);
+    let plume = app.disque.ecriture.as_mut().map(|e| e.plume());
+    let mut copie = app.store.copie_pour_un_retour();
+    assert_eq!(rentrer(&mut copie, base, graine), revenu);
+    let ecrits = copie.ecrits_a_consigner();
+    let attendus = sur_place.ecrits_a_consigner();
+    assert_eq!(format!("{ecrits:?}"), format!("{attendus:?}"), "l'histoire");
+    match plume {
+        Some(plume) => {
+            let v = plume.verser(ecrits, &mut copie, now_millis());
+            drop(app.store.prendre_le_retour(copie));
+            app.ecrire_ce_qui_est_verse(v);
+        }
+        None => {
+            drop(app.store.prendre_le_retour(copie));
+            app.ecrire_les_gestes(ecrits);
+        }
+    }
+    assert!(app.store.project == sur_place.project, "le document");
+    let partent = |s: &mut Store| format!("{:?}", s.prendre_les_sortants());
+    let (de_la_copie, du_document) = (partent(&mut app.store), partent(&mut sur_place));
+    assert_eq!(de_la_copie, du_document, "les lettres");
     revenu
 }
 

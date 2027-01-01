@@ -41,6 +41,14 @@ pub(super) fn un_document() -> crate::dialogue::Fichier {
     )
 }
 
+/// **Le titre que la fenêtre porte**, et ce que le document était quand il s'est composé : sa version, celle qui est enregistrée,
+/// et son fichier.
+#[derive(Debug, Default)]
+pub struct Titre {
+    pub dit: String,
+    pour: Option<((u64, u64), Option<PathBuf>)>,
+}
+
 // ── Commandes de l'application ──────────────────────────────────────────────
 
 impl GlucoseApp {
@@ -70,19 +78,14 @@ impl GlucoseApp {
         )
     }
 
-    /// Nom du document affiché : celui du fichier s'il en a un, sinon celui du projet.
+    /// Nom du document affiché : celui du fichier s'il en a un, sinon celui sous lequel il se rangerait.
     pub fn document_label(&self) -> String {
         self.project_path
             .as_ref()
             .and_then(|p| p.file_stem())
             .map(|s| s.to_string_lossy().to_string())
-            .unwrap_or_else(|| {
-                if self.store.project.name.is_empty() {
-                    UNTITLED.to_string()
-                } else {
-                    self.store.project.name.clone()
-                }
-            })
+            .or_else(|| self.nom_propose())
+            .unwrap_or_else(|| UNTITLED.to_string())
     }
 
     /// Titre complet de la fenêtre, marqueur de modification compris.
@@ -94,15 +97,24 @@ impl GlucoseApp {
     /// Pose le titre sur la fenêtre s'il a changé. Appelé à chaque frame : le marqueur
     /// apparaît dès la première modification et disparaît dès l'enregistrement, sans qu'aucune
     /// mutation n'ait à y penser.
+    ///
+    /// Sans rien de neuf, il ne se recompose pas : les premiers mots d'un travail sans nom se cherchent dans tout le document.
     pub fn sync_window_title(&mut self) {
+        let etat = (self.store.version, self.saved_version);
+        let su =
+            (self.titre.pour.as_ref()).is_some_and(|(e, p)| *e == etat && *p == self.project_path);
+        if su || (self.store.in_live_edit() && self.project_path.is_none()) {
+            return;
+        }
+        self.titre.pour = Some((etat, self.project_path.clone()));
         let title = self.window_title();
-        if self.window_title_cache == title {
+        if self.titre.dit == title {
             return;
         }
         if let Some(window) = &self.window {
             window.set_title(&title);
         }
-        self.window_title_cache = title;
+        self.titre.dit = title;
     }
 
     /// Enregistre, en demandant un chemin si le projet n'en a pas encore.
@@ -132,7 +144,8 @@ impl GlucoseApp {
         self.enregistrer_sous_puis(super::close::Puis::Rien);
     }
 
-    fn enregistrer_sous_puis(&mut self, puis: super::close::Puis) {
+    /// Choisit d'abord où, même s'il est déjà quelque part.
+    pub(crate) fn enregistrer_sous_puis(&mut self, puis: super::close::Puis) {
         // Au téléphone, aucun sélecteur : notre version se range parmi les documents, sous un nom libre (🐞 281).
         if self.ui.documents_ranges && self.il_lui_faut_un_autre_nom() {
             self.ranger_dans_les_documents();
@@ -228,6 +241,8 @@ impl GlucoseApp {
             ));
         }
         let instant = now_millis();
+        // Rangé d'office (fiche 743) : il n'a rien enregistré, et un disque plein refuserait ce jalon à un document entier.
+        let range = !ecraser && self.sans_nom();
         let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
         // Effacé, déplacé, jeté : rien n'est plus à ce nom, et c'est notre version qui s'y pose (🐞 281, 455).
         match (self.disque.ecriture.as_ref()).map(|e| e.chemin == path && path.exists()) {
@@ -267,9 +282,11 @@ impl GlucoseApp {
             .ecriture
             .as_mut()
             .ok_or_else(|| echec("aucun fichier ouvert".to_string()))?;
-        ecriture
-            .jalon(&self.store.project, Genre::Enregistrement, "", instant)
-            .map_err(echec)?;
+        match range {
+            true => ecriture.synchroniser(),
+            false => ecriture.jalon(&self.store.project, Genre::Enregistrement, "", instant),
+        }
+        .map_err(echec)?;
         Ok(SaveReport {
             bytes: std::fs::metadata(path)
                 .map(|m| m.len() as usize)
@@ -386,8 +403,8 @@ impl GlucoseApp {
         }
         self.rendre_ce_qui_attendait(path);
         let f = std::fs::File::open(path).map_err(ouvrir_err)?;
-        let ouvert = self.lire_et_accorder(path, f)?;
-        let adoption = self.adopter_un_ouvert(&ouvert, path.to_path_buf());
+        let mut ouvert = self.lire_et_accorder(path, f)?;
+        let adoption = self.adopter_un_ouvert(&mut ouvert, path.to_path_buf());
         Ok(Ouverture::Glucose(OpenReport {
             repaired: adoption.repares,
             fin_ignoree: ouvert.fin_ignoree,
@@ -455,6 +472,9 @@ fn dire_l_echec(nom: String, err: DesktopError) -> String {
     match err {
         DesktopError::Core(CoreError::DeserializationError(raison)) => {
             format!("« {nom} » ne s'ouvre pas : {raison}")
+        }
+        DesktopError::Core(pourquoi @ CoreError::PasLaPlace) => {
+            format!("« {nom} » ne s'ouvre pas : {pourquoi}")
         }
         autre => autre.to_string(),
     }

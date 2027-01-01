@@ -17,16 +17,9 @@ use glucose_core::arrow;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 
-/// **Écrit les annotations visibles** de la passe.
-pub(in crate::renderer) fn annotations_en_svg(
-    (kit, store, pass): (PaintKit<'_>, &Store, ViewPass<'_>),
-    taille: (u32, u32),
-    svg: &mut Svg,
-) {
-    let Some(board) = pass.board else {
-        return;
-    };
-    let ctx = Pass {
+/// Ce que lit le dessin d'une annotation, à l'export : ni saisie, ni poignées.
+fn passe_d_export<'a>(kit: PaintKit<'a>, pass: ViewPass<'a>, taille: (u32, u32)) -> Pass<'a> {
+    Pass {
         typography: kit.typography,
         math: kit.math,
         mises_en_page: kit.mises_en_page,
@@ -40,7 +33,19 @@ pub(in crate::renderer) fn annotations_en_svg(
             pass.echelle(),
         ),
         poignees: false,
+    }
+}
+
+/// **Écrit les annotations visibles** de la passe.
+pub(in crate::renderer) fn annotations_en_svg(
+    (kit, store, pass): (PaintKit<'_>, &Store, ViewPass<'_>),
+    taille: (u32, u32),
+    svg: &mut Svg,
+) {
+    let Some(board) = pass.board else {
+        return;
     };
+    let ctx = passe_d_export(kit, pass, taille);
     let papier = crate::renderer::card::papier_du(kit);
     let visibles = || pass.visibles_de(board).annotations();
     for ann in visibles() {
@@ -87,42 +92,48 @@ pub(in crate::renderer) fn annotations_en_svg(
                 reglette(svg, (*x, *y), ann);
             }
             Annotation::Arrow { predicate, .. } => {
-                let Some(fleche) = Fleche::de(
-                    kit.sens,
-                    ann,
-                    (pass, noeuds),
-                    (false, false, densite, export),
-                ) else {
-                    continue;
-                };
-                // Un groupe par flèche, qui porte son nom : la page web d'un export la retrouve
-                // sous le doigt (EXPORT-HTML-1).
-                let id = crate::renderer::svg::echapper(ann.id());
-                svg.poser(&format!(r#"<g class="fleche" data-id="{id}">"#));
-                fleche_en_svg(&fleche, (&ctx.vp, ctx.scale), svg);
-                let Some(milieu) = arrow::milieu_du_trace(&fleche.morceaux) else {
-                    svg.poser("</g>");
-                    continue;
-                };
-                let etiquette = crate::renderer::arrow_label::montre_une_etiquette(ann, None);
-                let (r, g, b) = fleche.teintes.milieu;
-                let encre = tiny_skia::Color::from_rgba8(r, g, b, 255);
-                let les_deux = etiquette && predicate.is_some();
-                crate::renderer::arrow_label::etiquette_en_svg(
+                fleche_et_ses_mots(
                     &ctx,
+                    kit.sens,
+                    (ann, predicate.is_some()),
+                    (pass, noeuds),
+                    (densite, export),
                     svg,
-                    (milieu, encre),
-                    ann,
-                    les_deux,
                 );
-                if let Some(centre) =
-                    crate::renderer::predicate::centre_du_badge(ann, milieu, etiquette)
-                {
-                    crate::renderer::predicate::predicat_en_svg(&ctx, svg, centre, ann);
-                }
-                svg.poser("</g>");
             }
             _ => {}
         }
     }
+}
+
+/// Une flèche, son libellé et le badge de ce qu'elle dit. `qualifiee` : elle porte un prédicat.
+fn fleche_et_ses_mots(
+    ctx: &Pass<'_>,
+    sens: &crate::renderer::sens::SensDesTextes,
+    (ann, qualifiee): (&Annotation, bool),
+    dans: (ViewPass<'_>, NoeudsDuRendu<'_>),
+    (densite, export): (f32, f32),
+    svg: &mut Svg,
+) {
+    let Some(fleche) = Fleche::de(sens, ann, dans, (false, false, densite, export)) else {
+        return;
+    };
+    // Un groupe par flèche, qui porte son nom : la page web d'un export la retrouve
+    // sous le doigt (EXPORT-HTML-1).
+    let id = crate::renderer::svg::echapper(ann.id());
+    svg.poser(&format!(r#"<g class="fleche" data-id="{id}">"#));
+    fleche_en_svg(&fleche, (&ctx.vp, ctx.scale), svg);
+    let Some(milieu) = arrow::milieu_du_trace(&fleche.morceaux) else {
+        svg.poser("</g>");
+        return;
+    };
+    let etiquette = crate::renderer::arrow_label::montre_une_etiquette(ann, None);
+    let (r, g, b) = fleche.teintes.milieu;
+    let encre = tiny_skia::Color::from_rgba8(r, g, b, 255);
+    let les_deux = etiquette && qualifiee;
+    crate::renderer::arrow_label::etiquette_en_svg(ctx, svg, (milieu, encre), ann, les_deux);
+    if let Some(centre) = crate::renderer::predicate::centre_du_badge(ann, milieu, etiquette) {
+        crate::renderer::predicate::predicat_en_svg(ctx, svg, centre, ann);
+    }
+    svg.poser("</g>");
 }

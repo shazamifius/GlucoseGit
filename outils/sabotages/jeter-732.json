@@ -1,0 +1,524 @@
+[
+ {
+  "nom": "732 — reprendre écrase qui a pris sa place",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille.rs",
+  "avant": "crate::persist::atomic::renommer_sans_ecraser(de, &place)",
+  "apres": "std::fs::rename(de, &place)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — sa fiche reste à la corbeille",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille.rs",
+  "avant": "let _ = std::fs::remove_file(fiche);",
+  "apres": "let _ = fiche;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — la fiche écrase celle d'un autre",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille/bureau.rs",
+  "avant": "std::fs::File::create_new(&fiche)",
+  "apres": "std::fs::File::create(&fiche)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — la fiche refusée reste",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille/bureau.rs",
+  "avant": "                let _ = std::fs::remove_file(&fiche);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — le chemin de la fiche n'est pas écrit comme une adresse",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille/bureau.rs",
+  "avant": "b'~' | b'/')",
+  "apres": "b'~' | b'/' | b'%' | b' ')",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — une corbeille commune sans bit collant est crue",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille/bureau.rs",
+  "avant": "m.is_dir() && m.permissions().mode() & 0o1000 != 0",
+  "apres": "m.is_dir()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — un lien passe pour une corbeille",
+  "fichier": "crates/glucose-desktop/src/plateforme/corbeille/bureau.rs",
+  "avant": "std::fs::symlink_metadata(c).is_ok_and",
+  "apres": "std::fs::metadata(c).is_ok_and",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — on jette ce qu'une autre fenêtre écrit",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "} else if crate::persist::verrou::ecrit_ailleurs(chemin) {",
+  "apres": "} else if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — on jette ce que le disque n'a pas pris",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "let fait = match retenu {",
+  "apres": "let fait = match false && retenu {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — on ne revoit pas ce qu'on reprend",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "if regarde && rien_ici {",
+  "apres": "if false && regarde && rien_ici {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — il ne dit pas son nom neuf",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "let dit = match place == jete.dou {",
+  "apres": "let dit = match true {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — les jetés s'effacent sans le demander",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "            VIDER => self.demander_de_vider(),",
+  "apres": "            VIDER => self.vider_les_jetes(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — une feuille vide se jette",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "self.project_path.is_some() || self.disque.ecriture.is_some() || self.is_dirty()",
+  "apres": "true",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — refusé, il ne se rouvre pas",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "                if regarde {\n                    self.open_from(chemin.to_path_buf());\n                }\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — l'ancienne n'y mène pas",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        Some((MenuAction::JeterLeDocument, \"Jeter ce document\", \"\")),\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — jeter voisine avec ce qui garde",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        None,\n        Some((MenuAction::JeterLeDocument",
+  "apres": "        Some((MenuAction::JeterLeDocument",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — le menu offre de jeter une feuille vierge",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "C::JeterLeDocument => ui.se_jette,",
+  "apres": "C::JeterLeDocument => true,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — ce qui n'est qu'à l'écran se jette avec lui",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "None if self.is_dirty() => return Err(EN_ATTENTE.into()),",
+  "apres": "None if false => return Err(EN_ATTENTE.into()),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — ce qui reste à côté ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "if e.brouillon {\n                    A_COTE",
+  "apres": "if false {\n                    A_COTE",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — son nom pris, le suivant entre dans sa salle",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "            retenir(canevas, &nom, None)\n        });",
+  "apres": "            Ok(())\n        });",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — deux jetés du même nom n'ont qu'une place",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "retenir(canevas, &de_cote(ou), Some(&jete))?;",
+  "apres": "retenir(canevas, &de_cote(document), Some(&jete))?;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — repris, il perd sa salle",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "retenir(canevas, &nom, Some(&rendu(s)))",
+  "apres": "retenir(canevas, &nom, None)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — quitté puis jeté, il ne dit pas que le partage continue",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "            Some(_) => IL_CONTINUE,",
+  "apres": "            Some(s) if s.dedans => IL_CONTINUE,\n            Some(_) => \"\",",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — jeté, il ne dit pas d'où l'arrêter",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "is_some_and(|c| c.peut_administrer())",
+  "apres": "is_some_and(|c| c.peut_administrer() && false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — les jetés s'effacent sans dire ce qu'on n'arrêtera plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "lire(&self.disque.canevas, &de_cote(ou));\n        jetes",
+  "apres": "lire(&self.disque.canevas, &de_cote(ou)).filter(|_| false);\n        jetes",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — ressorti à la main, il ne la retrouve pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "Some(dou) => *dou == nom && !Path::new(ou).exists(),",
+  "apres": "Some(_) => false,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — une copie prend le partage de celui qui est jeté",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": " && !Path::new(ou).exists(),",
+  "apres": ",",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — un autre arrive à sa place d'alors et emporte son partage",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "retenir(canevas, &la_bas, Some(&rendu(parti)))?;",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — jeté, son souvenir oublie d'où il vient",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/ligne.rs",
+  "avant": "(\"jete_de\", d)",
+  "apres": "(\"jete_d_ou\", d)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ }
+]

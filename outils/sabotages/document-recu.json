@@ -121,7 +121,7 @@
  },
  {
   "nom": "document reçu : « L'ouvrir » n'ouvre rien",
-  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
   "avant": "Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),",
   "apres": "",
   "cmd": [
@@ -141,7 +141,7 @@
  },
  {
   "nom": "document reçu : « Plus tard » l'ouvre",
-  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
   "avant": "Suite::OuvrirLeRecu(recu) if oui =>",
   "apres": "Suite::OuvrirLeRecu(recu) =>",
   "cmd": [

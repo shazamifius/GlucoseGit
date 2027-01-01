@@ -129,12 +129,15 @@ class SansFin(unittest.TestCase):
                             banc.sabotages], cwd=banc.racine, capture_output=True, text=True, timeout=60,
                            env={**os.environ, "SABOTEUR_MARGE": marge})
         self.assertEqual(banc.lire(), INTACT, r.stderr)
+        self.code = r.returncode
         return r.stdout
 
     def test_elle_s_arrete_se_nomme_et_la_suivante_se_joue(self):
         dit = self.jouer("time.sleep(600)")
         self.assertRegex(dit, r"tourne +NE FINIT PAS \(arrêté après \d s\) : a::boucle\n")
         self.assertRegex(dit, r"suivant +TOMBE : a::boucle")
+        self.assertIn("1 tombés sur 2 écrits, et 1 vus sans finir", dit)
+        self.assertEqual(self.code, 0, "la faute est vue")
 
     def test_une_epreuve_lente_sur_le_code_intact_a_son_temps(self):
         dit = self.jouer("pass", temoin="time.sleep(2.5)")

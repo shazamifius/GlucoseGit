@@ -147,6 +147,7 @@ fn recents_1_la_precision_dit_le_dossier_et_le_temps() {
         sorte,
         touche: Some(maintenant - std::time::Duration::from_secs(il_y_a)),
         epingle: false,
+        pas_envoye: None,
     };
     let moi = Some(Path::new("/home/lui"));
     let dire = |doc: &Document| precision(doc, Some(dossier_court(&doc.chemin, moi)), maintenant);
@@ -170,6 +171,9 @@ fn recents_1_la_precision_dit_le_dossier_et_le_temps() {
         dire(&document("/home/lui/x/a.glucose", Sorte::JamaisOuvert, 0)),
         "jamais ouvert · ~/x"
     );
+    let mut partage = document("/home/lui/a.glucose", Sorte::Recent, 120);
+    partage.pas_envoye = Some(PAS_ENVOYE);
+    assert_eq!(dire(&partage), format!("{PAS_ENVOYE} · ~ · il y a 2 min"));
     // Au téléphone, aucun dossier : le dossier privé de Glucose ne se lit pas (RECENTS-2).
     let au_telephone = document("/data/user/0/glucose/a.glucose", Sorte::Recent, 120);
     assert_eq!(precision(&au_telephone, None, maintenant), "il y a 2 min");

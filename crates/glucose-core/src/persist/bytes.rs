@@ -21,7 +21,6 @@
 use crate::error::{CoreError, CoreResult};
 
 mod dilatation;
-pub(crate) use dilatation::trop_grand;
 pub use dilatation::{Reste, DILATATION_MAX};
 
 /// Nombre maximal d'éléments pré-alloués d'après un compteur lu sur le disque.
@@ -348,6 +347,7 @@ impl<'a> Reader<'a> {
         let len = self.count()?;
         let start = self.pos;
         let raw = self.take(len)?;
+        self.occuper(len)?;
         String::from_utf8(raw.to_vec()).map_err(|e| {
             CoreError::DeserializationError(format!(
                 "chaîne UTF-8 invalide à l'offset {start} : {e} — le document est corrompu"
@@ -384,6 +384,7 @@ impl<'a> Reader<'a> {
         let len = self.count()?;
         let mut out = Vec::with_capacity(len.min(MAX_PREALLOC));
         for _ in 0..len {
+            self.occuper(size_of::<T>())?;
             out.push(decode(self)?);
         }
         Ok(out)

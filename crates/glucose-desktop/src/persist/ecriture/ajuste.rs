@@ -13,10 +13,10 @@ use glucose_core::persist::histoire;
 use glucose_core::types::Project;
 
 impl Ecriture {
-    /// **Le fichier dit `lu`, l'écran montre `affiche`** : s'ils diffèrent, le second attend le premier
+    /// **L'écran montre `affiche`** : s'il a `change` depuis la lecture du fichier, il attend le premier
     /// geste. Encodé ici, parce que le geste l'aura déjà changé.
-    pub fn partir_de(&mut self, lu: &Project, affiche: &Project) {
-        self.ajuste = (lu != affiche).then(|| histoire::contenu_instantane(affiche));
+    pub fn partir_de(&mut self, change: bool, affiche: &Project) {
+        self.ajuste = change.then(|| histoire::contenu_instantane(affiche));
     }
 
     /// Écrit l'état affiché à l'ouverture, s'il attend encore.

@@ -13,6 +13,7 @@
 
 use crate::app::collaborer::rien_a_reprendre;
 use crate::app::GlucoseApp;
+use crate::commandes::dire::entre_parentheses;
 use crate::commandes::Commande;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::Accord;
@@ -364,6 +365,7 @@ impl GlucoseApp {
         self.rendre_le_focus_quitte(rideau);
         self.toast_if(done, "Geste annulé");
         self.dire_le_pas_perdu(!done && self.store.undo_depth() < pas, "défaire");
+        self.dire_la_pile_vide(pas);
         self.sonder();
     }
 
@@ -387,6 +389,15 @@ impl GlucoseApp {
         self.toast_if(done, "Geste rétabli");
         self.dire_le_pas_perdu(!done && self.store.redo_depth() < pas, "refaire");
         self.sonder();
+    }
+
+    /// Dans un canevas partagé, ma pile part de mon entrée : ce que j'y ai rapporté d'une absence n'y est pas (686).
+    fn dire_la_pile_vide(&mut self, pas: usize) {
+        if pas == 0 && self.store.partage.is_some() {
+            let ou = entre_parentheses(&self.ui.clavier, Commande::TimeMachine);
+            let dit = format!("Rien à annuler : ce qui précède est dans la Time Machine{ou}.");
+            self.toast_if(true, &dit);
+        }
     }
 
     /// Ce pas est parti sans rien faire : celui qui a supprimé ce qu'il touchait, par son nom s'il se sait.

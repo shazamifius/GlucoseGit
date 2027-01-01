@@ -256,7 +256,6 @@ impl GlucoseApp {
         let attentes: [(Raison, Attente); 28] = [
             (Raison::Curseur, Self::attente_du_curseur),
             (Raison::Toast, Self::attente_du_toast),
-            (Raison::Toast, Self::attente_de_l_annonce),
             (Raison::Animation, Self::attente_du_nom_du_bouton),
             (Raison::Animation, Self::attente_des_autres),
             (Raison::Animation, Self::attente_de_la_minicarte),
@@ -275,6 +274,7 @@ impl GlucoseApp {
             (Raison::Commande, Self::attente_des_miroirs),
             (Raison::Commande, Self::attente_des_echanges),
             (Raison::Commande, Self::attente_d_une_reprise),
+            (Raison::Commande, Self::attente_du_retour),
             (Raison::Commande, Self::attente_d_un_fichier),
             (Raison::Commande, Self::attente_d_un_guet),
             (Raison::Pave, Self::attente_du_pave),

@@ -8,13 +8,14 @@ use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::salle::lien::appareils::{self, Appareil, Liste, Mot};
 use crate::salle::lien::{self, Lien, Moi, Ordre};
+use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::question::{Famille, Question, Reponse, Suite};
 use glucose_core::salle::code::Code;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(super) const QUI: Reponse = Reponse::Choix(24);
-const NOUVEAUX: Reponse = Reponse::Choix(25);
+pub(super) const NOUVEAUX: Reponse = Reponse::Choix(25);
 const CONFIRMER: Reponse = Reponse::Choix(26);
 const IA_LIBRES: Reponse = Reponse::Choix(27);
 const IA_SUR_DEMANDE: Reponse = Reponse::Choix(28);
@@ -37,7 +38,9 @@ pub struct QuiEntre {
     ia_refusee: bool,
     /// La demande est partie : une seule par séance.
     ia_demandee: bool,
-    liste: Option<Liste>,
+    pub(super) liste: Option<Liste>,
+    /// Ceux qui étaient là quand on l'a demandée pour « Partager » ; `None`, le panneau est fermé.
+    pub(super) demandee_avec: Option<Vec<String>>,
     vise: Option<String>,
 }
 
@@ -52,21 +55,23 @@ pub(super) fn graine(chemin: &Path) -> Option<[u8; 32]> {
     Some(tiree)
 }
 
-fn nom(a: &Appareil) -> String {
+pub(super) fn nom(a: &Appareil) -> String {
     a.nom.clone().unwrap_or_else(|| {
         let debut: String = a.id.chars().take(4).collect();
         format!("Appareil {debut}")
     })
 }
 
-fn depuis(maintenant: u64, vu: u64) -> String {
+/// Quand on l'a vu, en mots ; rien si la salle ne le sait pas : un zéro se lisait « il y a 20819 j ».
+pub(super) fn vu(maintenant: u64, vu: u64) -> Option<String> {
     let minutes = maintenant.saturating_sub(vu) / 60_000;
-    match minutes {
-        0 => "à l'instant".into(),
-        1..=59 => format!("il y a {minutes} min"),
-        60..=1439 => format!("il y a {} h", minutes / 60),
-        _ => format!("il y a {} j", minutes / 1440),
-    }
+    (vu > 0).then(|| match minutes {
+        0 => "vu à l'instant".into(),
+        1..=59 => format!("vu il y a {minutes} min"),
+        60..=1439 => format!("vu il y a {} h", minutes / 60),
+        1440..=2879 => "vu hier".into(),
+        _ => format!("vu il y a {} j", minutes / 1440),
+    })
 }
 
 fn ligne(a: &Appareil, maintenant: u64) -> String {
@@ -75,19 +80,18 @@ fn ligne(a: &Appareil, maintenant: u64) -> String {
         "ecrit" => "travaille",
         _ => "regarde",
     };
-    let la = if a.banni {
-        "accès fermé".into()
-    } else if a.en_ligne {
-        "en ligne".into()
-    } else {
-        format!("vu {}", depuis(maintenant, a.vu))
+    let la = match a.banni {
+        true => Some("accès fermé".into()),
+        false if a.en_ligne => Some("en ligne".into()),
+        false => vu(maintenant, a.vu),
     };
+    let la = la.map_or_else(String::new, |la| format!(", {la}"));
     let ia = match a.ia {
         1 => ", demande à brancher une IA",
         2 => ", IA autorisées",
         _ => "",
     };
-    format!("• {} — {grade}, {la}{ia}", nom(a))
+    format!("• {} — {grade}{la}{ia}", nom(a))
 }
 
 /// **La page** : le texte et les boutons. Pure.
@@ -235,6 +239,20 @@ impl GlucoseApp {
 
     /// Le fil vers la salle de ce code, depuis ce numéro.
     pub(super) fn relier(&self, code: Code, depuis: u64) -> Result<Lien, String> {
+        self.relier_dans(code, depuis, None)
+    }
+
+    /// Le même, pour un canevas jamais ouvert ici : il n'entre que s'il tient en mémoire (🐞 540).
+    pub(super) fn relier_pour_entrer(&self, code: Code) -> Result<Lien, String> {
+        self.relier_dans(code, 0, Some(self.disque.machine))
+    }
+
+    fn relier_dans(
+        &self,
+        code: Code,
+        depuis: u64,
+        machine: Option<crate::memoire::Machine>,
+    ) -> Result<Lien, String> {
         let boite = self.lancement.agents.boite.clone();
         let boite = boite.ok_or(super::PAS_DE_RESEAU)?;
         let racine = (self.le_relais()).map_err(|raison| format!("Pas de partage : {raison}."))?;
@@ -247,6 +265,7 @@ impl GlucoseApp {
             lien::Dossiers {
                 lettres: Some(self.disque.lettres.clone()),
                 registres: Some(self.disque.registres.clone()),
+                machine,
             },
         ))
     }
@@ -289,13 +308,16 @@ impl GlucoseApp {
             return;
         };
         cp.qui_entre.liste = Some(liste);
+        if self.ui.onglets.menu == Some(MenuDesOnglets::Partager) {
+            self.sonder();
+        }
         if matches!(&self.ui.question, Some((q, _)) if q.titre == TITRE) {
             self.montrer_qui_est_entre();
             self.sonder();
         }
     }
 
-    fn dire_a_la_salle(&mut self, message: String) {
+    pub(super) fn dire_a_la_salle(&mut self, message: String) {
         if let Some(cp) = self.lancement.agents.partage.as_ref() {
             cp.lien.envoyer(Ordre::Admin(message));
         }
@@ -363,6 +385,11 @@ impl GlucoseApp {
             _ => return false,
         };
         self.dire_a_la_salle(message);
+        // Demandé depuis « Partager » : sa liste dira ce qui a changé.
+        if self.ui.neuve.is_some() && matches!(reponse, CONFIRMER | NOUVEAUX | OUVRIR_QUAND_MEME) {
+            self.montrer_le_partage(None);
+            return true;
+        }
         self.montrer_qui_est_entre();
         true
     }

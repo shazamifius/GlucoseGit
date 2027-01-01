@@ -28,7 +28,7 @@ pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreRes
     };
     let mut reste = Reste::entier();
     for (rang, repere) in o.gestes.iter().enumerate().take(k).skip(premier) {
-        enjamber::abime(o, rang)?;
+        enjamber::abime(&o.abimees, rang)?;
         let contenu = lire_la_tranche(r, repere.tranche)?;
         let g = lire_geste_en_notant(&contenu, &mut projet.ramenes, &mut reste)?;
         if !g.transaction.apply(&mut projet) {
@@ -54,7 +54,7 @@ pub fn retour_au_geste<R: Read + Seek>(
     let mut retour = Transaction::default();
     let mut reste = Reste::entier();
     for (rang, repere) in o.gestes.iter().enumerate().skip(k).rev() {
-        enjamber::abime(o, rang)?;
+        enjamber::abime(&o.abimees, rang)?;
         let contenu = lire_la_tranche(r, repere.tranche)?;
         let mut lecture = Reader::avec(&contenu, reste);
         let g = lire_geste_tel_quel(&mut lecture)?;

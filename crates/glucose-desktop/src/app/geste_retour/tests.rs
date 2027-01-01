@@ -97,7 +97,7 @@ fn retour_249_un_texte_en_cours_se_garde() {
 #[test]
 fn retour_249_une_question_recoit_la_reponse_qui_ne_perd_rien() {
     let mut app = app();
-    app.saved_version = app.store.version.wrapping_add(1);
+    crate::persist::close::tests::rien_ne_s_ecrit(&mut app);
     app.fermer_puis(crate::persist::close::Apres::Quitter);
     let (q, _) = app.ui.question.as_ref().expect("la question");
     assert!(q.choix.iter().any(|(_, r)| *r == Reponse::Annuler));

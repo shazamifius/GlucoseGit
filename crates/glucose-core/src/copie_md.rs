@@ -42,7 +42,7 @@ impl Contenu {
 }
 
 /// La longueur maximale d'un nom, en lettres : bien sous la borne des systèmes de fichiers.
-const NOM_MAX: usize = 60;
+pub(crate) const NOM_MAX: usize = 60;
 
 /// Les noms que Windows réserve, quelle que soit l'extension.
 const RESERVES: [&str; 22] = [

@@ -9,6 +9,7 @@
 //! |---|---|---|
 //! | ailleurs | à sa place, changé | rangé là où je l'ai mis, avec ce que l'autre y a changé |
 //! | ailleurs | rangé au même endroit | un seul, à la place que la salle lui a donnée, avec ce que chacun y a changé |
+//! | à sa place, changé | ailleurs | là où l'autre l'a mis, avec ce que j'y ai changé (🐞 577) |
 //! | ailleurs | ailleurs encore | là où la salle l'a mis ; mes mots neufs se posent à côté, comme dans tout conflit |
 //!
 //! La fusion reçoit donc trois documents où il n'a qu'une place, et sa règle ne change pas.
@@ -37,7 +38,7 @@ trait Loge: Nomme + ParPropriete {
     fn prendre_la_place_de(&mut self, autre: &Self);
 }
 
-/// Un nœud que j'ai rangé : son nom, le tableau où il est ici, et ce que la salle en a fait.
+/// Un nœud rangé, ici ou là-bas : son nom, le tableau où il est ici, et ce que la salle en a fait.
 struct Range {
     nom: String,
     ici: String,
@@ -49,7 +50,9 @@ enum Salle {
     Change(String),
     /// Elle l'a rangé au même endroit que moi ; il était dans ce tableau.
     Pareil(String),
-    /// Elle l'a rangé ailleurs, et l'emporte.
+    /// Elle l'a rangé dans ce tableau ; je ne l'ai pas bougé du mien.
+    Emporte(String),
+    /// Elle l'a rangé ailleurs que moi, et l'emporte.
     Ailleurs,
 }
 
@@ -74,6 +77,7 @@ impl<'a> Trois<'a> {
             match &d.salle {
                 Salle::Change(garde) => self.ranger_le_sien::<T>(f, &d, garde),
                 Salle::Pareil(avant) => self.dire_le_passe::<T>(&d, avant),
+                Salle::Emporte(la) => self.suivre_le_sien::<T>(f, &d, la),
                 Salle::Ailleurs => {
                     retirer::<T>(self.ici.to_mut(), &d.ici, &d.nom);
                     f.conflits.push(d.nom);
@@ -102,6 +106,31 @@ impl<'a> Trois<'a> {
         }
     }
 
+    /// Le nœud qu'elle a rangé quitte mon tableau, et ce que j'y ai changé le suit là où elle l'a mis.
+    fn suivre_le_sien<T: Loge>(&mut self, f: &mut FusionDuDocument, d: &Range, la: &str) {
+        let avant = trouver::<T>(self.ancetre.to_mut(), &d.ici, &d.nom).cloned();
+        let mien = retirer::<T>(self.ici.to_mut(), &d.ici, &d.nom);
+        let boards = &mut self.la_bas.to_mut().boards;
+        let siens = (boards.iter_mut().find(|b| b.id == la)).map(|b| T::de_mut(b));
+        let (Some(mut avant), Some((_, mut mien)), Some(siens)) = (avant, mien, siens) else {
+            return;
+        };
+        let Some(rang) = siens.iter().position(|n| n.nom() == d.nom) else {
+            return;
+        };
+        avant.prendre_la_place_de(&siens[rang]);
+        mien.prendre_la_place_de(&siens[rang]);
+        let (fondu, pris) = T::fondre(&mien, &avant, &siens[rang]);
+        if fondu != siens[rang] {
+            let slot = Slot::changed(rang, siens[rang].clone(), fondu.clone());
+            f.a_envoyer.push(T::edition(la.to_string(), slot));
+            siens[rang] = fondu;
+        }
+        if !pris.is_empty() {
+            f.croises.push((d.nom.clone(), pris));
+        }
+    }
+
     /// Rangé au même endroit par les deux : le passé l'y met aussi, à ma place. Sans lui, c'étaient deux nœuds sans passé commun.
     fn dire_le_passe<T: Loge>(&mut self, d: &Range, avant: &str) {
         let Some((_, mut passe)) = retirer::<T>(self.ancetre.to_mut(), avant, &d.nom) else {
@@ -116,7 +145,7 @@ impl<'a> Trois<'a> {
         }
     }
 
-    /// Les nœuds rangés ici que la salle a touchés, dans l'ordre du document d'ici.
+    /// Les nœuds rangés d'un côté et touchés de l'autre, dans l'ordre du document d'ici.
     fn ranges_ici<T: Loge>(&self) -> Vec<Range> {
         let (avant, la_bas) = (places::<T>(&self.ancetre), places::<T>(&self.la_bas));
         let mut ranges = Vec::new();
@@ -153,7 +182,12 @@ impl<'a> Trois<'a> {
         }
         let (tableau, change) = la[0];
         let Some((_, avant)) = passe.iter().find(|(id, _)| *id == tableau) else {
-            return Some(Salle::Ailleurs);
+            let pas_bouge = passe.iter().any(|(id, _)| *id == ici);
+            return Some(if pas_bouge {
+                Salle::Emporte(tableau.to_string())
+            } else {
+                Salle::Ailleurs
+            });
         };
         // Elle a retiré le tableau où je l'ai rangé : il n'y serait plus. Il reste où elle l'a.
         let a = |p: &Project| p.boards.iter().any(|b| b.id == ici);

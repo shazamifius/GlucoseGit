@@ -195,9 +195,9 @@ fn quitter_280_l_ouverture_rate_et_rien_ne_compte_double() {
             app.adopter_un_document_vierge();
             noter(&mut app, "avant", "sans nom");
             app.consigner();
-        } else {
-            e(&app).laisser_la_place(Some(0));
+            e(&app).synchroniser().unwrap();
         }
+        e(&app).laisser_la_place(Some(0));
         noter(&mut app, "refuse", "refusé");
         let illisible = d.join("illisible.glucose");
         std::fs::write(&illisible, "ce n'est pas un document").unwrap();
@@ -230,7 +230,14 @@ fn quitter_280_l_ouverture_rate_et_rien_ne_compte_double() {
 #[cfg(not(windows))]
 #[test]
 fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
-    let (mut app, d, chemin) = nomme("quitter-280-illisible");
+    for croix in [false, true] {
+        rouvert_illisible(croix);
+    }
+}
+
+#[cfg(not(windows))]
+fn rouvert_illisible(croix: bool) {
+    let (mut app, d, chemin) = nomme(&format!("quitter-280-illisible-{croix}"));
     let (photo, _) = photo(&d, "photo.png", 8);
     let octets = std::fs::read(&photo).unwrap();
     app.importer_des_fichiers(std::slice::from_ref(&photo));
@@ -245,15 +252,23 @@ fn quitter_280_rouvert_illisible_il_ne_recouvre_rien() {
     std::fs::write(&chemin, "illisible, un instant").unwrap();
     app.open_from(chemin.clone());
     std::fs::write(&chemin, &sain).unwrap();
-    // Ce qui attendait n'est pas dans le fichier : il ne se dit pas enregistré, et la croix demande.
+    // Ce qui attendait n'est pas dans le fichier : il ne se dit pas enregistré.
     assert!(app.is_dirty());
     app.suivre_le_canevas_partage();
     let dit = app.ui.synchro;
     assert_eq!(dit, Some(Synchro::PasEcrit(1, false)), "l'écran le dit");
     let seul = app.disque.sans_fichier.attente();
     assert!(seul.is_some(), "un brouillon naîtra sans attendre un geste");
-    app.fermer_puis(crate::persist::close::Apres::Quitter);
-    assert!(app.ui.question.take().is_some() && !app.ui.fermer_la_fenetre);
+    if croix {
+        // Rangée à côté, notre version dit son nom (fiche 743) ; l'autre ne bouge pas.
+        app.fermer_puis(crate::persist::close::Apres::Quitter);
+        assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
+        let la = app.project_path.take().expect("rangée");
+        drop(app);
+        assert!(la.ends_with("plein (ma version).glucose"), "{la:?}");
+        drop(relu(&d, &la, &["avant", "refuse"], "la nôtre"));
+        return assert_eq!(std::fs::read(&chemin).unwrap(), sain);
+    }
     noter(&mut app, "ensuite", "ensuite");
     app.consigner();
     app.save_to(chemin.clone());

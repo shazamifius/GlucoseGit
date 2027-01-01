@@ -17,8 +17,8 @@
  {
   "nom": "239 — l'état s'écrit même quand rien n'a été ajusté",
   "fichier": "crates/glucose-desktop/src/persist/ecriture/ajuste.rs",
-  "avant": "(lu != affiche).then(",
-  "apres": "(lu != affiche || true).then(",
+  "avant": "change.then(",
+  "apres": "(change || true).then(",
   "cmd": [
    "cargo",
    "test",
@@ -32,8 +32,8 @@
  {
   "nom": "239 — l'état s'écrit dès l'ouverture, sans qu'on touche",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "                e.partir_de(&ouvert.projet, &self.store.project);\n",
-  "apres": "                e.partir_de(&ouvert.projet, &self.store.project);\n                e.instantane(&self.store.project);\n",
+  "avant": "                e.partir_de(change, &self.store.project);\n",
+  "apres": "                e.partir_de(change, &self.store.project);\n                e.instantane(&self.store.project);\n",
   "cmd": [
    "cargo",
    "test",
@@ -57,6 +57,21 @@
    "--lib",
    "--",
    "singe_les_graines_fixes"
+  ]
+ },
+ {
+  "nom": "239 — l'état ajusté ne s'écrit pas avant un glisser",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "                self.ecrire_l_ajuste();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_239_"
   ]
  }
 ]

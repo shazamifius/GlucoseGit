@@ -163,5 +163,20 @@
    "--",
    "395"
   ]
+ },
+ {
+  "nom": "🐞 531 — l'écran ne se dit plus avant la montée",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/montee.rs",
+  "avant": "        self.ecran_vu = ecran;\n",
+  "apres": "        let _ = ecran;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "395"
+  ]
  }
 ]

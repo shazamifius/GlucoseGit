@@ -14,6 +14,9 @@ pub(super) const CHANGER: Reponse = Reponse::Choix(7);
 /// Sa confirmation.
 pub(super) const CHANGER_VRAIMENT: Reponse = Reponse::Choix(9);
 const RETOUR: Reponse = Reponse::Choix(15);
+/// La salle neuve partirait sans ce que les autres ont fait, et l'ancienne se fermerait.
+const ARRIVE_ENCORE: &str =
+    "Le canevas arrive encore du relais : tes codes n'ont pas changé. Réessaie quand il est là en entier.";
 
 /// **Ce que la confirmation promet**, selon qu'on administre la salle : seul l'administrateur la
 /// ferme ; le travailleur part ailleurs, et l'ancienne reste ouverte à ses codes.
@@ -76,6 +79,9 @@ impl GlucoseApp {
             let dit = "Pas relié à l'ancien partage : je ne pourrais pas le fermer. Rien n'a changé ; réessaie une fois relié.";
             return self.montrer_collaborer_avec(Some(dit.to_string()));
         }
+        if (self.lancement.agents.partage.as_ref()).is_some_and(|cp| cp.entree.attend()) {
+            return self.montrer_collaborer_avec(Some(ARRIVE_ENCORE.to_string()));
+        }
         let salle = match self.preparer_une_salle() {
             Ok(s) => s,
             Err(e) => return self.montrer_collaborer_avec(Some(e)),
@@ -89,7 +95,7 @@ impl GlucoseApp {
         }
         self.consigner();
         self.quitter_le_canevas_partage();
-        self.ouvrir_la_salle(salle);
+        self.ouvrir_la_salle(salle, super::COPIER_ECRIRE);
     }
 }
 

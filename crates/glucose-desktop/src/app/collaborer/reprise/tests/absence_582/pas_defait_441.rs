@@ -87,9 +87,9 @@ fn lancer_sans_pouvoir_defaire(c: &Coupe, porte: Porte) -> (GlucoseApp, Option<P
             let autre = std::fs::File::open(&c.chemin).unwrap();
             autre.try_lock().expect("libre");
             let f = std::fs::File::open(&c.chemin).unwrap();
-            let ouvert = app.lire_et_accorder(&c.chemin, f).expect("il se lit");
+            let mut ouvert = app.lire_et_accorder(&c.chemin, f).expect("il se lit");
             autre.unlock().unwrap();
-            app.adopter_un_ouvert(&ouvert, c.chemin.clone());
+            app.adopter_un_ouvert(&mut ouvert, c.chemin.clone());
             app.reprendre_le_canevas_partage();
             (app, None)
         }

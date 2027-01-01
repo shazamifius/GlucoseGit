@@ -2,7 +2,7 @@
 //! qui) s'en tire. Un geste abîmé, ou qui ne se rejoue pas, ne l'arrête pas : elle reprend à l'instantané suivant.
 
 use super::super::{lire_geste_en_notant, lire_instantane};
-use super::{enjamber, lire_la_tranche, Ouvert};
+use super::{enjamber, lire_la_tranche, Abimee, Instantane, Ouvert, Repere, Tranche};
 use crate::error::CoreResult;
 use crate::persist::bytes::Reste;
 use crate::store::journal::partage::GestePartage;
@@ -10,6 +10,29 @@ use crate::store::journal::{Edit, Transaction};
 use crate::store::Touches;
 use crate::types::Project;
 use std::io::{Read, Seek};
+
+/// **De quoi rejouer l'histoire sans rouvrir le fichier** : où est chaque geste, et d'où partir. Un document déjà lu n'a pas à se
+/// relire en entier pour cela (fiche 720).
+#[derive(Debug, Clone)]
+pub struct Reperes {
+    gestes: Vec<Repere>,
+    instantanes: Vec<Instantane>,
+    abimees: Vec<Abimee>,
+    base: Tranche,
+    version_de_la_base: u16,
+}
+
+impl From<&Ouvert> for Reperes {
+    fn from(o: &Ouvert) -> Self {
+        Self {
+            gestes: o.gestes.clone(),
+            instantanes: o.instantanes.clone(),
+            abimees: o.abimees.clone(),
+            base: o.base,
+            version_de_la_base: o.version_de_la_base,
+        }
+    }
+}
 
 /// Un pas de l'histoire.
 pub enum Pas<'a> {
@@ -22,7 +45,7 @@ pub enum Pas<'a> {
 /// **Rejoue les `jusqu_a` premiers gestes** de ce fichier, et dit chacun.
 pub fn parcourir<R: Read + Seek>(
     r: &mut R,
-    o: &Ouvert,
+    o: &Reperes,
     jusqu_a: usize,
     mut dire: impl FnMut(Pas<'_>),
 ) -> CoreResult<()> {
@@ -47,12 +70,12 @@ pub fn parcourir<R: Read + Seek>(
 
 fn un_geste<R: Read + Seek>(
     r: &mut R,
-    o: &Ouvert,
+    o: &Reperes,
     rang: usize,
     (projet, reste): (&mut Project, &mut Reste),
     dire: &mut impl FnMut(Pas<'_>),
 ) -> Option<()> {
-    enjamber::abime(o, rang).ok()?;
+    enjamber::abime(&o.abimees, rang).ok()?;
     let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;
     let g = lire_geste_en_notant(&contenu, &mut projet.ramenes, reste).ok()?;
     g.transaction.apply(projet).then_some(())?;
@@ -97,7 +120,7 @@ pub(super) fn nommer_depuis<R: Read + Seek>(
             let lu = lire_la_tranche(r, i.tranche).and_then(|c| lire_instantane(&c));
             projet = lu.ok();
         }
-        enjamber::abime(o, rang).ok()?;
+        enjamber::abime(&o.abimees, rang).ok()?;
         let contenu = lire_la_tranche(r, o.gestes[rang].tranche).ok()?;
         let mut ramenes = Default::default();
         let transaction: Transaction = lire_geste_en_notant(&contenu, &mut ramenes, &mut reste)

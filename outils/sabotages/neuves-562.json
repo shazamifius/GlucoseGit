@@ -47,8 +47,8 @@
  {
   "nom": "562 — qui demande tout attend aussi les photos d'après",
   "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
-  "avant": "Attendu::Document | Attendu::Tout => self.attente.neuves.rang,",
-  "apres": "Attendu::Document | Attendu::Tout => u64::MAX,",
+  "avant": "(self.attente.neuves.rang, self.attente.reessayer())",
+  "apres": "(u64::MAX, self.attente.reessayer())",
   "cmd": [
    "cargo",
    "test",
@@ -62,8 +62,8 @@
  {
   "nom": "562 — qui demande tout n'attend aucune photo",
   "fichier": "crates/glucose-desktop/src/persist/scribe/neuves.rs",
-  "avant": "Attendu::Document | Attendu::Tout => self.attente.neuves.rang,",
-  "apres": "Attendu::Document | Attendu::Tout => 0,",
+  "avant": "(self.attente.neuves.rang, self.attente.reessayer())",
+  "apres": "(0, self.attente.reessayer())",
   "cmd": [
    "cargo",
    "test",

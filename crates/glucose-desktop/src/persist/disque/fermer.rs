@@ -58,17 +58,14 @@ impl GlucoseApp {
         self.commit_editing();
     }
 
-    /// Oublie le document sans nom qu'on ferme sans l'enregistrer : son brouillon s'efface — sauf un canevas partagé où
-    /// l'on n'a rien écrit : lui seul sait comment revenir dans sa salle.
-    pub fn abandonner_le_brouillon(&mut self) {
+    /// **Quitte ce document sans attendre ce que le disque refuse.** Rien ne s'efface : ce qui est écrit reste, un brouillon compris.
+    /// Ce qui attendait se met à l'abri si un autre disque le prend.
+    pub fn lacher_le_document(&mut self) {
         self.disque.sans_fichier.oublier();
-        let a_soi = self.is_dirty();
         if let Some(e) = self.disque.ecriture.take() {
             // Le lâcher attend son fil : d'un disque muet, il ne reviendrait pas (🐞 492).
             if e.repond_a_temps().is_none() {
                 e.laisser();
-            } else if e.brouillon && a_soi {
-                e.abandonner();
             }
         }
     }

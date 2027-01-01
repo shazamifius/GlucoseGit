@@ -32,7 +32,7 @@
  {
   "nom": "ACCES-6 — un document se reconnaît à son nom",
   "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
-  "avant": "format!(\"{numero}/{}\", self.trace.naissance())",
+  "avant": "format!(\"{numero}/{}\", self.tenue.trace.naissance())",
   "apres": "{ let _ = numero; self.chemin.display().to_string() }",
   "cmd": [
    "cargo",
@@ -47,7 +47,7 @@
  {
   "nom": "ACCES-6 — la naissance ne compte pas",
   "fichier": "crates/glucose-desktop/src/persist/ecriture/fichier.rs",
-  "avant": "format!(\"{numero}/{}\", self.trace.naissance())",
+  "avant": "format!(\"{numero}/{}\", self.tenue.trace.naissance())",
   "apres": "numero.to_string()",
   "cmd": [
    "cargo",

@@ -45,12 +45,12 @@
 //! Aucun nombre choisi : le sur-échantillonnage est le nombre de phases de GLYPH-1, la hauteur
 //! visée est l'entier le plus proche de celle de la police.
 
+use super::fonte::Metrics;
 use super::glyph::{
     split_position, CachedGlyph, GlyphEntry, GlyphKey, PHASE_ORIGIN, SUBPIXEL_PHASES,
 };
 use super::trace::Glyphe;
 use super::Typography;
-use fontdue::Metrics;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -79,7 +79,7 @@ pub(super) fn etirement(hauteur_d_x: Option<f32>, size: f32) -> f32 {
 
 /// **Le maître d'une lettre** : sa rastérisation à `SOUS` fois sa taille, étirée verticalement de
 /// `k` autour de la ligne de base. Ses métriques sont en sous-pixels, l'ordonnée vers le haut comme
-/// celles de `fontdue` ; l'avance reste celle du corps (`avance`), en pixels. `(m, source)` est
+/// celles de la police ; l'avance reste celle du corps (`avance`), en pixels. `(m, source)` est
 /// la rastérisation à `SOUS` fois la taille ([`Typography::rasteriser`]).
 pub(super) fn maitre((m, source): (Metrics, Vec<u8>), (k, avance): (f32, f32)) -> GlyphEntry {
     let (w, h) = (m.width, m.height);

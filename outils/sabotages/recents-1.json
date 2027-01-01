@@ -281,7 +281,7 @@
  },
  {
   "nom": "RECENTS-1 — l'oubli ne retire rien",
-  "fichier": "crates/glucose-desktop/src/commandes/palette/ouvrir.rs",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
   "avant": "liste.retain(|c| c.chemin != chemin);",
   "apres": "liste.retain(|_| true);",
   "cmd": [

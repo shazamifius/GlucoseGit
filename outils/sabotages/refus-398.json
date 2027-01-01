@@ -76,9 +76,9 @@
  },
  {
   "nom": "398 : revenu, on écrit encore",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-  "avant": "        ecrivain &= !retour.refuse;\n",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "peut_ecrire && !retour.refuse",
+  "apres": "peut_ecrire",
   "cmd": [
    "cargo",
    "test",

@@ -282,8 +282,8 @@
  {
   "nom": "216 — l'occlusion la croit opaque",
   "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
-  "avant": "calque_de(img, &pass, magasin, store.presence_d_une_image(img))",
-  "apres": "calque_de(img, &pass, magasin, store.presence(img.regard()))",
+  "avant": "calque_de(img, pass, magasin, store.presence_d_une_image(img))",
+  "apres": "calque_de(img, pass, magasin, store.presence(img.regard()))",
   "cmd": [
    "bash",
    "outils/borne.sh",

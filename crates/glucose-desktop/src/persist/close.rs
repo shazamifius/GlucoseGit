@@ -1,10 +1,9 @@
 //! Fermer la fenêtre sans perdre le travail (R-48, INVARIANT SAVE-3).
 //!
-//! Un document propre se ferme sans un mot. Un document modifié pose la question, et la
-//! réponse passe par [`GlucoseApp::close_with`], qui relit l'état « modifié » **après**
-//! l'enregistrement : tant que le document l'est encore, rien n'a été écrit, donc la
-//! fenêtre reste ouverte. Fermer après un échec d'écriture serait une version pire du
-//! défaut qu'on répare.
+//! **Fermer ne demande rien** (fiches 686 et 743) : un document nommé s'écrit geste après geste ; un travail sans nom prend sa
+//! place parmi les documents ([`laisser`]). Une question ne reste que là où quitter perdrait, parce que le disque refuse.
+//! Sa réponse passe par [`GlucoseApp::close_with`], qui relit l'état « modifié » **après** l'enregistrement : tant que le
+//! document l'est encore, rien n'a été écrit, donc la fenêtre reste ouverte.
 //!
 //! L'état « modifié » n'est pas réinventé ici : c'est `store.version != saved_version`,
 //! lu par `is_dirty()` (SAVE-2). Deux mécanismes finiraient par diverger.
@@ -15,19 +14,22 @@
 //! la fermeture ne tient plus la boucle jusqu'à une réponse, elle a une **suite** — quitter
 //! ([`Apres`]), ouvrir un autre document ([`Ensuite`]) — qui part quand la réponse arrive.
 //! « Annuler », ou un enregistrement raté, ne fait rien partir. Et chaque réponse dit ce
-//! qu'elle fait : les boîtes du système ne savaient pas nommer leurs boutons, il fallait
-//! écrire « Oui — enregistrer puis fermer » dans le texte.
+//! qu'elle fait.
 
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::path::PathBuf;
+
+mod laisser;
+#[cfg(test)]
+pub(crate) use laisser::AILLEURS;
 
 /// Ce que l'utilisateur répond quand on ferme une fenêtre au document modifié.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CloseChoice {
     /// Enregistrer, puis fermer — et **ne pas** fermer si l'enregistrement échoue.
     Save,
-    /// Fermer en abandonnant les modifications.
+    /// Fermer sans attendre ce que le disque refuse. Ce qui est écrit reste, un brouillon compris.
     Discard,
     /// Ne pas fermer.
     Cancel,
@@ -75,22 +77,6 @@ pub enum Ensuite {
     /// **Rejoindre un canevas partagé** par ce code (CLIENT-1, fiche 117) : la base de la salle
     /// prendra la place du document.
     Rejoindre(glucose_core::salle::code::Code),
-}
-
-/// **La question du travail non enregistré** : « Enregistrer » d'abord, la réponse qui ne
-/// perd rien, et que donne Entrée.
-fn question_du_travail(label: &str, seul_ici: Option<String>) -> Question {
-    let seul_ici = seul_ici.map_or_else(String::new, |s| format!("\n\n{s}"));
-    Question {
-        titre: "Modifications non enregistrées".into(),
-        texte: format!("« {label} » contient des modifications non enregistrées.{seul_ici}"),
-        choix: vec![
-            ("Enregistrer".into(), Reponse::Oui),
-            ("Ne pas enregistrer".into(), Reponse::Non),
-            ("Annuler".into(), Reponse::Annuler),
-        ],
-        ..Default::default()
-    }
 }
 
 /// **La question du disque qui refuse** (🐞 280) : le quitter perdrait ce qui n'est pas écrit — sauf si un autre disque le
@@ -248,13 +234,10 @@ impl GlucoseApp {
         })
     }
 
-    /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés :
-    /// ici, on attend sa réponse. Rend alors la question.
+    /// **Le disque refuse-t-il ce document ?** (🐞 280) Un document nommé se dit enregistré dès que ses gestes sont confiés, un
+    /// travail sans nom a son brouillon : ici, on attend la réponse du disque. Rend alors la question.
     pub(super) fn refus_du_disque(&self) -> Option<Question> {
-        // Un travail sans nom a déjà sa question, qui l'enregistre ailleurs ; un canevas partagé où l'on n'a rien écrit n'en a
-        // pas, et la croix ne le fermait plus.
-        let ecriture = self.disque.ecriture.as_ref();
-        let e = ecriture.filter(|e| !e.brouillon || !self.is_dirty())?;
+        let e = self.disque.ecriture.as_ref()?;
         let reponse = e.repond_a_temps();
         let label = self.document_label();
         let Some(ecrit) = reponse else {
@@ -266,6 +249,10 @@ impl GlucoseApp {
         }
         if e.un_changement_ne_s_ecrit_pas() {
             return Some(question_du_changement(&label, e.a_l_abri()));
+        }
+        if e.brouillon {
+            let choix = (e.en_attente(), e.a_l_abri(), self.choisit_ou());
+            return Some(laisser::question_du_brouillon(&label, choix));
         }
         let ailleurs = self.dire_enregistrer_ailleurs();
         Some(question_du_disque(
@@ -290,21 +277,10 @@ impl GlucoseApp {
 
     /// **La croix, ou la mise à jour prête** : le document se ferme, puis `apres`.
     ///
-    /// INVARIANT SAVE-3 — la fermeture ne perd jamais de travail (R-48). Un document propre
-    /// se ferme sans un mot ; un document modifié pose la question, et la réponse est
-    /// traitée par [`GlucoseApp::close_with`], qui refuse de fermer sur un échec.
+    /// INVARIANT SAVE-3 — la fermeture ne perd jamais de travail (R-48). Elle se fait sans un mot, sauf quand quitter perdrait ;
+    /// la réponse est alors traitée par [`GlucoseApp::close_with`], qui refuse de fermer sur un échec.
     pub fn fermer_puis(&mut self, apres: Apres) {
-        // Ce que le dernier geste a changé s'écrit d'abord — la carte en édition comprise : un
-        // document qui a un nom est alors enregistré, et se ferme sans question (HISTOIRE-1).
-        self.terminer_les_gestes_en_cours();
-        self.consigner();
-        if self.is_dirty() {
-            let seul_ici = self.ce_que_la_salle_n_a_pas();
-            let question = question_du_travail(&self.document_label(), seul_ici);
-            self.demander(question, Suite::Fermer(apres));
-            return;
-        }
-        if let Some(question) = self.ce_qui_retient() {
+        if let Some(question) = self.garder_ou_demander() {
             self.demander(question, Suite::Fermer(apres));
             return;
         }
@@ -312,20 +288,20 @@ impl GlucoseApp {
         self.apres_la_fermeture(ferme, apres);
     }
 
-    /// La réponse à la question de la fermeture. « Enregistrer » sur un travail sans nom
-    /// choisit d'abord où : la fermeture attend ce choix ([`Self::apres_l_enregistrement`]).
+    /// La réponse à la question de la fermeture. « Enregistrer ailleurs » choisit d'abord où : la fermeture attend ce choix
+    /// ([`Self::apres_l_enregistrement`]).
     pub(crate) fn repondre_a_la_fermeture(&mut self, reponse: Reponse, apres: Apres) {
+        if reponse == laisser::AILLEURS {
+            return self.enregistrer_sous_puis(Puis::Fermer(apres));
+        }
         if reponse == Reponse::Oui && self.le_disque_se_tait() {
             return self.fermer_puis(apres);
         }
-        let pris = self.il_lui_faut_un_autre_nom();
-        if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
-            // Rien à soi dedans, et le disque refusait : « Réessayer », pas lui donner un nom.
-            match pris || self.is_dirty() {
-                true => self.enregistrer_puis(Puis::Fermer(apres)),
-                false => self.fermer_puis(apres),
-            }
-            return;
+        if reponse == Reponse::Oui && self.il_lui_faut_un_autre_nom() {
+            return self.enregistrer_puis(Puis::Fermer(apres));
+        }
+        if reponse == Reponse::Oui && self.sans_nom() {
+            return self.fermer_puis(apres); // « Réessayer », pas lui demander un nom.
         }
         let ferme = self.close_with(CloseChoice::de(reponse));
         if let (false, Some(question)) = (ferme, self.refuse_encore(reponse)) {
@@ -371,8 +347,7 @@ impl GlucoseApp {
         }
     }
 
-    /// Applique une réponse à la question des modifications non enregistrées : `true` si le
-    /// document est fermé.
+    /// Applique une réponse à la question de la fermeture : `true` si le document est fermé.
     ///
     /// Séparée de la question pour que la règle — et surtout le refus de fermer après un
     /// enregistrement raté — soit vérifiable sans elle.
@@ -382,9 +357,7 @@ impl GlucoseApp {
             // Il se ferme comme un autre : sa vue confirme son dernier geste, et sa salle se retient.
             CloseChoice::Discard if self.entier_ailleurs() => self.fermer_le_document(),
             CloseChoice::Discard => {
-                // Le document sans nom qu'on ne garde pas : son brouillon s'efface, et le
-                // prochain lancement ne le rouvrira pas.
-                self.abandonner_le_brouillon();
+                self.lacher_le_document();
                 true
             }
             CloseChoice::Save => {
@@ -398,14 +371,8 @@ impl GlucoseApp {
         }
     }
 
-    /// **Du travail sans nom ne se quitte pas en silence** (BROUILLON-1) : avant d'ouvrir un
-    /// autre document, celui qu'on quitte pose la question de la fermeture s'il a du travail
-    /// sans nom ; `ensuite` part quand il est laissé. Sans elle, son brouillon restait sur le
-    /// disque sans que rien ne le dise, et le lancement suivant ne rouvrait que le plus récent
-    /// de ce qui attend : ce travail pouvait ne jamais reparaître.
-    ///
-    /// Un document nommé s'écrit geste après geste (HISTOIRE-1) : il n'est pas « modifié » ici,
-    /// et se quitte sans un mot.
+    /// **Quitter ce document pour un autre ne demande rien** : nommé, il est déjà écrit ; sans nom, il se range parmi les
+    /// documents ([`laisser`]). Ce que le disque refuse se demande d'abord ; `ensuite` part quand il est laissé.
     pub(crate) fn laisser_puis(&mut self, ensuite: Ensuite) {
         // Un canevas entre dans un onglet neuf : le document ouvert ne se quitte pas.
         if let Ensuite::Ouvrir(chemin) = &ensuite {
@@ -413,45 +380,27 @@ impl GlucoseApp {
                 return self.importer_un_canevas(chemin);
             }
         }
-        self.terminer_les_gestes_en_cours();
-        self.consigner();
-        if let Some(question) = self.ce_qui_retient() {
+        if let Some(question) = self.garder_ou_demander() {
             self.demander(question, Suite::Laisser(ensuite));
             return;
         }
-        let sans_nom = (self.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
-        let laisse = if !self.is_dirty() && !sans_nom {
-            true
-        } else if !self.is_dirty() || self.ui.documents_ranges {
-            // Au téléphone, rien ne se demande : le travail sans nom se range dans les
-            // documents, sous un nom libre (DOCUMENTS-1). **Partout pour un canevas partagé où
-            // l'on n'a rien écrit** (fiche 530) : on ne demande rien à qui n'a rien fait, et sa
-            // salle se retrouve parmi ses documents.
-            self.ranger_dans_les_documents()
-        } else {
-            let seul_ici = self.ce_que_la_salle_n_a_pas();
-            let question = question_du_travail(&self.document_label(), seul_ici);
-            self.demander(question, Suite::Laisser(ensuite));
-            return;
-        };
-        if laisse {
-            self.poursuivre(ensuite);
-        }
+        self.poursuivre(ensuite);
     }
 
     /// La réponse à la question du départ : le document laissé, `ensuite` part — après le
     /// choix de l'endroit, pour un travail sans nom qu'on enregistre.
     pub(crate) fn repondre_au_depart(&mut self, reponse: Reponse, ensuite: Ensuite) {
+        if reponse == laisser::AILLEURS {
+            return self.enregistrer_sous_puis(Puis::Laisser(ensuite));
+        }
         if reponse == Reponse::Oui && self.le_disque_se_tait() {
             return self.laisser_puis(ensuite);
         }
-        let pris = self.il_lui_faut_un_autre_nom();
-        if reponse == Reponse::Oui && (pris || self.project_path.is_none()) {
-            match pris || self.is_dirty() {
-                true => self.enregistrer_puis(Puis::Laisser(ensuite)),
-                false => self.laisser_puis(ensuite),
-            }
-            return;
+        if reponse == Reponse::Oui && self.il_lui_faut_un_autre_nom() {
+            return self.enregistrer_puis(Puis::Laisser(ensuite));
+        }
+        if reponse == Reponse::Oui && self.sans_nom() {
+            return self.laisser_puis(ensuite);
         }
         if self.laisser_avec(CloseChoice::de(reponse)) {
             self.poursuivre(ensuite);

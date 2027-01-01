@@ -52,7 +52,7 @@ peut entrer. Gardez pour vous *Copier le code pour administrer*. Pour montrer sa
 
 - **En ouvrir un autre** : `Ctrl+O`. Au téléphone, un appui long dans le vide, puis *Ouvrir un document…*. Dans l'interface neuve, le
   nom du document, en haut, puis *Mes documents*.
-- **En commencer un** : `Ctrl+N`, ou *Nouveau document* aux mêmes endroits. L'ancien reste où il est.
+- **En commencer un** : `Ctrl+N`, ou *Nouveau document* aux mêmes endroits. L'ancien reste où il est ; sans nom, il se range parmi tes documents.
 - **En jeter un** : Glucose n'a pas de bouton pour cela sur un ordinateur. Ouvrez-en un autre, puis mettez son fichier `.glucose` à la
   corbeille.
 
@@ -84,7 +84,7 @@ Elle ne voit que ce que vous avez choisi. Le détail : [Donner un accès à une 
 | **Voyager par la minicarte** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Régler la minicarte** | *Réglages → Minicarte…* : sa taille, et quand elle se montre : toujours, quand tout ne se voit pas, quand la vue bouge, ou jamais. Au téléphone, elle ne paraît d'abord que quand la vue bouge ; dans l'interface neuve, seulement si quelque chose est hors de l'écran |
 | **Des textes sans papier** | *Réglages → Essais…*, ou « Texte nu » dans la palette (`Ctrl+Maj+P`) : il ne reste que les mots, sans lueur derrière eux. Une couleur choisie colore les mots eux-mêmes, éclaircie s'il le faut pour rester lisible ; un lien et du code gardent la leur. Le papier revient le temps d'écrire, et reste sous un texte posé sur une photo. Le même geste le remet partout |
-| **Changer le contour d'un texte** | choisissez-le : après les couleurs, « Contour » montre quatre formes (dans l'interface neuve, sous « Couleur » au téléphone, au bout des couleurs ailleurs). **Rond**, je dis ; **carré**, c'est un fait ; **pointillé**, je glisse une idée ; **nu**, rien autour des mots. Un contour choisi l'emporte sur le réglage « Texte nu » ; touchez-le encore pour ne plus rien choisir. À côté, « Halo » éteint ou rallume la lueur. Plusieurs textes choisis changent ensemble, et `Ctrl+Z` défait. Sans halo, la couleur choisie passe au trait ; nu, elle passe aux mots. Au clavier : « Contour » ou « Halo » dans la palette (`Ctrl+Maj+P`). **Les appareils restés avant la version 55 n'ouvrent plus un document qui porte un contour** ; dans un document partagé, Glucose vous le dit avant de poser le premier |
+| **Changer le contour d'un texte** | choisissez-le : après les couleurs, « Contour » montre quatre formes (dans l'interface neuve, sous « Couleur » au téléphone, au bout des couleurs ailleurs). **Rond**, je dis ; **carré**, c'est un fait ; **pointillé**, je glisse une idée ; **nu**, rien autour des mots. Un contour choisi l'emporte sur le réglage « Texte nu » ; touchez-le encore pour ne plus rien choisir. À côté, « Halo » éteint ou rallume la lueur. Plusieurs textes choisis changent ensemble, et `Ctrl+Z` défait. Sans halo, la couleur choisie passe au trait ; nu, elle passe aux mots. Au clavier : « Contour » ou « Halo » dans la palette (`Ctrl+Maj+P`). **Les appareils restés avant la version 55 n'ouvrent plus un document où un contour est choisi, ou un halo éteint** ; dans un document partagé, Glucose vous le dit avant de poser le premier |
 | **Essayer d'autres lumières** | *Réglages → Essais…* : une fenêtre éclairée derrière le texte choisi, sa couleur franche autour de lui, une lampe qui éclaire ses voisins, la trace de ce qu'on a effacé, un papier clair, une couleur par sujet, et, en reculant, une lumière chaude pour ce que quelqu'un a écrit, froide pour une IA. Chacun s'allume et s'éteint seul, sur cet appareil seulement : ni le document, ni les autres n'en savent rien. *Grain de la lumière…* en choisit la sorte et la force ; *Couleur de la fenêtre…*, un prisme, une seule couleur, celle du texte ou de son sujet, ou presque du blanc. *Tout éteindre* remet tout comme avant |
 | **L'interface neuve** *(à l'essai)* | *Réglages → Essais…*, ou « Interface neuve » dans la palette (`Ctrl+Maj+P`) : la barre s'en va, il reste six mots en bas, le nom du document et *Partager* en haut ; au téléphone, le tableau qu'on regarde se lit sous le nom, s'il y en a plusieurs. Le nom ouvre ce document, ses tableaux, les autres, la Time Machine et les réglages. Ce que portait l'ancienne barre se trouve par *Chercher*, en tapant son nom. Un outil se repose en le touchant une seconde fois ; ce qu'on a choisi a ses gestes et ses couleurs juste au-dessus des six mots, ou à leur place au téléphone ; *Supprimer* ne change jamais de place, au-dessus d'*Annuler* ; au téléphone, *Copier*, *Rétablir* et *Plusieurs* ont aussi la leur, sur la même rangée, et s'en vont quand ils ne servent pas. *L'ancienne interface*, au bas du menu du nom, la rend sans relancer |
 | **Des taches ou des blocs de couleur à l'écran** | *Réglages → Dessiner par OpenGL* essaie un autre chemin vers la même carte graphique, tout de suite (sous Windows, à la prochaine ouverture). C'est mieux : *Garder OpenGL*. L'écran est vide : fermez Glucose et rouvrez-le, il dessine de nouveau comme avant. Le bouton n'est là que si l'appareil a les deux |
@@ -360,6 +360,10 @@ Un rideau que vous n'avez jamais ouvert n'a jamais été envoyé aux autres : pe
 fermés, à votre nom suivi de « ta copie » : ce qu'il y écrit ne revient pas chez vous. Tant qu'un présent a un Glucose
 trop ancien pour connaître cette règle, un rideau ne s'ouvre pas, et Glucose dit qui doit se mettre à jour.
 
+**Arrêter de partager** se fait là où l'on partage : *Partager* dans l'interface neuve, *Collaborer* dans l'ancienne.
+Plus personne n'entre, les codes ne mènent plus nulle part, et notre serveur efface ce qu'il gardait. Rien ne disparaît chez
+les autres : chacun garde le document tel qu'il l'a. Pour qu'une seule personne sorte, touchez son nom dans *Partager*.
+
 **Dans un document partagé, retirer n'est pas effacer.** Le serveur garde, chiffré, chaque geste envoyé : avec le
 code, une personne qui rejoint plus tard peut techniquement relire ce qui a été écrit avant elle, même retiré
 ou repris depuis. Pour que les prochains n'en aient rien, `Changer les codes`, dans Collaborer, repart du document tel
@@ -387,14 +391,17 @@ leur poignée `⠿⠿` ; les tirer hors de l'écran les ferme.
 ## 9. Enregistrer et exporter
 
 **Glucose enregistre à chaque geste.** Un document qui a un nom s'écrit au fil de l'eau, sans
-jamais figer l'écran ; un document sans nom vit dans un **brouillon**, et Glucose demande quoi en
-faire avant de le quitter. Un texte en cours de frappe survit même à un plantage.
+jamais figer l'écran ; un document sans nom vit dans un **brouillon**. **Fermer ne demande rien** : il se
+range alors dans le dossier `Glucose` de ton dossier personnel, sur cet ordinateur, sous ses premiers mots (la date, s'il n'en a pas),
+et se retrouve en tête de `Ctrl+O`. Une question ne vient que si le disque refuse et que partir perdrait
+quelque chose. Un texte en cours de frappe survit même à un plantage.
 
 | Pour… | Faites… |
 |---|---|
 | **Nommer, poser un jalon** | `Ctrl+S` : un dialogue la première fois ; ensuite, un **jalon** dans la Time Machine |
 | **Enregistrer sous** | `Ctrl+Maj+S` : une copie du document **et** de son histoire |
 | **Ouvrir** | `Ctrl+O`. Les documents de **Glucose Tauri** s'ouvrent aussi, sans être réécrits |
+| **Jeter un document** | *Jeter ce document*, tout en bas du menu du clic droit dans le vide (deux touchers au téléphone) ; dans l'interface neuve, dans le menu du nom ; ou par *Chercher* ; ou le clic droit sur lui dans `Ctrl+O` (un appui long au téléphone), qui propose aussi de le renommer et de le dupliquer. Il va à la corbeille de l'ordinateur, et la liste offre de le reprendre ; au téléphone, il attend parmi les documents jetés, au bas de la liste. Un disque qui n'a pas de corbeille refuse : rien n'est effacé à la place |
 | **Exporter le tableau** | `Ctrl+E`, ou le bouton `Exporter` : en image (`.png`), en Markdown (`.md`), en image vectorielle (`.svg`) ou en page web (`.html`), selon le nom choisi. **Ce qui est choisi part seul** ; rien de choisi, tout le tableau |
 
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier

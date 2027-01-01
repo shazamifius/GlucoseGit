@@ -1,8 +1,8 @@
 //! **Ce qui arrive de la salle s'applique**, dans son ordre, et ce qu'on en retient.
 
-use super::emportes::UnInstant;
+use super::emportes::{ouverts_par_les_miens, UnInstant};
 use super::file::{ou_elle_ecrit, rebaser};
-use super::{doubles, portes, Arrivee, Croisement, Participation};
+use super::{doubles, partis, portes, Arrivee, Croisement, Participation};
 use crate::store::interdit::DeQui;
 use crate::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
 use crate::store::journal::portes_ouvertes::Porte;
@@ -42,17 +42,25 @@ impl Participation {
         self.en_attente.pop_front();
         self.morts.apprendre(&a.geste);
         self.realises.remove(&a.id);
+        self.a_rendre.extend(self.emportes.a_rendre(a, projet));
         // À cet instant précis : ce que la salle a mis après lui n'est pas de son fait.
         doubles::fait_vivre_deux_fois(projet, &a.geste)
     }
 
     /// La mienne revient avant les `i` que j'avais envoyées d'abord : elles se refont après elle. Sur une membrane retirée
     /// depuis, leurs rideaux perdraient leur porte.
-    fn revenue_apres(&mut self, i: usize, ici: (&Project, DeQui), portes: &mut Vec<Porte>) {
+    fn revenue_apres(
+        &mut self,
+        i: usize,
+        a: &Arrivee,
+        ici: (&Project, DeQui),
+        portes: &mut Vec<Porte>,
+    ) {
         for g in self.en_attente.iter().take(i).filter_map(|l| l.2.as_ref()) {
             portes.extend(portes::portes_voulues(g));
         }
         self.reprendre_les_sautees(ici, i);
+        self.a_rendre.extend(self.emportes.a_rendre(a, ici.0));
     }
 
     /// Les `combien` premières arrivées, sorties de la file ; `usize::MAX` : toutes.
@@ -153,7 +161,7 @@ impl Store {
                 Some(0) => doubles.extend(p.revenue_en_tete(project, &a)),
                 Some(i) => {
                     let ici = (&*project, (appareil.as_str(), proprietaire.as_deref()));
-                    p.revenue_apres(i, ici, &mut portes);
+                    p.revenue_apres(i, &a, ici, &mut portes);
                     change = true;
                 }
                 None => {
@@ -177,6 +185,7 @@ impl Store {
         super::super::undo::oublier_les_retires(self, &retires);
         self.apres(change);
         self.rendre_l_ecart(&emportes);
+        self.rendre_ce_qui_s_ouvre();
         self.reposer_mes_mots(non_lus, &choisis);
         self.ranger_mes_doubles(doubles);
         self.poser_les_recouverts();
@@ -230,6 +239,35 @@ fn pose_un_de(geste: &GestePartage, tableaux: &HashSet<String>) -> bool {
 }
 
 impl Participation {
+    /// **Ce qui est supprimé ou remis sans que l'un ait vu l'autre** (🐞 568) : ce que ces lettres reposent de ce que ma main avait
+    /// supprimé, et ce qu'elles retirent sans l'avoir vu changer.
+    fn noter_les_suppressions(
+        &mut self,
+        serie: &[Arrivee],
+        poses: &[Transaction],
+        croises: &[Croisement],
+    ) {
+        let changes = self.changes_sans_etre_vus(croises);
+        for (a, pas) in serie.iter().zip(poses) {
+            (self.remis_par_un_autre).extend(self.emportes.remis_par(&a.geste, &a.main));
+            (self.supprimes_sans_voir).extend(partis::retires_de((pas, &a.main), &changes));
+        }
+    }
+
+    /// Ce que la lettre d'un autre a touché sans voir ce qui venait d'y changer : mes gestes en route, et ceux qu'elle a recouverts.
+    fn changes_sans_etre_vus(&self, croises: &[Croisement]) -> HashSet<String> {
+        let gestes = self.en_attente.iter().filter_map(|(_, _, g, _)| g.as_ref());
+        let recouverts = croises.iter().filter(|c| !c.ici_l_emporte);
+        let recouverts = recouverts.filter_map(|c| match &c.rencontre {
+            Rencontre::Conflit(nom, _) => Some(nom.clone()),
+            Rencontre::Absent(_) => None,
+        });
+        partis::changes_par(gestes)
+            .into_iter()
+            .chain(recouverts)
+            .collect()
+    }
+
     /// Les tableaux où mes gestes en attente écrivent.
     fn tableaux_en_attente(&self) -> HashSet<String> {
         let gestes = self.en_attente.iter().filter_map(|(_, _, g, _)| g.as_ref());
@@ -301,6 +339,7 @@ impl Participation {
         Option<(Transaction, Main)>,
     ) {
         let ramenes = projet.ramenes.clone();
+        let ouverts = ouverts_par_les_miens(&self.en_attente, projet, serie);
         let (mut gestes, mut poses) = (Vec::new(), Vec::<Transaction>::new());
         for (i, a) in serie.iter().enumerate() {
             // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137), ni un rideau repris.
@@ -329,6 +368,7 @@ impl Participation {
             rebaser(projet, file, &mut self.realises, (&gestes, &self.morts));
         self.emportes
             .suivre(&gestes, (&self.en_attente, &self.realises));
+        self.emportes.adopter(ouverts, &gestes);
         derniere.edits.extend(tx.edits);
         let instant = self.emportes.au_passe(projet);
         let retire = instant.map(
@@ -352,6 +392,7 @@ impl Participation {
         if let Some(a) = serie.last() {
             croisements.extend(croiser(&a.main, les_miens, true));
         }
+        self.noter_les_suppressions(serie, &poses, &croisements);
         (poses, croisements, retire)
     }
 

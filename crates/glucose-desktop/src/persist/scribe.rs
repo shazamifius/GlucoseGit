@@ -530,7 +530,7 @@ impl Plume {
                 ecraser,
                 reponse,
             } => {
-                let fait = self.deplacer(vers, ecraser, objets);
+                let fait = self.deplacer(vers, (oublier, ecraser), objets);
                 // Le brouillon a fini son travail : il vit désormais sous son vrai nom, copié entier. Ce que son disque
                 // refusait part dans le nouveau, à la fin de ce tour (🐞 278).
                 if let (Ok(Some(ancien)), true) = (&fait, oublier) {
@@ -563,11 +563,11 @@ impl Plume {
         }
     }
     /// **Continue dans une copie de ce fichier** ; rend l'ancien, si son nom est encore le nôtre. Ce qui attend un disque qui
-    /// refuse n'y est pas encore : il reste en file, et partira dans le nouveau.
+    /// refuse n'y est pas encore : il reste en file, et partira dans le nouveau. Un fichier à `oublier` prend ce nom lui-même.
     fn deplacer(
         &mut self,
         vers: PathBuf,
-        ecraser: bool,
+        (oublier, ecraser): (bool, bool),
         objets: &Objets,
     ) -> Result<Option<PathBuf>, String> {
         // La place revenue à l'instant, ce qui attendait entre dans la copie.
@@ -588,21 +588,23 @@ impl Plume {
         // refuse dans le geste même, par la loi de la copie (🐞 116, 119). **On copie ce qu'on tient,
         // jamais ce que le nom désigne** : il peut être le fichier d'un autre (🐞 281).
         let encore_a_nous = self.son_nom_est_a_lui();
-        let verser = |temp: &Path| self.verser(temp);
-        let copie = match ecraser {
-            true => super::atomic::poser_d_un_bloc(&vers, verser),
-            false => super::atomic::poser_sous_un_nom_libre([vers.clone()], verser).map(drop),
-        };
-        copie.map_err(|e| verrou::dire(&vers, &e))?;
-        let nouveau = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
+        let renomme = oublier && !ecraser && self.changer_de_nom(&vers)?;
+        if !renomme {
+            let verser = |temp: &Path| self.verser(temp);
+            let copie = match ecraser {
+                true => super::atomic::poser_d_un_bloc(&vers, verser),
+                false => super::atomic::poser_sous_un_nom_libre([vers.clone()], verser).map(drop),
+            };
+            copie.map_err(|e| verrou::dire(&vers, &e))?;
+            self.fichier = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
+        }
         let ancien = std::mem::replace(&mut self.chemin, vers);
-        self.fichier = nouveau;
         self.noter_son_numero();
         self.attente.remplace = None;
         objets.porter(Some(self.chemin.clone()));
         // Il a changé de nom : la frappe qui tomberait n'y change rien, la touche suivante la rend.
         let _ = chute::tenter(|| self.la_frappe_suit());
-        Ok(encore_a_nous.then_some(ancien))
+        Ok((encore_a_nous && !renomme).then_some(ancien))
     }
 }
 

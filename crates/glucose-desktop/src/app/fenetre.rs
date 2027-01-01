@@ -283,7 +283,7 @@ impl GlucoseApp {
         };
 
         // Le titre posé est celui que le cache retient : le prochain changement se comparera à lui.
-        self.window_title_cache = title;
+        self.titre.dit = title;
         attrs
     }
 

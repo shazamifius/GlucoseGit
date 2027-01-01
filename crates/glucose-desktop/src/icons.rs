@@ -81,6 +81,12 @@ pub enum IconType {
     Personnes,
     /// Deux blocs l'un derrière l'autre, celui de devant coché : en choisir plusieurs (🐞 594).
     Plusieurs,
+    /// Ce qui arrête, ce qui s'en va, ce qui fait entrer, ce qui est à soi, ce qui peut tout : cinq sens, cinq dessins.
+    Arreter,
+    Quitter,
+    Inviter,
+    Appareils,
+    Cle,
 }
 
 pub fn draw_icon_scaled(

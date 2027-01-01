@@ -135,8 +135,8 @@
  {
   "nom": "FONDRE-145 partagé — défaire garde l'étiquette du sommet",
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
-  "avant": "        p.sommet = None;\n",
-  "apres": "",
+  "avant": "        let pas = pile.pop()?;\n        p.sommet = None;\n",
+  "apres": "        let pas = pile.pop()?;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

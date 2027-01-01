@@ -77,23 +77,8 @@
  {
   "nom": "566 — les mots que j'avais lus se posent aussi",
   "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
-  "avant": "sont_neufs(&la, &lus) && !contient",
-  "apres": "sont_neufs(&la, &None) && !contient",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "recouvert_566"
-  ]
- },
- {
-  "nom": "566 — les mots de l'autre déjà dans les miens se posent",
-  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
-  "avant": "ecrits.contains(la.trim())",
-  "apres": "ecrits == la",
+  "avant": "sont_neufs(&la, &lus) && !pareils",
+  "apres": "sont_neufs(&la, &None) && !pareils",
   "cmd": [
    "cargo",
    "test",
@@ -199,6 +184,51 @@
   "fichier": "crates/glucose-core/src/store/revenir.rs",
   "avant": "self.generate_id(A_COTE)",
   "apres": "self.generate_id(\"ann\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "566 — les mêmes mots se posent aussi",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": " && !pareils(&ecrits, &la)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "575 — un texte contenu dans un autre passe pour déjà écrit",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "    ecrits.as_deref().map(str::trim) == la.as_deref().map(str::trim)\n",
+  "apres": "    ecrits.as_deref().zip(la.as_deref()).is_some_and(|(e, l)| e.contains(l.trim()))\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recouvert_566"
+  ]
+ },
+ {
+  "nom": "575 — une espace au bout suffit à poser une copie",
+  "fichier": "crates/glucose-core/src/store/participation/recouverts.rs",
+  "avant": "    ecrits.as_deref().map(str::trim) == la.as_deref().map(str::trim)\n",
+  "apres": "    ecrits == la\n",
   "cmd": [
    "cargo",
    "test",

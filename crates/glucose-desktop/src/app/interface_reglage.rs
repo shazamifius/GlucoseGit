@@ -62,6 +62,7 @@ impl GlucoseApp {
 
     /// Ce que dit « Partager » : relu tant qu'il est ouvert, le lien et ceux qui sont là changent sans qu'on touche rien.
     pub(crate) fn suivre_le_panneau_de_partage(&mut self) {
+        self.demander_qui_a_acces();
         let dit = match self.ui.onglets.menu {
             Some(MenuDesOnglets::Partager) => Some(self.dire_le_partage()),
             Some(MenuDesOnglets::Inviter(i)) => Some(self.dire_l_invitation(i)),
@@ -72,9 +73,10 @@ impl GlucoseApp {
         }
     }
 
-    /// **Avant chaque image**, ce que l'interface neuve montre et que l'application seule sait : le nom du document, et s'il y a
-    /// quelque chose à défaire — un texte qu'on écrit se défait aussi.
+    /// **Avant chaque image**, ce que l'interface montre et que l'application seule sait : s'il y a un document à jeter ; et pour la
+    /// neuve, le nom du document, et s'il y a quelque chose à défaire — un texte qu'on écrit se défait aussi.
     pub(crate) fn suivre_l_interface_neuve(&mut self) {
+        self.ui.se_jette = !self.ui.au_passe && self.se_jette();
         if self.ui.neuve.is_none() {
             return;
         }

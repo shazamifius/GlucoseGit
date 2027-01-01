@@ -9,7 +9,7 @@
 
 use super::{
     acces, appareils, changer, donner, effacer, limiter, photos, photos_discretes, sautees,
-    CanevasPartage, COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
+    CanevasPartage, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
 };
 use crate::app::GlucoseApp;
 use crate::commandes::dire::majuscule;
@@ -43,9 +43,6 @@ impl GlucoseApp {
             Some(cp) => {
                 let mut liste = Vec::new();
                 let existe = donner::la_salle_existe(cp);
-                if existe && cp.code.peut_administrer() {
-                    liste.push(choix("Copier le code pour administrer", COPIER_ADMIN));
-                }
                 if existe && appareils::gere_les_codes(cp) {
                     if cp.code.peut_ecrire() {
                         liste.push(choix("Copier le code pour y travailler", COPIER_ECRIRE));
@@ -58,11 +55,8 @@ impl GlucoseApp {
                 if cp.code.peut_administrer() {
                     liste.push(choix("Limiter le lien…", limiter::LIMITER));
                 }
-                if effacer::peut_effacer(cp) {
-                    liste.push(choix(
-                        "Effacer ce partage de notre serveur…",
-                        effacer::EFFACER,
-                    ));
+                if effacer::arreter_se_montre(cp) {
+                    liste.push(choix("Arrêter de partager…", effacer::EFFACER));
                 }
                 liste.push(choix("Quitter le partage", QUITTER));
                 (self.etat_du_partage(cp), liste)

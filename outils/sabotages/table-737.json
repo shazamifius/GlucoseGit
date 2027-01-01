@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "TABLE-6 — la grille déborde de nouveau",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": "if etroite && (",
+  "apres": "if false && etroite && (",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext"
+  ]
+ },
+ {
+  "nom": "TABLE-6 — la grille part bien trop tôt",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": ".any(|(l, lettre)| l < lettre)",
+  "apres": ".any(|(l, lettre)| *l < 4.0 * lettre)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext"
+  ]
+ },
+ {
+  "nom": "TABLE-6 — une formule se coupe",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": "(!des_formules || gouttieres >= bx.usable)",
+  "apres": "(!des_formules || gouttieres >= 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext"
+  ]
+ }
+]

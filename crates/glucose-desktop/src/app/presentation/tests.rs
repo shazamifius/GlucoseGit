@@ -390,3 +390,79 @@ fn bug_483_un_refus_de_suite_attend_son_heure() {
     assert_eq!(presenter(&mut app, Issue::Presentee), (false, None));
     assert_eq!(presenter(&mut app, Issue::Perdue), (true, None));
 }
+
+/// Une présentation à qui la carte refuse de la place, ou qui la montre entière ; `None`, elle échoue.
+struct SansPlace(Option<bool>);
+
+impl crate::present::Presenter for SansPlace {
+    fn resize(
+        &mut self,
+        _: std::num::NonZeroU32,
+        _: std::num::NonZeroU32,
+    ) -> crate::error::DesktopResult<()> {
+        Ok(())
+    }
+    fn present(
+        &mut self,
+        _: &tiny_skia::Pixmap,
+    ) -> crate::error::DesktopResult<crate::present::Issue> {
+        match self.0 {
+            Some(_) => Ok(crate::present::Issue::Presentee),
+            None => Err(crate::error::DesktopError::WindowError("refusée".into())),
+        }
+    }
+    fn manque_de_place(&self) -> bool {
+        self.0 == Some(true)
+    }
+    fn nom(&self) -> &'static str {
+        "sans place"
+    }
+}
+
+/// Une image de cette présentation-là, puis la suivante qui se prépare. Rend si la première en a demandé une autre.
+fn montrer(app: &mut GlucoseApp, manque: Option<bool>) -> bool {
+    app.pixmap = tiny_skia::Pixmap::new(8, 8);
+    app.presenter = Some(Box::new(SansPlace(manque)));
+    app.sonde_demandee.set(false);
+    app.presenter_et_noter_le_rythme(Instant::now(), None);
+    let redemandee = app.sonde_demandee.get();
+    assert!(app.la_carte_suit());
+    redemandee
+}
+
+/// 🐞 532 : une texture que la carte refuse manquait à l'écran jusqu'à la fermeture, et passait pour posée. Tout recommence une fois ; si
+/// la place manque encore, le processeur prend la fenêtre.
+#[test]
+fn bug_532_une_place_refusee_ne_laisse_pas_de_trou() {
+    let mut app = GlucoseApp::new();
+    app.ui.current_toast = None;
+    assert!(
+        montrer(&mut app, Some(true)),
+        "une image de plus se demande"
+    );
+    assert!(app.presenter.is_none(), "elle a tout lâché");
+    assert!(!app.lancement.sans_carte, "une neuve recommence");
+    assert_eq!(app.ui.toast_message(), None, "sans rien en dire");
+
+    assert!(!montrer(&mut app, Some(false)), "une vue entière");
+    assert!(app.presenter.is_some());
+    montrer(&mut app, Some(true));
+    assert!(
+        !app.lancement.sans_carte,
+        "elle avait tenu une vue : on recommence"
+    );
+
+    montrer(&mut app, Some(true));
+    assert!(app.lancement.sans_carte && app.presenter.is_none());
+    let dit = app.ui.toast_message().expect("un message");
+    assert!(dit.contains("n'a plus de place"), "{dit}");
+}
+
+/// Une présentation qui échoue redemande une image : la vue restait figée jusqu'au geste suivant. Pas en boucle : la suivante attend.
+#[test]
+fn bug_531_une_presentation_qui_echoue_redemande_une_image() {
+    let mut app = GlucoseApp::new();
+    assert!(montrer(&mut app, None), "tout de suite");
+    assert!(!montrer(&mut app, None), "puis à son heure");
+    assert!(app.attente_d_une_image_refusee().is_some());
+}

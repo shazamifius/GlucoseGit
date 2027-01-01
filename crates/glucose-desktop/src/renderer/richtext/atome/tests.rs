@@ -278,6 +278,23 @@ fn test_formule_11_trop_large_elle_rapetisse() {
     }
 }
 
+/// **Chaque octet trouve sa formule, ou aucune** (🐞 585) : la recherche par dichotomie dit ce que dirait un parcours entier, entre
+/// deux formules, à leurs bords, et pour une formule fausse au milieu des justes.
+#[test]
+fn formule_585_chaque_octet_trouve_sa_formule() {
+    let math = MathRenderer::new();
+    let source = "$a$ et $b + c$$d$, $\\frac{$ puis $e$";
+    let mut spans = glucose_core::text::inline::inline_spans(source);
+    let atomes = super::Atomes::mesurer(&math, source, &mut spans);
+    assert!(atomes.0.len() >= 3, "{atomes:?}");
+    for at in 0..=source.len() {
+        let parcours = atomes.0.iter().find(|a| a.start <= at && at < a.end);
+        let trouve = atomes.autour(at);
+        assert_eq!(trouve.map(|a| a.start), parcours.map(|a| a.start), "{at}");
+        assert_eq!(atomes.fausse(at), atomes.1.contains(&at), "{at}");
+    }
+}
+
 /// **Banc** (à lancer en `--release -- --ignored --nocapture`) : la mise en page d'un long texte,
 /// sans formule puis avec une par ligne.
 #[test]

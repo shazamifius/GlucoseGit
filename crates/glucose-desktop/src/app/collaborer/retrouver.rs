@@ -15,7 +15,6 @@ use crate::agents::publique::lien::EtatDuLien;
 use crate::app::GlucoseApp;
 use crate::persist::close::Ensuite;
 use crate::ui::question::{Question, Reponse, Suite};
-use glucose_core::persist::histoire::Genre;
 use glucose_core::salle::code::Code;
 use glucose_core::store::journal::reste_ici::{pour_la_file, tableaux_d_ici};
 
@@ -270,33 +269,8 @@ impl GlucoseApp {
     }
 
     fn attendre_avec(&mut self, code: Code) {
-        if let (Ok(marque), Ok(lien)) = (nouvelle_marque(), self.relier(code.clone(), 0)) {
+        if let (Ok(marque), Ok(lien)) = (nouvelle_marque(), self.relier_pour_entrer(code.clone())) {
             self.attendre_la_base(lien, code, marque);
         }
-    }
-
-    /// **« Ne pas enregistrer » efface ce que la salle n'a jamais eu** : la question le nomme. Rien à dire hors d'un partage, ou quand
-    /// elle a tout.
-    pub(crate) fn ce_que_la_salle_n_a_pas(&mut self) -> Option<String> {
-        let s = self.salle_du_document()?;
-        let ecrit = self.gestes_a_envoyer(&s) != Some(0);
-        let rideaux = !tableaux_d_ici(&self.store.project, None).is_empty();
-        let histoire = self.disque.ecriture.as_mut().and_then(|e| e.histoire());
-        let jalons =
-            histoire.is_some_and(|h| h.jalons.iter().any(|(_, j)| j.genre == Genre::Nomme));
-        let quoi: Vec<&str> = [
-            (ecrit, "ce que tu as écrit ici"),
-            (rideaux, "tes rideaux personnels"),
-            (jalons, "tes jalons"),
-        ]
-        .into_iter()
-        .filter_map(|(la, quoi)| la.then_some(quoi))
-        .collect();
-        (!quoi.is_empty()).then(|| {
-            format!(
-                "Il vient d'un document partagé. « Ne pas enregistrer » efface ce que les autres n'ont pas : {}.",
-                quoi.join(", ")
-            )
-        })
     }
 }

@@ -16,16 +16,15 @@
 //!   pose pour dire son étendue : lue seule, elle ne laisserait aucune encre, et un émoji
 //!   disparaîtrait de loin.
 //!
-//! # Pourquoi par le contour, et pas par `fontdue`
+//! # Pourquoi par le contour
 //!
-//! `fontdue` ne prépare au chargement que les glyphes que la table des caractères atteint
-//! (`Font::from_bytes`) : les couches n'y sont pas, il les verrait vides. Elles se rastérisent
+//! Une police ne dessine qu'un glyphe, d'une seule encre. Les couches se rastérisent
 //! donc par leur contour, avec le rastériseur des grandes lettres (GRAND-1), et entrent dans le
 //! même cache, avec les mêmes métriques, que n'importe quelle lettre.
 
 use super::Contours;
 use crate::portee::Portee;
-use fontdue::{Metrics, OutlineBounds};
+use crate::typography::fonte::Metrics;
 use std::rc::Rc;
 use tiny_skia::{Color, FillRule, Paint, Pixmap, Rect, Transform};
 use ttf_parser::colr::{ClipBox, CompositeMode, Painter};
@@ -212,8 +211,8 @@ impl Contours {
         Couches::Pile(pile)
     }
 
-    /// **De combien la plume avance** après ce glyphe, à ce corps — l'em en pixels, la règle de
-    /// `fontdue` (l'avance de la police, mise à l'échelle).
+    /// **De combien la plume avance** après ce glyphe, à ce corps — l'em en pixels, l'avance de la
+    /// police, mise à l'échelle.
     pub fn avance(&self, (police, indice): Glyphe, corps: f32) -> f32 {
         let face = &self.polices[police];
         let s = corps / f32::from(face.units_per_em());
@@ -229,14 +228,14 @@ impl Contours {
             .collect()
     }
 
-    /// **Les métriques de ce glyphe**, comme `fontdue` les donne : la boîte de son encre en pixels
+    /// **Les métriques de ce glyphe**, comme une police les donne : la boîte de son encre en pixels
     /// entiers depuis la plume et la ligne de base (l'ordonnée vers le haut), et son avance.
     pub fn metriques(&self, glyphe: Glyphe, corps: f32) -> Metrics {
         let s = corps / f32::from(self.polices[glyphe.0].units_per_em());
         cadre(&self.formes(glyphe), s, self.avance(glyphe, corps))
     }
 
-    /// **L'image de ce glyphe**, comme `fontdue` la rend : ses métriques, et sa couverture rangée
+    /// **L'image de ce glyphe**, comme une police la rend : ses métriques, et sa couverture rangée
     /// par rangée depuis le haut — celle d'un émoji est sa **silhouette**, l'union de ses couches.
     pub fn rasteriser(&self, glyphe: Glyphe, corps: f32) -> (Metrics, Vec<u8>) {
         let formes = self.formes(glyphe);
@@ -288,13 +287,6 @@ fn cadre(formes: &[Rc<tiny_skia::Path>], s: f32, avance: f32) -> Metrics {
         width: (x1 - x0) as usize,
         height: (y1 - y0) as usize,
         advance_width: avance,
-        advance_height: 0.0,
-        bounds: OutlineBounds {
-            xmin: b.left() * s,
-            ymin: b.top() * s,
-            width: b.width() * s,
-            height: b.height() * s,
-        },
     }
 }
 

@@ -161,6 +161,23 @@ impl Vignettes {
         self.partage.version.load(Ordering::Acquire)
     }
 
+    /// Les épreuves seules : celles de ce dossier, leur fil lancé.
+    #[cfg(test)]
+    pub(crate) fn dans(dossier: PathBuf) -> Self {
+        let mut v = Self {
+            dossier,
+            ..Self::default()
+        };
+        v.brancher(Arc::new(|| {}));
+        v
+    }
+
+    /// Les épreuves seules : ce document a-t-il une image rangée ?
+    #[cfg(test)]
+    pub(crate) fn a_une_image(&self, document: &Path) -> bool {
+        self.dossier.join(nom(document)).is_file()
+    }
+
     /// **Les épreuves seules : attend que tout ce qu'on a demandé soit fait**, et arrête le fil.
     #[cfg(test)]
     pub(crate) fn finir(&mut self) {
@@ -242,6 +259,11 @@ impl Atelier {
     /// **Relit, dessine, range.** Un document qui n'a plus d'image perd celle d'avant : elle montrerait
     /// ce qu'on a retiré.
     fn refaire(&mut self, document: &Path) {
+        // Il a fait tomber Glucose en s'ouvrant : le dessiner ici le referait (🐞 590).
+        let glucose = self.dossier.parent();
+        if glucose.is_some_and(|g| crate::persist::reprise::tombe::attend(g, document)) {
+            return;
+        }
         // Lue avant le document : ce qui s'y écrit pendant le dessin rend la vignette vieille.
         let Some(date) = date_de(document) else {
             return;

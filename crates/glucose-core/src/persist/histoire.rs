@@ -57,10 +57,11 @@ pub use geste::Geste;
 pub use largeurs::{contenu_largeurs, Largeurs};
 pub use noms::contenu_nom;
 pub use origines::contenu_origine;
-pub use ouvrir::{etat_au_geste, ouvrir, parcourir, prolonger, retour_au_geste, touches_depuis};
 pub use ouvrir::{
-    mes_blocs_changes, perdus_depuis, Abimee, EnTeteRefait, Ouvert, Pas, Perdus, Qui,
+    etat_au_geste, mes_blocs_changes, ouvrir, ouvrir_dans, parcourir, perdus_depuis, prolonger,
+    retour_au_geste, touches_depuis,
 };
+pub use ouvrir::{Abimee, EnTeteRefait, Ouvert, Pas, Perdus, Qui, Reperes};
 pub use recrire::{comparer, recrire, Recrit};
 pub use saisie::Saisie;
 pub use vue::Vue;
@@ -501,8 +502,13 @@ fn lire_geste_tel_quel(r: &mut Reader<'_>) -> CoreResult<Geste> {
 
 /// Relit un instantané.
 pub fn lire_instantane(contenu: &[u8]) -> CoreResult<Project> {
+    lire_instantane_dans(contenu, &mut Reste::entier())
+}
+
+/// Le même, dans la place qui `reste`.
+fn lire_instantane_dans(contenu: &[u8], reste: &mut Reste) -> CoreResult<Project> {
     let mut r = Reader::new(contenu);
     let version = r.u16()?;
     super::check_document_version(version)?;
-    super::decode_document_v(r.take(r.remaining())?, version)
+    super::decode_document_dans(r.take(r.remaining())?, version, reste)
 }

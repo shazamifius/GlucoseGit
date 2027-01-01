@@ -128,7 +128,8 @@ fn lire(document: &Path) -> Option<(Project, Arc<Objets>)> {
         return Some((projet, objets));
     }
     let fichier = std::fs::File::open(document).ok()?;
-    let ouvert = histoire::ouvrir(&mut BufReader::new(fichier)).ok()?;
+    let place = crate::memoire::Memoire::place_d_un_document(crate::memoire::Memoire::du_systeme());
+    let ouvert = histoire::ouvrir_dans(&mut BufReader::new(fichier), place).ok()?;
     objets.porter(Some(document.to_path_buf()));
     super::objets::tranches::porter_ses_tranches(&objets, &ouvert);
     Some((ouvert.projet, objets))

@@ -97,7 +97,7 @@ impl GlucoseApp {
         }
     }
 
-    fn reprendre_un_brouillon_libere(&mut self, chemin: &Path) {
+    pub(super) fn reprendre_un_brouillon_libere(&mut self, chemin: &Path) {
         // Fermé proprement par l'autre — rangé sous un nom, ou abandonné : il n'attend rien.
         if !chemin.exists() {
             return;

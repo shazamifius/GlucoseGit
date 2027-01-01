@@ -1,35 +1,5 @@
 [
  {
-  "nom": "582 annonce : le retour n'attend pas d'être vu",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "t.montre_depuis.get().is_none() => {",
-  "apres": "t.montre_depuis.get().is_none() && false => {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "annonce_582"
-  ]
- },
- {
-  "nom": "582 annonce : sans image, le retour attend pour toujours",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "Self::SANS_IMAGE.saturating_sub(self.depuis.elapsed())",
-  "apres": "Self::SANS_IMAGE.saturating_sub(self.depuis.elapsed() * 0)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "annonce_582"
-  ]
- },
- {
   "nom": "582 annonce : le message d'avant ne revient pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
   "avant": "self.ui.current_toast = annonce.avant;",
@@ -47,8 +17,8 @@
  {
   "nom": "582 annonce : quitté, le message reste",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "!attendu || a.reste(toast).is_zero()",
-  "apres": "attendu && a.reste(toast).is_zero()",
+  "avant": "            return self.retirer_l_annonce();",
+  "apres": "            return;",
   "cmd": [
    "cargo",
    "test",
@@ -61,9 +31,9 @@
  },
  {
   "nom": "582 annonce : les lettres de l'attente n'ont pas leur numéro",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "n.max(dernier)",
-  "apres": "n.max(dernier * 0)",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/jouer.rs",
+  "avant": "n: n.max(retour.dernier())",
+  "apres": "n",
   "cmd": [
    "cargo",
    "test",
@@ -107,8 +77,8 @@
  {
   "nom": "582 annonce : le compte est celui de toutes les lettres",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": "self.ce_qui_manque(retour).manquees.len()",
-  "apres": "retour.lettres.len() + self.ce_qui_manque(retour).miennes.len() + 1",
+  "avant": "etais.combien_manquent(&retour.lettres)",
+  "apres": "retour.lettres.len() + 1",
   "cmd": [
    "cargo",
    "test",

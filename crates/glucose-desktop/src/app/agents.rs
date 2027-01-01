@@ -47,7 +47,7 @@ pub struct Agents {
     /// elle est ouverte, l'est chez lui.
     pub(crate) porte_d_un_autre: Option<String>,
     /// L'accord de l'utilisateur, par agent, jusqu'à la fermeture de Glucose.
-    accords: HashMap<String, bool>,
+    pub(in crate::app) accords: HashMap<String, bool>,
     /// Le dernier appel servi à un programme de cette machine : son nom, et quand (secondes depuis
     /// 1970). Depuis l'ouverture de Glucose seulement, comme ces accords.
     servis: HashMap<String, u64>,

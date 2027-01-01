@@ -2,21 +2,29 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.55** — une interface plus calme, à l'essai, et d'autres lumières. Rien ne s'allume sans vous.
+**Ce qui change depuis la 2.0.4-beta.57** — l'on voit qui a accès à un document ; un document se jette et se reprend ; Glucose pèse moins, au téléphone surtout ; et un document qui le fait tomber ne l'empêche plus de s'ouvrir.
 
-**Si vous venez d'avant** : votre écran reste celui que vous connaissez, et vos documents sont les mêmes dans les deux interfaces.
+**Vos documents**
+* **« Partager » dit qui voit le document** : une ligne par personne, présente ou non ; les IA et les programmes qui peuvent le lire ; et, si vous avez quitté le partage, que les autres, eux, y sont encore.
+* **Il sait arrêter le partage.** Chacun garde ce qu'il a déjà. Si le réseau tombe avant la réponse, Glucose le dit au lieu de promettre. Le code qui permet tout l'annonce avant d'exister.
+* **« Jeter ce document »** l'envoie à la corbeille de l'ordinateur ; au téléphone, parmi les documents jetés. Sans corbeille, Glucose refuse : rien n'est effacé à la place. C'est tout en bas du menu : clic droit dans le vide, ou deux touchers au téléphone ; dans la nouvelle interface, sous le nom du document.
+* **« Reprendre » le rend**, avec son partage. Jeter un document partagé ne l'enlève pas aux autres : Glucose vous le rappelle.
+* **« Supprimer » a sa place à lui** : il ne se met plus là où « Entourer » se trouvait, dans la nouvelle interface. Supprimer plusieurs blocs le dit, avec « Annuler » à côté.
+* **Un texte supprimé par l'un et récrit par l'autre, sans se voir** : chacun lit ce qui s'est passé, et où le retrouver.
 
-* **L'interface neuve : *Réglages → Essais…*** Six mots en bas, le nom du document en haut, le reste rangé derrière. **On en revient au même endroit** : la même ligne l'éteint, tout de suite. « L'ancienne interface », sous le nom du document, aussi. Elle peut encore changer ; au téléphone, nous ne l'avons touchée que sur un appareil imité.
-* **D'autres lumières, au même endroit** : une fenêtre éclairée derrière le texte choisi, un papier clair, la trace de ce qu'on a effacé… Tout est éteint au départ.
-* **Relier est plus simple.** L'outil Flèche en main, touchez un texte, puis l'autre. Ou tirez le « + » qui paraît à côté du bloc choisi.
-* **Un texte peut changer de contour** : rond, carré, pointillé ou nu, à côté des couleurs. Un document qui en porte un ne s'ouvre plus avec une version d'avant la beta.55.
-* **Chercher trouve aussi un mot mal écrit**, montre vos notes avant celles des IA, et trouve ce que Glucose sait faire. Sa dernière ligne, « Allumer », éclaire tous les textes qui portent le mot.
-* **« 2 réponses »** vous dit qu'on a répondu à un de vos textes, et vous y mène.
-* **Un texte reçu pendant que Glucose était derrière une autre application ne revient plus en double sous votre nom.**
-* **Une photo partagée vers Glucose depuis le téléphone ne se perd plus** si Android le ferme avant qu'elle soit enregistrée : elle est là à l'ouverture suivante.
-* **Ce que vous choisissez part seul.** Exporter un texte en Markdown emportait tout le tableau. Exporter une membrane emporte tout ce qu'elle contient.
-* **`Ctrl+Z` dans un texte ne reprend que ce que vous venez d'écrire là.** Un seul effaçait aussi ce que vous aviez écrit plus loin.
-* **Un post-it grandit quand on y écrit**, et un texte coupé dit combien de lignes manquent.
+**Il pèse moins, et ne tombe plus deux fois**
+* **Derrière une autre application, Glucose rend la mémoire de ses photos.** Android le fermait pour la reprendre. Les photos se relisent quand vous revenez.
+* **Ses lettres ne se préparent plus toutes d'avance**, seulement celles qu'on voit : environ 45 Mo de moins sur ordinateur, 60 sur un téléphone virtuel.
+* **Sous Linux, la mémoire de l'ouverture revient au système** : 26 Mo de moins sur un vrai document, 100 sur cent mille textes.
+* **Un document qui a fait tomber Glucose ne se rouvre plus tout seul.** Au lancement suivant, Glucose le dit et vous laisse choisir : le rouvrir, ou plus tard. Le document n'est pas touché.
+* **Un document trop grand pour la mémoire libre ne s'ouvre pas, et Glucose dit pourquoi.** Il reste intact. Un document que cet appareil a déjà ouvert s'ouvre toujours. Coller, ou entrer dans un partage, demande aussi d'abord si la place suffit.
+
+**À l'écran**
+* **Une photo que la carte graphique ou le disque refuse est redemandée**, au lieu de laisser un trou.
+* **Un tableau de très nombreuses colonnes se lit** : trop serré pour son bloc, il s'écrit comme il a été tapé. L'élargir rend la grille.
+* **Raccourcir un texte rend toujours ses voisins à la même place.** Il arrivait, rarement, qu'ils reviennent ailleurs.
+* **La fenêtre de lumière a trois couleurs au choix**, dans *Réglages → Essais…*. Dix mille formules sur une ligne se collent sans attendre.
+* **Au téléphone**, le premier nom du chemin se touche ; « Recadrer » est au milieu de la rangée d'une photo, et dit « Fini » quand il est armé. Après « Annuler », le message dit « Geste annulé ».
 
 **Installer sur Mac, toujours à l'essai**
 
@@ -29,8 +37,10 @@
 * **Vous aviez déjà Glucose sur ce Mac ?** Cette version-là (la 1) ne vous proposera pas celle-ci : téléchargez-la ici, puis remplacez l'ancienne dans Applications.
 * **Ce qui est essayé**, sur quatre Mac de GitHub (macOS 15 et 26, puces Apple et Intel) : ouvrir, écrire, rouvrir ; et sur trois d'entre eux, passer d'une version à la suivante ; celui à puce Intel sous macOS 26 y met parfois plusieurs minutes, ou n'y arrive pas (voir les défauts connus). **Ce qui ne l'est pas** : l'application glissée à la main dans Applications, et ces trois pas faits par une main, le pavé tactile, un macOS plus ancien. Si vous avez un Mac, [dites-nous ce que vous voyez](https://github.com/shazamifius/GlucoseGit/discussions).
 
-**Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci, sauf ceux où vous avez choisi un contour : il leur faut la beta.55. Une version d'avant la beta.13 n'en ouvre aucun, et dans un document partagé, elle ne voit pas les textes neufs.
+**Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** La beta.34 ouvre les documents de celle-ci, sauf ceux où vous avez choisi un contour ou éteint un halo : il leur faut la beta.55. Une version d'avant la beta.13 n'en ouvre aucun, et dans un document partagé, elle ne voit pas les textes neufs.
 
+* **Vous venez de la beta.56 ou d'avant ?** La [2.0.4-beta.57](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.57) ne se fige plus quand on revient dans un document partagé, même après un mois d'absence, garde vos réglages au téléphone, et propose d'elle-même la nouvelle interface. **Elle ferme aussi quatre défauts de sécurité, alors mettez à jour** : sous Windows, Glucose pouvait charger une bibliothèque qui n'était pas celle du système ; un fichier copié par une autre application pouvait lui faire contacter un autre ordinateur sans vous le demander ; sous Linux, des fichiers de passage vivaient dans un dossier commun à tous les comptes ; et votre clé de Gemini pouvait partir ailleurs que chez Google. Sa page dit le reste.
+* **Vous venez de la beta.55 ou d'avant ?** La [2.0.4-beta.56](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.56) apporte une interface plus calme et d'autres lumières, à allumer dans *Réglages → Essais…*, relie deux textes en deux touches, et retrouve un mot mal écrit. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.54 ou d'avant ?** Depuis la [2.0.4-beta.55](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.55), ce que vous écrivez au téléphone n'attend plus vos photos, deux personnes qui récrivent le même texte gardent leurs deux versions, et chaque document a sa conversation avec l'IA. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.53 ou d'avant ?** La [2.0.4-beta.54](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.54) ne se ferme plus quand on fait défiler un long texte qui contient un tableau ou un trait, suit un document déplacé pendant qu'on y écrit, finit d'écrire avant qu'Android ne ferme Glucose, et rend une mise à jour interrompue sans danger sous Windows. Sa page dit tout ce qu'elle a changé.
 * **Vous venez de la beta.52 ou d'avant, sur un téléphone à puce PowerVR ?** La [2.0.4-beta.53](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.53) n'y dessine plus par Vulkan, par prudence : un de ces téléphones s'est figé en entier. Sa page dit tout ce qu'elle a changé.

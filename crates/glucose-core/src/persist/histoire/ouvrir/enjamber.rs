@@ -303,8 +303,8 @@ pub(super) fn ranger_l_abimee(
 }
 
 /// Le rang `rang` est-il un geste abîmé ? Il ne se relit pas : ses octets ne sont pas sûrs.
-pub(super) fn abime(o: &Ouvert, rang: usize) -> CoreResult<()> {
-    if o.abimees.iter().any(|a| a.geste == Some(rang)) {
+pub(super) fn abime(abimees: &[Abimee], rang: usize) -> CoreResult<()> {
+    if abimees.iter().any(|a| a.geste == Some(rang)) {
         return Err(CoreError::DeserializationError(
             "un geste de l'histoire est abîmé : ce point du passé est inaccessible".to_string(),
         ));

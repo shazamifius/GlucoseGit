@@ -30,6 +30,14 @@
 //! Chaque cellule se coupe alors dans sa colonne ; une rangée a la hauteur de sa plus haute
 //! cellule, et ses lignes visuelles portent, chacune, la ligne de même rang de chaque cellule.
 //!
+//! # TABLE-6 — trop de colonnes : le tableau s'écrit comme on l'a tapé (fiche 737)
+//!
+//! Les vides entre les colonnes ne rétrécissent pas. Trop nombreuses, elles devenaient **plus étroites qu'une de leurs lettres** : les
+//! mots tombaient une lettre par ligne, et le tableau sortait du nœud sans le dire. La grille n'aide alors plus personne : les rangées
+//! se coupent comme un paragraphe, barres comprises. Tout se lit encore, et élargir le nœud rend la grille.
+//!
+//! Une formule ne se coupe jamais : tant qu'il reste une place entre les vides, un tableau qui en porte garde sa grille.
+//!
 //! Au repos seulement : en édition, une rangée est sa source, barres comprises, coupée comme
 //! un paragraphe (MODE-1 — les signes reviennent quand on corrige).
 
@@ -85,15 +93,16 @@ impl Cellule<'_> {
             .avance((typo, corps), at, (ch, self.face(at, mode)))
     }
 
-    /// **Ses deux largeurs** (TABLE-3) : son mot le plus large — là où [`wrap_paragraph`] ne
+    /// **Ses deux largeurs, et sa lettre la plus large** (TABLE-3, TABLE-6) : son mot le plus large — là où [`wrap_paragraph`] ne
     /// coupe pas, entre deux espaces — et sa largeur sur une seule ligne. Les avances
     /// s'additionnent dans l'ordre où la coupe les additionne : une colonne large de son
     /// minimum ne coupe aucun mot.
-    fn largeurs(&self, outils: (&Typography, f32, TextMode)) -> (f32, f32) {
-        let (mut mot, mut minimale, mut naturelle) = (0.0f32, 0.0f32, 0.0f32);
+    fn largeurs(&self, outils: (&Typography, f32, TextMode)) -> [f32; 3] {
+        let (mut mot, mut minimale, mut naturelle, mut lettre) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
         for (at, ch) in crate::typography::signes::signes(self.texte) {
             let a = self.avance(outils, at, ch);
             naturelle += a;
+            lettre = lettre.max(a);
             mot = if ch == ' ' && !self.atomes.colle(at) {
                 0.0
             } else {
@@ -101,7 +110,7 @@ impl Cellule<'_> {
             };
             minimale = minimale.max(mot);
         }
-        (minimale, naturelle)
+        [minimale, naturelle, lettre]
     }
 }
 
@@ -121,19 +130,26 @@ pub(super) fn layout_table(
     let outils = (typography, bx.body, mode);
 
     let colonnes = rangees.iter().map(Vec::len).max().unwrap_or(0);
-    let (mut minimales, mut naturelles) = (vec![0.0f32; colonnes], vec![0.0f32; colonnes]);
+    let mut mesures = [0, 1, 2].map(|_| vec![0.0f32; colonnes]);
     for (row, cellules) in rows.iter().zip(&rangees) {
         if row.kind.silent() {
             continue;
         }
         for (c, cellule) in cellules.iter().enumerate() {
-            let (minimale, naturelle) = cellule.largeurs(outils);
-            minimales[c] = minimales[c].max(minimale);
-            naturelles[c] = naturelles[c].max(naturelle);
+            for (mesure, large) in mesures.iter_mut().zip(cellule.largeurs(outils)) {
+                mesure[c] = mesure[c].max(large);
+            }
         }
     }
+    let [minimales, naturelles, lettres] = mesures;
     let gouttieres = gouttiere * colonnes.saturating_sub(1) as f32;
     let largeurs = repartir(&minimales, &naturelles, (bx.usable - gouttieres).max(0.0));
+    let etroite = largeurs.iter().zip(&lettres).any(|(l, lettre)| l < lettre);
+    let des_formules = (rangees.iter().flatten()).any(|c| c.atomes.y_en_a());
+    if etroite && (!des_formules || gouttieres >= bx.usable) {
+        let outils = (typography, math);
+        return super::poser_les_blocs(out, outils, source, rows, bx, TextMode::Source);
+    }
     // En corps de la ligne (TABLE-2) : le taquet suit le zoom sans le connaître.
     let taquets: Vec<f32> = (0..colonnes)
         .map(|c| (largeurs[..c].iter().sum::<f32>() + gouttiere * c as f32) / bx.body)

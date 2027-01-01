@@ -56,7 +56,7 @@ mod tags;
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
 use crate::types::{AssetStore, Project};
-use bytes::{Reader, Writer};
+use bytes::{Reader, Reste, Writer};
 use container::Section;
 use manifest::{AssetEntry, Manifest};
 use std::collections::HashMap;
@@ -233,8 +233,19 @@ pub fn decode_document(payload: &[u8]) -> CoreResult<Project> {
 
 /// Relit un document nu écrit au schéma `version`.
 pub fn decode_document_v(payload: &[u8], version: u16) -> CoreResult<Project> {
-    let mut r = Reader::new(payload);
-    let mut project = document::read_project(&mut r, version)?;
+    decode_document_dans(payload, version, &mut Reste::entier())
+}
+
+/// Le même, dans la place qui `reste` : elle en sort entamée, que le document y tienne ou non.
+pub(crate) fn decode_document_dans(
+    payload: &[u8],
+    version: u16,
+    reste: &mut Reste,
+) -> CoreResult<Project> {
+    let mut r = Reader::avec(payload, *reste);
+    let lu = document::read_project(&mut r, version);
+    *reste = r.reste();
+    let mut project = lu?;
     r.finish()?;
     project.ramener_en_lisant();
     Ok(project)
@@ -323,8 +334,13 @@ pub fn encode_avec(
 /// ([`histoire::ouvrir`] sur le fichier). Elle sert à relire d'un bloc — les épreuves, les
 /// outils.
 pub fn decode(file: &[u8]) -> CoreResult<GlucoseFile> {
+    decode_dans(file, usize::MAX)
+}
+
+/// Le même, si ses nœuds tiennent dans `place` octets de mémoire (🐞 540) : sinon [`CoreError::PasLaPlace`].
+pub fn decode_dans(file: &[u8], place: usize) -> CoreResult<GlucoseFile> {
     container::parse(file)?;
-    let ouvert = histoire::ouvrir(&mut std::io::Cursor::new(file))?;
+    let ouvert = histoire::ouvrir_dans(&mut std::io::Cursor::new(file), place)?;
     let assets = rebuild_assets(file, &ouvert)?;
     Ok(GlucoseFile {
         origines: ouvert.provenances.origines_de(&ouvert.projet),

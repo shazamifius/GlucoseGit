@@ -139,12 +139,16 @@ pub enum Suite {
     Oublier(std::path::PathBuf),
     /// Un document reçu d'une autre application, déjà rangé : « oui » l'ouvre.
     OuvrirLeRecu(std::path::PathBuf),
+    /// Ce document faisait tomber Glucose : « oui » le rouvre (🐞 590).
+    Rouvrir(std::path::PathBuf),
     /// Ce qu'on fait de ce document, après un appui long dans la liste (DOCUMENTS-2).
     Gerer(std::path::PathBuf),
     /// Le renommer, du nom écrit dans le champ.
     Renommer(std::path::PathBuf),
-    /// Le supprimer — c'est définitif.
-    Supprimer(std::path::PathBuf),
+    /// Les documents jetés, au téléphone : où est chacun, dans l'ordre montré (fiche 732).
+    Jetes(Vec<std::path::PathBuf>),
+    /// Les effacer pour de bon.
+    ViderLesJetes,
     /// Le travail non enregistré, quand la fenêtre se ferme ; puis ce qui suit la fermeture
     /// (SAVE-3, POPUP-1).
     Fermer(crate::persist::close::Apres),

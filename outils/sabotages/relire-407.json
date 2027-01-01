@@ -122,8 +122,8 @@
  {
   "nom": "407 : les lettres venues pendant la relecture se perdent",
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
-  "avant": "Arc::make_mut(&mut self.gestes).append(&mut self.arrivees);",
-  "apres": "self.arrivees.clear();",
+  "avant": "for (n, geste, de) in self.arrivees.drain(..) {",
+  "apres": "for (n, geste, de) in self.arrivees.drain(..).take(0) {",
   "cmd": [
    "cargo",
    "test",
@@ -184,21 +184,6 @@
   "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/relire.rs",
   "avant": "(1..*combien).contains(&self.arrivees.len())",
   "apres": "!self.arrivees.is_empty() && *combien > 0",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "relire_407"
-  ]
- },
- {
-  "nom": "407 : la boucle tourne en attendant le fil",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
-  "avant": ".is_some_and(|r| r.se_relit())",
-  "apres": ".is_some_and(|r| r.se_relit() && false)",
   "cmd": [
    "cargo",
    "test",

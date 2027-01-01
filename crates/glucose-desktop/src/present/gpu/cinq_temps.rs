@@ -152,6 +152,8 @@ fn preparer_la_scene(
         p.scene.ouvrir();
     }
     let a_preparer = &confie.a_preparer[..];
+    let ecran = (dessous.width() as f32, dessous.height() as f32);
+    p.scene.voir_l_ecran(ecran);
     p.scene.demander_les_textes(confie, &textures);
     p.scene.assurer(
         &p.device,
@@ -168,7 +170,6 @@ fn preparer_la_scene(
     // qui la précédait, exactement comme `occlusion` (fiche 19 § 4.4) et `recolte` (fiche 22
     // § 5.4). Trois fois le même piège, et trois fois il a désigné le mauvais coupable.
     crate::perf::stage("textures");
-    let ecran = (dessous.width() as f32, dessous.height() as f32);
     let propose = confie
         .lot_propose
         .map(|numero| (numero, confie.photos.len()));

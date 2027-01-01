@@ -166,7 +166,7 @@
   },
   {
     "nom": "B1 — ce qui passe part avant l'« à jour »",
-    "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+    "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
     "avant": "        if !a_jour {\n            return Ok(());\n        }\n        let sorte",
     "apres": "        let sorte",
     "cmd": [
@@ -181,7 +181,7 @@
   },
   {
     "nom": "B1 — une demande se dit « photo » (la salle refuserait celle d'un lecteur)",
-    "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+    "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
     "avant": "let sorte = if photo { \"photo\" } else { \"demande\" };",
     "apres": "let sorte = \"photo\";",
     "cmd": [

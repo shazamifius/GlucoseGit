@@ -1,13 +1,16 @@
 //! Ce que le canevas partagé dit des gestes que la salle a sautés (🐞 83, fiche 337).
 
 use super::croisements::{
-    ce_qui_est_a_cote, ce_qui_est_revenu, ce_qui_est_supprime, ce_qui_n_a_pas_tenu,
+    ce_qui_devait_rester, ce_qui_est_a_cote, ce_qui_est_parti_sans_etre_vu, ce_qui_est_revenu,
+    ce_qui_est_supprime, ce_qui_m_est_revenu, ce_qui_n_a_pas_tenu,
 };
 use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::ui::toast::Toast;
+use glucose_core::store::journal::par_propriete::du_noeud_s_il_y_est;
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::Croisement;
+use std::collections::HashSet;
 
 /// **Le refus de la salle à un code qui ne fait que lire** (`outils/porte/src/salle.js`) : le seul
 /// qu'un geste valide puisse recevoir, et il vaut pour tous les suivants.
@@ -107,16 +110,41 @@ impl GlucoseApp {
         }
     }
 
+    /// **Ce qui est supprimé ou revenu sans que l'un ait vu l'autre** (🐞 568), en phrases, et les nœuds dont elles parlent. Revenu
+    /// depuis, un nœud supprimé n'a manqué à personne ; supprimé de nouveau, un nœud revenu non plus.
+    fn dire_les_suppressions_croisees(&mut self) -> (Vec<String>, HashSet<String>) {
+        let Some(p) = self.store.partage.as_mut() else {
+            return Default::default();
+        };
+        let mut remis = std::mem::take(&mut p.remis_par_un_autre);
+        let mut partis = std::mem::take(&mut p.supprimes_sans_voir);
+        let dont = partis.iter().map(|s| s.id.clone()).collect();
+        let projet = &self.store.project;
+        let la = |id: &String| du_noeud_s_il_y_est(projet, id).is_some();
+        remis.retain(|r| la(&r.id));
+        partis.retain(|s| !la(&s.id));
+        let phrases = ce_qui_m_est_revenu(&remis, projet)
+            .into_iter()
+            .chain(ce_qui_est_parti_sans_etre_vu(&partis, &self.ui.clavier));
+        (phrases.collect(), dont)
+    }
+
     /// **Ce que les autres viennent de changer ici** : une membrane revenue parce qu'un de mes rideaux personnels y vit,
     /// un nœud revenu avec mes mots, un onglet supprimé avec eux, puis ce qui n'a pas tenu. Des premiers, la rencontre dirait qu'on les a
     /// remplacés : elle se tait.
     pub(crate) fn dire_les_croisements(&mut self, mut croises: Vec<Croisement>, defaits: usize) {
         let p = self.store.partage.as_mut();
-        let (revenues, mots, mut perdus, a_cote) = p.map_or_else(Default::default, |p| {
+        let (revenues, mots, mut perdus, (rendus, a_cote)) = p.map_or_else(Default::default, |p| {
             let portes = std::mem::take(&mut p.portes_reposees);
             let mots = std::mem::take(&mut p.mots_reposes);
             let perdus = std::mem::take(&mut p.onglets_perdus);
-            (portes, mots, perdus, std::mem::take(&mut p.versions_a_cote))
+            let a_cote = std::mem::take(&mut p.versions_a_cote);
+            (
+                portes,
+                mots,
+                perdus,
+                (std::mem::take(&mut p.rendus), a_cote),
+            )
         });
         // Remis entre-temps : il n'a manqué à personne.
         perdus.retain(|o| self.store.board(&o.id).is_none());
@@ -125,15 +153,21 @@ impl GlucoseApp {
                 || mots.iter().any(|(id, _)| id == nom)
                 || perdus.iter().any(|o| o.id == *nom)
         };
-        croises.retain(|c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if revenu(nom)));
+        let (suppressions, dont) = self.dire_les_suppressions_croisees();
+        let deja_dit = |nom: &String| revenu(nom) || dont.contains(nom);
+        croises.retain(|c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if deja_dit(nom)));
         let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
         let mots = ce_qui_est_revenu(&mots, &self.store.project);
         let supprime = ce_qui_est_supprime(&perdus, &self.ui.clavier);
         let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits, &self.ui.clavier);
         let rideaux = self.dire_les_rideaux();
         let (range, bouton) = self.dire_les_rangements_retires().unzip();
+        let rendus = ce_qui_devait_rester(&rendus);
         let a_cote = ce_qui_est_a_cote(&a_cote, &self.store.project);
-        let phrases: Vec<String> = (porte.into_iter().chain(mots).chain(supprime).chain(reste))
+        let phrases: Vec<String> = (porte.into_iter().chain(mots).chain(supprime))
+            .chain(suppressions)
+            .chain(reste)
+            .chain(rendus)
             .chain(a_cote)
             .chain(range)
             .chain(rideaux)

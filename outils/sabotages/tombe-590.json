@@ -1,0 +1,227 @@
+[
+ {
+  "nom": "590 : le lancement ne guette rien",
+  "fichier": "crates/glucose-desktop/src/demarrage.rs",
+  "avant": "    app.guetter_les_chutes();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : le tombé se rouvre seul",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
+  "avant": "true => (None, Some(chemin.clone())),",
+  "apres": "true => (premier, None),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : le tombé ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "            self.dire_le_tombe(chemin);\n",
+  "apres": "            let _ = chemin;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : ce qui s'ouvre ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": "        self.lancement.tombes.j_ouvre(chemin);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : un refus passe pour une chute",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/en_cours.rs",
+  "avant": ".inspect_err(|_| self.lancement.tombes.il_tient())?",
+  "apres": ".inspect_err(|_| ())?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : passer derrière passe pour une chute",
+  "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "        self.lancement.tombes.il_tient();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : quitter passe pour une chute",
+  "fichier": "crates/glucose-desktop/src/app/fin.rs",
+  "avant": "        self.lancement.tombes.il_tient();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : arrivé à l'écran, il reste tombé",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "                    self.lancement.tombes.il_tient();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : celui qui tient efface les autres",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
+  "avant": "tombes.retain(|t| *t != chemin);",
+  "apres": "tombes.clear();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : un geste ne le rouvre pas",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
+  "avant": "Suite::Rouvrir(chemin) if oui => self.rouvrir_le_tombe(chemin),",
+  "apres": "Suite::Rouvrir(chemin) if oui => drop(chemin),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : demandé de la main, il attend",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "Some(_) => (attentes.premier, None),",
+  "apres": "Some(_) => self.sans_le_tombe(attentes.premier),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : un brouillon s'ouvre comme un document",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
+  "avant": "true => self.reprendre_un_brouillon_libere(&chemin),",
+  "apres": "true => self.laisser_puis(crate::persist::close::Ensuite::Ouvrir(chemin)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : il tient avant que ses photos soient là",
+  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+  "avant": "entiere && self.renderer.magasin.en_travail() == 0;",
+  "apres": "entiere;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : le recensement relit le tombé",
+  "fichier": "crates/glucose-desktop/src/recensement.rs",
+  "avant": "if tombe::attend(glucose, &chemin) {",
+  "apres": "if false && tombe::attend(glucose, &chemin) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ },
+ {
+  "nom": "590 : la vignette relit le tombé",
+  "fichier": "crates/glucose-desktop/src/persist/recents/vignettes.rs",
+  "avant": "if glucose.is_some_and(|g| crate::persist::reprise::tombe::attend(g, document)) {",
+  "apres": "if false && glucose.is_some_and(|g| crate::persist::reprise::tombe::attend(g, document)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tombe_590"
+  ]
+ }
+]

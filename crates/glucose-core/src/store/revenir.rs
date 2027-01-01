@@ -7,6 +7,7 @@
 //! devient mon geste**, qui part comme les autres et se défait par `Ctrl+Z`. Le document montré est
 //! alors exactement *la salle, plus mes gestes en attente* (CLIENT-1).
 
+mod ailleurs;
 pub(super) mod appartient;
 pub(super) mod ecarts;
 mod garde;
@@ -24,6 +25,7 @@ use super::participation::mes_mots::{mots, sont_neufs};
 use super::participation::recouverts::A_COTE;
 use super::Store;
 use crate::types::{Annotation, Board, BoardImage, Project};
+pub use ailleurs::DAvant;
 pub use ecarts::Touches;
 pub use relecture::{Connu, Relecture};
 use std::collections::{HashMap, HashSet};
@@ -130,19 +132,7 @@ impl Store {
         self.revient = true;
         let mut relue = self.finir_la_relecture(relue, &salle);
         let touches = relue.ce_que_j_ai_touche(ecrivain);
-        let mut ancetre = match relue.passe_commun() {
-            Some((commun, autrement)) => {
-                if let Some(lu) = autrement {
-                    self.relire_comme_aujourd_hui(lu, commun.clone());
-                }
-                commun
-            }
-            None => sans_ancetre(&self.project, &relue.la_bas.projet),
-        };
-        let mut la_bas = std::mem::replace(&mut relue.la_bas.projet, Project::new(""));
-        // Ce qui ne diffère que d'une décimale n'a changé ni ici, ni là-bas (🐞 355).
-        la_bas.garder_les_decimales_de(&self.project);
-        ancetre.garder_les_decimales_de(&self.project);
+        let (mut ancetre, mut la_bas) = self.l_ancetre_et_la_salle(&mut relue);
         let repris = self.accorder_mes_rideaux(&la_bas, &mut ancetre);
         // Un rideau d'avant les noms en prend un, loin de la salle ; ceux qu'elle connaît, une fois rentré.
         let connus = self.noms_connus_de(&[&la_bas, &ancetre]);
@@ -155,7 +145,11 @@ impl Store {
         let venues = salle.gestes.iter().filter(|g| !relue.contient(g.0));
         venu::apprendre_ce_qui_est_venu(&mut ancetre, &self.project, venues.map(|g| &g.1));
         ancetre.garder_les_decimales_de(&self.project);
-        let fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
+        let mut fusion = self.fondre_avec_les_rideaux(&ancetre, &la_bas);
+        let mut rendus = Vec::new();
+        if ecrivain {
+            rendus = self.ce_qui_s_ouvre_au_retour(&salle, &relue, &mut fusion);
+        }
         let versions = self.ce_qui_se_pose_a_cote(&fusion, &ancetre, &la_bas);
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
@@ -168,7 +162,7 @@ impl Store {
         self.resync_next_id();
         let entre = self.rentrer(marque, ecrivain, salle.n);
         if let Some(p) = self.partage.as_mut() {
-            p.morts = relue.la_bas.morts;
+            (p.morts, p.rendus) = (relue.la_bas.morts, rendus);
             p.rideaux_repris.extend(repris);
         }
         let mut voulu = fusion.projet;
@@ -183,6 +177,7 @@ impl Store {
         self.reposer_mes_portes(portes);
         self.separer_ceux_qui_restent_ouverts();
         let rapatries = self.rapatrier_mes_rideaux();
+        self.repartir_d_une_pile_vide();
         self.rideaux_retires.clear();
         self.revient = false;
         entre.then_some(Revenu {
@@ -195,6 +190,24 @@ impl Store {
             de_l_absence,
             ecarts,
         })
+    }
+
+    /// **Notre passé commun, et ce que la salle est devenue** : les deux aux décimales d'ici.
+    fn l_ancetre_et_la_salle(&mut self, relue: &mut Relecture) -> (Project, Project) {
+        let mut ancetre = match relue.passe_commun() {
+            Some((commun, autrement)) => {
+                if let Some(lu) = autrement {
+                    self.relire_comme_aujourd_hui(lu, commun.clone());
+                }
+                commun
+            }
+            None => sans_ancetre(&self.project, &relue.la_bas.projet),
+        };
+        let mut la_bas = std::mem::replace(&mut relue.la_bas.projet, Project::new(""));
+        // Ce qui ne diffère que d'une décimale n'a changé ni ici, ni là-bas (🐞 355).
+        la_bas.garder_les_decimales_de(&self.project);
+        ancetre.garder_les_decimales_de(&self.project);
+        (ancetre, la_bas)
     }
 
     /// Mes versions que la fusion n'a pas gardées, et dont les mots seraient perdus.

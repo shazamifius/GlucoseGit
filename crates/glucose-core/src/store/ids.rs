@@ -182,11 +182,13 @@ impl Store {
         self.fenetre_des_liens = None;
         self.prete = None;
         self.resync_next_id();
-        self.raccrocher_les_rideaux();
+        let raccroche = self.raccrocher_les_rideaux();
         let repaired = self.repair_domain_assignments();
         // Un document qui sort du monde y est ramené, hors du journal, et la porte le dit
         // (fiche 405 § 6.4). La caméra et les signets s'y arrêtent au bord.
-        self.ramenes_au_monde = self.project.ramener_au_monde();
+        let (ramenes, ramene) = self.project.ramener_et_savoir();
+        self.ramenes_au_monde = ramenes;
+        self.remis_d_aplomb = raccroche || repaired > 0 || ramene;
         // JRN-2 : l'état vient d'être remplacé en dehors du journal ; ses index ne décrivent
         // plus rien. On vide plutôt que de garder une pile qui ment.
         self.journal.clear();

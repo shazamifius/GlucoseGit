@@ -148,9 +148,9 @@ fn recouvert_566_rien_a_garder_ne_pose_rien() {
     };
     let cas: [(Geste, Geste, &str); 5] = [
         (
-            |s| ecrire(s, "Bob, puis Alice"),
-            |s| ecrire(s, "Bob "),
-            "déjà dedans",
+            |s| ecrire(s, "pareil"),
+            |s| ecrire(s, "pareil "),
+            "une espace au bout",
         ),
         (
             |s| ecrire(s, "pareil"),
@@ -252,4 +252,27 @@ fn recouvert_566_l_onglet_rendu_recoit_la_version_de_l_autre() {
         .collect();
     dits.sort_unstable();
     assert_eq!(dits, ["Alice", "Bob"]);
+}
+
+/// **Le texte de l'autre se trouve dans le mien par hasard** (🐞 575) : je ne l'avais pas vu. Il se pose à côté, mot entier ou non.
+#[test]
+fn recouvert_566_un_texte_contenu_dans_un_autre_se_pose_aussi() {
+    for (alice_dit, bob_dit) in [
+        ("annonce faite, on y va demain", "non"),
+        ("non merci", "non"),
+        ("Bob, puis Alice", "Bob"),
+        ("Bob", "Bob, puis Alice"),
+    ] {
+        let (mut salle, mut alice, mut bob) = un_texte();
+        ecrire(&mut alice, alice_dit);
+        alice.partager_les_gestes();
+        ecrire(&mut bob, bob_dit);
+        salle.poster(&mut bob);
+        salle.livrer(&mut bob);
+        se_parler(&mut salle, &mut [&mut alice, &mut bob]);
+        for (place, a_cote) in [a_l_ecran(&alice), a_l_ecran(&bob)] {
+            let a_cote: Vec<_> = a_cote.iter().map(|(dit, _)| dit.as_str()).collect();
+            assert_eq!((place.as_str(), a_cote), (alice_dit, vec![bob_dit]));
+        }
+    }
 }

@@ -16,17 +16,11 @@ impl Suite {
             // Un rang pair autorise un agent remis à plus tard, un impair le refuse.
             Suite::OublierLesAgents => matches!(reponse, Reponse::Choix(n) if n % 2 == 0),
             Suite::OuvrirMonRideau(_) => choisie,
-            Suite::Collaborer => {
-                let famille = matches!(
-                    reponse,
-                    Reponse::De(Famille::IaPermise | Famille::AppareilARouvrir, _)
-                );
-                oui || famille
-            }
+            Suite::Collaborer => oui || donne_un_acces(reponse),
             Suite::PortePublique
             | Suite::Telemetrie
             | Suite::Certificats
-            | Suite::Supprimer(_)
+            | Suite::ViderLesJetes
             | Suite::EmporterUnRideau(_)
             | Suite::Reparer
             | Suite::Script(_)
@@ -37,7 +31,9 @@ impl Suite {
             | Suite::CEstMoi { .. }
             | Suite::Oublier(_)
             | Suite::OuvrirLeRecu(_)
+            | Suite::Rouvrir(_)
             | Suite::Gerer(_)
+            | Suite::Jetes(_)
             | Suite::Renommer(_)
             | Suite::Fermer(_)
             | Suite::Laisser(_)
@@ -85,6 +81,14 @@ impl Suite {
             | Suite::Chemin(_) => false,
         }
     }
+}
+
+/// Permettre une IA, rouvrir un appareil : c'est lui donner un accès.
+fn donne_un_acces(reponse: Reponse) -> bool {
+    matches!(
+        reponse,
+        Reponse::De(Famille::IaPermise | Famille::AppareilARouvrir, _)
+    )
 }
 
 impl Question {

@@ -38,7 +38,7 @@ defaut = re.search(r"^_ => (\\{.*\\})$", source, re.M) or re.search(r"fn f\\(\\)
 corps = bras.get(n, defaut[1])
 print("running 1 test")
 if corps == "{ 77 }":
-    open("../../dort", "w").write(str(os.getpid())); import time; time.sleep(60)
+    open("../../dort", "w").write(str(os.getpid())); open("../../dorts", "a").write("x"); import time; time.sleep(60)
 if corps == "{ 1 }" and "const C: u32 = 1;" in tout:
     print("test vaut_un ... ok\\ntest result: ok. 1 passed; 0 failed")
 else:
@@ -73,11 +73,12 @@ class Deroulement(unittest.TestCase):
         with open(os.path.join(self.arbre, ou), "w", encoding="utf-8") as f:
             f.write(quoi)
 
-    def jouer(self, *paires):
+    def jouer(self, *paires, marge="120"):
         self.ecrire("s.json", json.dumps([{"nom": f"n{i}", "fichier": "crates/c/src/lib.rs", "avant": a, "apres": b,
                                            "cmd": ["cargo", "test", "-p", "c", "--lib", "--", "vaut"]} for i, (a, b) in enumerate(paires)]))
         p = subprocess.run([sys.executable, os.path.join(self.arbre, "outils", "saboter.py"), "--ensemble", "s.json"], cwd=self.arbre, capture_output=True, text=True,
-                           env={**os.environ, "PATH": os.path.join(self.arbre, "bin") + ":" + os.environ["PATH"]}, timeout=60)
+                           env={**os.environ, "PATH": os.path.join(self.arbre, "bin") + ":" + os.environ["PATH"],
+                                "SABOTEUR_MARGE": marge}, timeout=60)
         with open(os.path.join(self.arbre, "crates/c/src/lib.rs"), encoding="utf-8") as f:
             self.assertEqual(f.read(), SOURCE, "le code est revenu")
         with open(os.path.join(self.arbre, "compilations")) as f:
@@ -103,6 +104,14 @@ class Deroulement(unittest.TestCase):
         code, dit, _ = self.jouer(("C: u32 = 1;", "C: u32 = 2;"), ("{ 1 }", "{ 2 }"))
         self.assertEqual(code, 0, dit)
         self.assertRegex(dit, r"n0 +TOMBE : vaut_un +\[à part : hors d'une fonction")
+
+    def test_sans_fin_il_s_arrete_une_fois_compte_comme_vu_et_se_dit(self):
+        code, dit, n = self.jouer(("{ 1 }", "{ 77 }"), ("{ 1 }", "{ 2 }"), marge="2")
+        self.assertEqual((code, n), (0, 1), dit)
+        with open(os.path.join(self.arbre, "dorts")) as f:
+            self.assertEqual(f.read(), "x", "rejoué, il tient la machine une fois de plus")
+        self.assertRegex(dit, r"n0 +NE FINIT PAS \(arrêté après \d s\) : vaut_un")
+        self.assertIn("1 tombés sur 2 écrits, et 1 vus sans finir", dit)
 
     def test_arrete_il_emporte_ce_qui_joue_et_rend_le_code(self):
         self.ecrire("s.json", json.dumps([{"nom": "n", "fichier": "crates/c/src/lib.rs", "avant": "{ 1 }", "apres": "{ 77 }",

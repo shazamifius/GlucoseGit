@@ -26,6 +26,8 @@ const PIED: f32 = 52.0;
 /// Quand la hauteur manque (un téléphone couché) : les mots seuls, à la taille du doigt.
 const TETE_SERREE: f32 = 44.0;
 const LIGNE_SERREE: f32 = crate::theme::CIBLE_DU_DOIGT;
+/// Un téléphone couché n'a pas la hauteur : ses lignes, serrées, passent côte à côte, trois au plus.
+const COLONNES: usize = 3;
 
 /// Une ligne : ce qu'elle fait, ce qu'elle dit.
 #[derive(Debug, Clone, PartialEq)]
@@ -124,24 +126,34 @@ fn du_document(store: &Store, ui: &UiState) -> Vec<Groupe> {
         );
         glucose.insert(0, dite);
     }
-    vec![
-        groupe(
-            "Ce document",
-            vec![
-                ligne(
-                    MenuAction::Tableaux,
-                    IconType::Tableaux,
-                    "Ses tableaux",
-                    ses_tableaux(store),
-                ),
-                ligne(
-                    MenuAction::Passe,
-                    IconType::Histoire,
-                    "Revenir en arrière",
-                    "Le revoir comme il était avant.",
-                ),
-            ],
+    let mut celui_ci = vec![
+        ligne(
+            MenuAction::Tableaux,
+            IconType::Tableaux,
+            "Ses tableaux",
+            ses_tableaux(store),
         ),
+        ligne(
+            MenuAction::Passe,
+            IconType::Histoire,
+            "Revenir en arrière",
+            "Le revoir comme il était avant.",
+        ),
+    ];
+    if ui.se_jette {
+        let phrase = match ui.documents_ranges {
+            true => "Il va parmi les jetés ; on peut le reprendre.",
+            false => "À la corbeille de l'ordinateur. Il se reprend.",
+        };
+        celui_ci.push(ligne(
+            MenuAction::JeterLeDocument,
+            IconType::Trash,
+            "Jeter ce document",
+            phrase,
+        ));
+    }
+    vec![
+        groupe("Ce document", celui_ci),
         groupe(
             "Les autres",
             vec![
@@ -288,20 +300,11 @@ pub fn placer(
         );
     }
     let bas = if pied.is_empty() { MARGE / 2.0 } else { PIED };
-    let haute = |serre: bool| {
-        let (tete, ligne) = mesures(serre);
-        let groupes = groupes.iter().map(|g| {
-            let nom = if g.nom.is_empty() || serre {
-                9.0
-            } else {
-                GROUPE
-            };
-            nom + g.lignes.len() as f32 * ligne
-        });
-        (tete + groupes.sum::<f32>() + bas) * s
-    };
-    let serre = haute(false) > place;
-    let hauteur = haute(serre);
+    let haute = |serre: bool, colonnes| (ce_qu_il_prend(&groupes, serre, colonnes) + bas) * s;
+    let serre = haute(false, 1) > place;
+    let colonnes = (1..COLONNES).find(|c| haute(serre, *c) <= place);
+    let colonnes = colonnes.unwrap_or(COLONNES);
+    let hauteur = haute(serre, colonnes);
     let (x, y, large) = if etroit {
         (0.0, h - ui.marges.sous() - hauteur, l)
     } else {
@@ -326,7 +329,7 @@ pub fn placer(
     if !etroit {
         p.boite.3 = hauteur;
     }
-    poser_les_lignes(&mut p, s);
+    poser_les_lignes(&mut p, colonnes, s);
     let y_du_pied = y + hauteur - PIED * s;
     let demi = (large - 2.0 * MARGE * s) / 2.0;
     let en_pied = pied.into_iter().enumerate();
@@ -343,21 +346,37 @@ fn mesures(serre: bool) -> (f32, f32) {
     }
 }
 
-fn poser_les_lignes(p: &mut Panneau, s: f32) {
+/// Ce que le dessus d'un groupe prend : son nom, ou un filet.
+fn au_dessus(g: &Groupe, serre: bool) -> f32 {
+    match g.nom.is_empty() || serre {
+        true => 9.0,
+        false => GROUPE,
+    }
+}
+
+/// La hauteur de la tête et des groupes, en points.
+fn ce_qu_il_prend(groupes: &[Groupe], serre: bool, colonnes: usize) -> f32 {
+    let (tete, ligne) = mesures(serre);
+    let rangs = |g: &Groupe| g.lignes.len().div_ceil(colonnes) as f32;
+    let groupes = groupes
+        .iter()
+        .map(|g| au_dessus(g, serre) + rangs(g) * ligne);
+    tete + groupes.sum::<f32>()
+}
+
+fn poser_les_lignes(p: &mut Panneau, colonnes: usize, s: f32) {
     let (tete, haute) = mesures(p.serre);
     let (x, mut y, l, _) = p.boite;
     y += tete * s;
     for g in &mut p.groupes {
         g.y = y;
-        y += s * if g.nom.is_empty() || p.serre {
-            9.0
-        } else {
-            GROUPE
-        };
-        for ligne in &mut g.lignes {
-            ligne.boite = (x, y, l, haute * s);
-            y += haute * s;
+        y += s * au_dessus(g, p.serre);
+        let (large, haute) = (l / colonnes as f32, haute * s);
+        for (i, ligne) in g.lignes.iter_mut().enumerate() {
+            let (rang, colonne) = ((i / colonnes) as f32, (i % colonnes) as f32);
+            ligne.boite = (x + colonne * large, y + rang * haute, large, haute);
         }
+        y += g.lignes.len().div_ceil(colonnes) as f32 * haute;
     }
 }
 

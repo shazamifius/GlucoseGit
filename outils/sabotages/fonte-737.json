@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "FONTE-2 — un rond se remplit : ce qui est à droite d'un bord ne le sait plus",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/couverture.rs",
+  "avant": "*a_droite += reste;",
+  "apres": "*a_droite += 0.0 * reste;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — un bout posé sur un bord passe au pixel d'après",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/couverture.rs",
+  "avant": "wrapping_sub(u32::from(sur_le_bord))",
+  "apres": "wrapping_sub(u32::from(false && sur_le_bord))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — les segments se remplissent dans le mauvais ordre",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/contour.rs",
+  "avant": "                reste.push((a, (pb, t)));\n                reste.push(((pb, t), c));",
+  "apres": "                reste.push(((pb, t), c));\n                reste.push((a, (pb, t)));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — la lettre ne sait plus dans quel sens elle tourne",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/contour.rs",
+  "avant": "let retourner = self.aire > 0.0;",
+  "apres": "let retourner = self.aire > f32::MAX;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — l'addition se fait une à une, pas quatre par quatre",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/couverture.rs",
+  "avant": "[a, ab, bc + a, cd + ab].map(|s| s + avant)",
+  "apres": "{ let _ = (ab, bc, cd); let (w, x) = (avant + a, avant + a + b); [w, x, x + c, x + c + d] }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — le signe absent prend la place d'une lettre",
+  "fichier": "crates/glucose-desktop/src/typography/fonte.rs",
+  "avant": ".map_or(0, |g| g.0)",
+  "apres": ".map_or(40, |g| g.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — les courbes des plus grandes lettres se voient",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/contour.rs",
+  "avant": "const ECART: f32 = 3.0;",
+  "apres": "const ECART: f32 = 30.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — une grande lettre disparaît",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/contour.rs",
+  "avant": "const CARRES: f32 = 32.0;",
+  "apres": "const CARRES: f32 = 0.5;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-2 — la lettre oublie sa place dans son premier pixel",
+  "fichier": "crates/glucose-desktop/src/typography/fonte.rs",
+  "avant": "positif(x.fract()),",
+  "apres": "positif(0.0 * x.fract()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-3 — un segment faux écrit hors de l'image",
+  "fichier": "crates/glucose-desktop/src/typography/fonte/couverture.rs",
+  "avant": "self.changements.get_mut(i..i.checked_add(2)?)",
+  "apres": "Some(&mut self.changements[i..i + 2])",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ },
+ {
+  "nom": "FONTE-1 — mesurer déplie la lettre",
+  "fichier": "crates/glucose-desktop/src/typography/fonte.rs",
+  "avant": "        let unites = self.face.glyph_hor_advance(",
+  "apres": "        self.deplier(indice);\n        let unites = self.face.glyph_hor_advance(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fonte_"
+  ]
+ }
+]

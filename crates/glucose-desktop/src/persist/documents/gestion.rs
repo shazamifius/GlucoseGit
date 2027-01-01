@@ -1,15 +1,15 @@
-//! **DOCUMENTS-2 — renommer, dupliquer, supprimer un document du téléphone** (fiche 57).
+//! **DOCUMENTS-2 — renommer, dupliquer, jeter un document** (fiches 57 et 732).
 //!
-//! Un appui long sur un document de la liste (APPUI-1) demande ce qu'on en fait — comme dans
+//! Un appui long sur un document de la liste (APPUI-1), ou le clic droit, demande ce qu'on en fait — comme dans
 //! Infinite Painter et Concepts —, et la liste revient ensuite : le résultat se voit là où on
-//! l'a demandé. Supprimer est définitif, comme dans Procreate : la question le dit, une fois.
+//! l'a demandé. Jeter se défait ([`super::jeter`]).
 //!
 //! # Le document ouvert
 //!
 //! Son scribe y écrit, geste après geste. Le renommer passe donc par « Enregistrer sous » —
 //! copier le fichier, histoire comprise, et continuer dans la copie (HISTOIRE-1) —, puis
 //! effacer l'ancien ; le dupliquer attend que le scribe ait tout posé sur le disque ; le
-//! supprimer ouvre d'abord un document vierge, qui le remplace sous les yeux.
+//! jeter ouvre d'abord un document vierge, qui le remplace sous les yeux.
 
 use super::nom_de;
 use crate::app::GlucoseApp;
@@ -79,7 +79,7 @@ impl GlucoseApp {
             ));
         }
         choix.extend([
-            ("Supprimer…".into(), Reponse::Choix(2)),
+            ("Jeter".into(), Reponse::Choix(2)),
             ("Annuler".into(), Reponse::Annuler),
         ]);
         let question = Question {
@@ -98,7 +98,7 @@ impl GlucoseApp {
                 self.demander_un_nom(chemin, nom, String::new());
             }
             Reponse::Choix(1) => self.dupliquer_le_document(&chemin),
-            Reponse::Choix(2) => self.demander_la_suppression(chemin),
+            Reponse::Choix(2) => self.jeter_le_document(&chemin),
             Reponse::Choix(3) => self.sortir_les_documents(&[chemin]),
             _ => self.choisir_un_document(),
         }
@@ -220,48 +220,6 @@ impl GlucoseApp {
                 format!("« {} » est rangé dans les documents.", nom_de(&cible))
             }
             Err(e) => format!("« {} » n'a pas pu être dupliqué : {e}", nom_de(chemin)),
-        };
-        self.montrer_les_documents(Some(arrive));
-    }
-
-    /// La question de la suppression : définitive, et elle le dit.
-    fn demander_la_suppression(&mut self, chemin: PathBuf) {
-        let question = Question {
-            titre: format!("Supprimer « {} » ?", nom_de(&chemin)),
-            texte: "C'est définitif : le document, son histoire et ses images disparaissent de \
-                    ce téléphone."
-                .into(),
-            choix: vec![
-                ("Supprimer".into(), Reponse::Oui),
-                ("Annuler".into(), Reponse::Annuler),
-            ],
-            // Entrée ne détruit rien : l'évidence va à « Annuler » (POPUP-1).
-            focus: 1,
-            ..Default::default()
-        };
-        self.demander(question, Suite::Supprimer(chemin));
-    }
-
-    /// **Supprime ce document.** Celui qu'on regarde ne s'efface pas sous les yeux : un
-    /// document vierge prend d'abord sa place.
-    pub(crate) fn supprimer_le_document(&mut self, chemin: &Path) {
-        let nom = nom_de(chemin);
-        if self.project_path.as_deref() == Some(chemin) {
-            self.adopter_un_document_vierge();
-        }
-        let arrive = if self.project_path.as_deref() == Some(chemin) {
-            format!("« {nom} » est encore ouvert : il n'est pas supprimé.")
-        } else {
-            let frappe = crate::persist::scribe::chemin_de_saisie(&self.disque.brouillons, chemin);
-            match std::fs::remove_file(chemin) {
-                Ok(()) => {
-                    crate::persist::scribe::abri::oublier(&frappe);
-                    self.oublier_la_salle(chemin);
-                    self.disque.recents.oublier(chemin);
-                    format!("« {nom} » est supprimé.")
-                }
-                Err(e) => format!("« {nom} » n'a pas pu être supprimé : {e}"),
-            }
         };
         self.montrer_les_documents(Some(arrive));
     }

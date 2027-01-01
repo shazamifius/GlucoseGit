@@ -27,7 +27,7 @@ pub struct Connu {
 }
 
 /// **La salle relue**, jusqu'à la lettre `n`.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Relecture {
     pub(super) n: u64,
     pub(super) la_bas: Relue,
@@ -46,6 +46,12 @@ pub struct Relecture {
 }
 
 impl Connu {
+    /// Ce que son fichier a d'après la borne ([`CeQueLaSalleGarde::deja`]), quand un autre fil l'a compté.
+    pub fn avec_deja(mut self, deja: Vec<u64>) -> Self {
+        self.deja = deja;
+        self
+    }
+
     fn contient(&self, n: u64) -> bool {
         n <= self.retenu.0 || self.deja.binary_search(&n).is_ok()
     }

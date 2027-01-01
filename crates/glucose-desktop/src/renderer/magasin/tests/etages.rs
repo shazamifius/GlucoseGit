@@ -11,7 +11,7 @@ use crate::renderer::photo::{Retour, Transit};
 
 /// Une photo de 512 × 384 aux pixels tous différents : ses premiers niveaux occupent des
 /// pages entières, donc s'offrent, et une reprise qui rendrait d'autres octets se verrait.
-fn grande_photo(nom: &str) -> String {
+pub(super) fn grande_photo(nom: &str) -> String {
     let dossier = crate::epreuve::le_sien();
     std::fs::create_dir_all(&dossier).expect("dossier de test");
     let chemin = dossier.join(nom);
@@ -26,7 +26,7 @@ fn grande_photo(nom: &str) -> String {
 }
 
 /// Une image du rendu, et l'attente de tout ce que sa fermeture a confié à l'atelier.
-fn une_image(magasin: &mut Magasin, rendu: impl FnOnce(&mut Magasin)) {
+pub(super) fn une_image(magasin: &mut Magasin, rendu: impl FnOnce(&mut Magasin)) {
     magasin.ouvrir();
     magasin.recolter();
     rendu(magasin);
@@ -35,7 +35,7 @@ fn une_image(magasin: &mut Magasin, rendu: impl FnOnce(&mut Magasin)) {
 }
 
 /// Des images du rendu jusqu'à ce que la photo soit décodée.
-fn arrivee(magasin: &mut Magasin, src: &str) {
+pub(super) fn arrivee(magasin: &mut Magasin, src: &str) {
     for _ in 0..1000 {
         une_image(magasin, |m| {
             m.reclamer(src, 0.0);
@@ -48,14 +48,14 @@ fn arrivee(magasin: &mut Magasin, src: &str) {
 }
 
 /// L'écran montre la photo à `largeur` pixels : le rendu la réclame et lit son niveau.
-fn montree_a(largeur: f32, src: &str) -> impl FnOnce(&mut Magasin) + '_ {
+pub(super) fn montree_a(largeur: f32, src: &str) -> impl FnOnce(&mut Magasin) + '_ {
     move |m| {
         m.reclamer(src, 512.0);
         let _ = m.cache[src].pyramide.meilleur_pour(largeur);
     }
 }
 
-fn natif(magasin: &Magasin, src: &str) -> Vec<u8> {
+pub(super) fn natif(magasin: &Magasin, src: &str) -> Vec<u8> {
     magasin.cache[src]
         .pyramide
         .native()

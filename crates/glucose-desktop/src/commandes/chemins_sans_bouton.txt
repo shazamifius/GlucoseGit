@@ -48,6 +48,7 @@ importer-un-document : menu caché
 interface.agrandir : menu caché
 interface.cent : son nom ou sa touche
 interface.reduire : menu caché
+jeter-le-document : menu caché
 journal-technique : dans une version publiée seulement
 lien.suivre : menu caché
 liens.aller : menu caché
@@ -147,6 +148,7 @@ importer-un-document : menu caché
 interface.agrandir : menu caché
 interface.cent : son nom ou sa touche
 interface.reduire : menu caché
+jeter-le-document : menu caché
 journal-technique : dans une version publiée seulement
 lien.suivre : menu caché
 liens.aller : menu caché

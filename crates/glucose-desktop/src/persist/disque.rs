@@ -77,7 +77,7 @@ pub struct Disque {
     pub(crate) recues: Option<(crate::persist::ecriture::trace::Trace, HashMap<u64, usize>)>,
     /// Ce qu'on touche pendant que la salle se relit (🐞 417). `None` : elle ne se relit pas, ou on ne sait pas le dire.
     pub(crate) touches: Option<glucose_core::store::Touches>,
-    /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
+    /// Il a dit de le quitter sans attendre le disque : fait quand un autre document prendra sa place.
     pub sans_le_garder: bool,
     /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
@@ -107,9 +107,13 @@ pub struct Disque {
     /// épreuves, les bancs, les exemples — habite un dossier temporaire qui n'appartient à
     /// personne.
     pub brouillons: PathBuf,
-    /// **Les documents du téléphone** (DOCUMENTS-1) : là où un travail sans nom se range
-    /// d'office quand on le quitte. Le vrai lancement seul y met le dossier de l'utilisateur.
+    /// **Là où un travail sans nom se range** quand on le quitte (DOCUMENTS-1, fiche 743) : dans le dossier de Glucose au
+    /// téléphone, `Glucose` dans le dossier personnel au bureau. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub documents: PathBuf,
+    /// Où le bureau les rangeait avant : ceux qui y sont se lisent toujours.
+    pub documents_d_avant: PathBuf,
+    /// Le dernier document jeté, qui se reprend de la liste (fiche 732).
+    pub jete: Option<super::documents::jeter::DernierJete>,
     /// Ceux qu'une autre application a donnés et qui ne se sont pas encore ouverts : l'original est chez elle (🐞 332).
     pub recus: std::collections::HashSet<PathBuf>,
     /// **Ce qui part par la feuille de partage** (PARTAGE-2) : un export, une image enregistrée
@@ -170,6 +174,8 @@ pub struct Disque {
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
     pub fouille: crate::persist::recents::fouille::Fouille,
     pub recents: crate::persist::recents::epingles::Recents,
+    /// La mémoire de cet appareil, qu'une épreuve remplace (🐞 540).
+    pub(crate) machine: crate::memoire::Machine,
 }
 
 impl Disque {
@@ -199,6 +205,8 @@ impl Disque {
             sortie: None,
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
+            documents_d_avant: PathBuf::new(),
+            jete: None,
             recus: Default::default(),
             partages: PathBuf::new(),
             raccourcis: PathBuf::new(),
@@ -226,6 +234,7 @@ impl Disque {
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
             recents: Default::default(),
+            machine: crate::memoire::Memoire::du_systeme,
         };
         disque.habiter(&crate::chemins::dossier_hors_lancement());
         disque
@@ -239,6 +248,7 @@ impl Disque {
         use crate::chemins as c;
         self.brouillons = dossier.join(c::BROUILLONS);
         self.documents = dossier.join(c::DOCUMENTS);
+        self.documents_d_avant.clone_from(&self.documents);
         self.partages = dossier.join(c::PARTAGES);
         self.raccourcis = dossier.join(c::RACCOURCIS);
         self.theme = dossier.join(c::THEME);
@@ -303,7 +313,10 @@ impl GlucoseApp {
         self.dire_l_erreur_d_ecriture();
     }
 
-    fn ecrire_les_gestes(&mut self, transactions: Vec<glucose_core::store::journal::Ecrit>) {
+    pub(crate) fn ecrire_les_gestes(
+        &mut self,
+        transactions: Vec<glucose_core::store::journal::Ecrit>,
+    ) {
         if transactions.iter().any(|e| e.main == Main::Humain) {
             self.ui.la_main_a_ecrit();
         }
@@ -461,9 +474,12 @@ impl GlucoseApp {
 
     /// Fait d'un fichier ouvert le document courant : ses images, son état, son écriture —
     /// et le texte qu'un arrêt y avait laissé en cours de frappe.
+    ///
+    /// **Son état se prend**, il ne se copie pas (fiche 740) : deux documents à la fois, c'était le plus haut de l'ouverture, là où
+    /// un téléphone ferme une application. Il n'en reste ensuite qu'un vide dans `ouvert`, que personne ne relit.
     pub(crate) fn adopter_un_ouvert(
         &mut self,
-        ouvert: &histoire::Ouvert,
+        ouvert: &mut histoire::Ouvert,
         chemin: PathBuf,
     ) -> Adoption {
         self.quitter_le_document();
@@ -475,7 +491,10 @@ impl GlucoseApp {
             des_agents: ouvert.des_agents.clone(),
             provenances: ouvert.provenances.clone(),
         };
-        let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);
+        #[cfg(test)]
+        let lu = ouvert.projet.clone();
+        let projet = std::mem::replace(&mut ouvert.projet, Project::new(""));
+        let super::adopter::Remis { repares, change } = self.adopter_le_projet(projet, memoire);
         (self.store.largeurs_des_rideaux).clone_from(&ouvert.largeurs);
         (self.disque.objets).reprendre_les_noms(ouvert.noms.clone());
         self.disque.depart = None;
@@ -491,7 +510,10 @@ impl GlucoseApp {
         match reprise {
             Ok((mut e, saisie)) => {
                 e.reprendre_ses_images(ouvert, &saisies, &self.disque.objets);
-                e.partir_de(&ouvert.projet, &self.store.project);
+                // Chaque document que les épreuves ouvrent le vérifie : en oublier un perdrait une membrane (🐞 239).
+                #[cfg(test)]
+                assert_eq!(change, lu != self.store.project, "l'ouverture a changé");
+                e.partir_de(change, &self.store.project);
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
                 let repare = e.repare().map(std::path::Path::to_path_buf);
                 self.disque.ecriture = Some(e);
@@ -594,6 +616,9 @@ mod intouchable_100_tests;
 #[cfg(test)]
 mod lot_tests;
 #[cfg(test)]
+#[path = "disque/memoire_720_tests.rs"]
+mod memoire_720_tests;
+#[cfg(test)]
 mod neuves_562_tests;
 #[cfg(test)]
 #[path = "disque/noms_329_tests.rs"]
@@ -614,6 +639,8 @@ mod poussees_581_tests;
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
 mod refus;
+#[cfg(all(test, unix))]
+mod refus_578_tests;
 #[cfg(test)]
 #[path = "disque/reparer_334_tests.rs"]
 mod reparer_334_tests;
@@ -626,3 +653,4 @@ mod saute_328_tests;
 mod sauver_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+mod verser;

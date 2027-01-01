@@ -27,6 +27,8 @@ pub(super) struct Touche {
     /// C'est un texte ou un post-it, et le geste en a changé les mots.
     pub(super) est_un_texte: bool,
     pub(super) recrit: bool,
+    /// Sa place dans la liste du tableau, photos après ; rien s'il n'y est plus.
+    pub(super) rang: Option<usize>,
 }
 
 impl Touche {
@@ -38,6 +40,14 @@ impl Touche {
 
 /// Les nœuds touchés d'un tableau, par leur nom.
 pub(super) type Touches = HashMap<String, Touche>;
+
+/// **Les mêmes, dans l'ordre du tableau** : la loi départage deux voisins par leur rang, et la rejouer dans l'ordre d'une table de
+/// noms donnait, d'une fois sur l'autre, une autre réponse (fiche 740).
+pub(super) fn dans_l_ordre(touches: &Touches) -> Vec<(&String, &Touche)> {
+    let mut tous: Vec<(&String, &Touche)> = touches.iter().collect();
+    tous.sort_unstable_by_key(|(id, t)| (t.rang.is_none(), t.rang, *id));
+    tous
+}
 
 /// Une liste du tableau dont les rangs bougent quand on y pose ou retire.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -265,13 +275,19 @@ impl<'a> Lecture<'a> {
     }
 }
 
-/// **Le titre et la marge des membranes touchées**, lus une fois dans le document : la loi de la poussée les
-/// demande.
+/// **Le rang de chaque nœud touché, le titre et la marge des membranes**, lus une fois dans le document : la loi de la poussée
+/// les demande.
 pub(super) fn habiller(b: &Board, touches: &mut Touches) {
-    for a in b.annotations.iter().filter(|a| marge_de(a).is_some()) {
+    for (rang, a) in b.annotations.iter().enumerate() {
         if let Some(t) = touches.get_mut(a.id()) {
+            t.rang = Some(rang);
             t.titre = a.titre_de_membrane().map(str::to_string);
             t.marge = marge_de(a);
+        }
+    }
+    for (rang, i) in b.images.iter().enumerate() {
+        if let Some(t) = touches.get_mut(&i.id) {
+            t.rang = Some(b.annotations.len() + rang);
         }
     }
 }

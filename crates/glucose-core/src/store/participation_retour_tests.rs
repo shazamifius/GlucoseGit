@@ -213,9 +213,9 @@ pub(super) fn un_geste(s: &mut Store, tableau: &str, id: &str, h: &mut Hasard) {
     }
 }
 
-/// **Né loin de la salle, un rideau personnel ne part jamais** : au retour, `Ctrl+Z` retire la membrane et son
-/// rideau ensemble ; `Ctrl+Y` les rend, ce qu'il porte compris, et la vue n'a pas bougé. Seul, le tableau du rideau
-/// devenait un onglet, et partait chez tous au retour suivant.
+/// **Né loin de la salle, un rideau personnel ne part jamais** : au retour, `Ctrl+Z` n'a rien à défaire (686), et la vue n'a pas bougé.
+/// Retirer la membrane retire son rideau avec elle ; `Ctrl+Z` les rend, ce qu'il porte compris. Seul, le tableau du rideau devenait un
+/// onglet, et partait chez tous au retour suivant.
 #[test]
 fn revenir_3_ne_loin_de_la_salle_un_rideau_personnel_ne_part_jamais() {
     let (mut salle, alice, mut bob) = depart();
@@ -238,11 +238,14 @@ fn revenir_3_ne_loin_de_la_salle_un_rideau_personnel_ne_part_jamais() {
     rentrer(&salle, &mut alice, 1, "a8");
     assert_eq!(alice.project.active_board_id, t);
     assert_eq!(porte(&alice), Some(true));
-    assert!(alice.undo());
-    assert_eq!((alice.onglets().count(), porte(&alice)), (1, None));
-    assert!(alice.redo());
+    assert!(!alice.undo() && !alice.can_redo(), "rien à défaire");
     assert_eq!(porte(&alice), Some(true));
+    alice.remove_annotations(&main, &["m"]);
+    alice.partager_les_gestes();
+    assert_eq!((alice.onglets().count(), porte(&alice)), (1, None));
     assert!(alice.undo());
+    assert_eq!(porte(&alice), Some(true));
+    assert!(alice.redo());
     salle.poster(&mut alice);
     let mut alice = ferme(&alice);
     rentrer(&salle, &mut alice, salle.lettres.len(), "a9");
@@ -492,34 +495,50 @@ fn porte_314_l_onglet_supprime_la_membrane_revient_sur_un_onglet() {
     }
 }
 
-/// **Chacun supprime l'onglet que l'autre garde** : il n'en reste aucun. La membrane d'Alice revient sur un onglet neuf, le
-/// même chez les deux, et le rideau ne part pas.
+/// **Chacun supprime l'onglet que l'autre garde.** Celui qui a retiré le dernier le rend (🐞 506), et la membrane d'Alice garde une
+/// porte. Le rideau personnel, Alice est seule à le voir : sa membrane revient sur un onglet neuf avant que l'autre n'arrive, et les
+/// deux restent. Ouvert, tous la reposent au même instant : un seul onglet.
 #[test]
 fn porte_314_sans_aucun_onglet_la_membrane_en_rend_un() {
-    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_personnel();
-    let main = alice.project.boards[0].id.clone();
-    let autre = alice.add_board("B");
-    salle.poster(&mut alice);
-    salle.livrer(&mut alice);
-    salle.livrer(&mut bob);
-    assert!(alice.try_remove_board(&autre).is_ok());
-    assert!(bob.try_remove_board(&main).is_ok());
-    for _ in 0..3 {
+    for ouvert in [false, true] {
+        let (mut salle, mut alice, mut bob, t) = match ouvert {
+            false => avec_un_rideau_personnel(),
+            true => super::partager_tests::avec_un_rideau_partage(),
+        };
+        let main = alice.project.boards[0].id.clone();
+        let autre = alice.add_board("B");
         salle.poster(&mut alice);
-        salle.poster(&mut bob);
         salle.livrer(&mut alice);
         salle.livrer(&mut bob);
+        assert!(alice.try_remove_board(&autre).is_ok());
+        assert!(bob.try_remove_board(&main).is_ok());
+        for _ in 0..3 {
+            salle.poster(&mut alice);
+            salle.poster(&mut bob);
+            salle.livrer(&mut alice);
+            salle.livrer(&mut bob);
+        }
+        let onglets = |s: &Store| {
+            s.onglets()
+                .map(|(id, ..)| id.to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(onglets(&alice).len(), if ouvert { 1 } else { 2 });
+        assert_eq!(onglets(&alice), onglets(&bob));
+        // Ouvert, il a pris un autre nom.
+        let rideau = match ouvert {
+            false => t,
+            true => super::partager_tests::nomme(&alice, &t),
+        };
+        let porte = alice
+            .membrane_du_rideau(&rideau)
+            .map(|(b, _)| b.to_string());
+        assert!(
+            porte.is_some_and(|b| onglets(&alice).contains(&b)),
+            "{ouvert}"
+        );
+        assert!(!format!("{:?}", bob.project).contains("secret"));
     }
-    let onglets = |s: &Store| {
-        s.onglets()
-            .map(|(id, ..)| id.to_string())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(onglets(&alice).len(), 1);
-    assert_eq!(onglets(&alice), onglets(&bob));
-    let porte = alice.membrane_du_rideau(&t).map(|(b, _)| b.to_string());
-    assert_eq!(porte, Some(onglets(&alice).remove(0)));
-    assert!(!format!("{:?}", bob.project).contains("secret"));
 }
 
 /// **Un document déjà touché** : son rideau enfermé en lui-même retrouve une entrée à l'ouverture, avec ses mots ; un document

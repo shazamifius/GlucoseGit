@@ -12,6 +12,7 @@ pub mod appareils;
 mod copie;
 mod coupure;
 pub mod en_route;
+mod envoi;
 #[cfg(test)]
 mod epreuve;
 mod miennes;
@@ -22,6 +23,7 @@ pub mod registre;
 use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::agents::Boite;
+use crate::memoire::Machine;
 use crate::plateforme::hasard;
 use crate::plateforme::politique::Sortie;
 use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
@@ -50,6 +52,8 @@ pub enum Ordre {
     Curseur(Vec<u8>),
     /// Un message de l'administrateur à la salle (fermer, expire), tel quel : elle vérifie son grade.
     Admin(String),
+    /// Effacer la salle : il part tout de suite, ou jamais.
+    Effacer,
 }
 
 /// **Ce qui passe** : les octets d'une photo (`photo`), ou une demande — scellés en
@@ -95,11 +99,15 @@ pub enum Nouvelle {
     /// Une lettre d'un schéma plus récent que le nôtre : l'autre appareil a une version de Glucose
     /// plus neuve que celle-ci (BETA6-2). Ce n'est pas un défaut : il faut mettre celui-ci à jour.
     TropRecent(u16),
+    /// Le canevas qu'on attendait prendrait plus de mémoire que cet appareil n'en a de libre (🐞 540).
+    PasLaPlace,
     /// **Une lettre numérotée qui ne s'appliquera pas** : refusée (plus neuve)
     /// ou illisible — son numéro, avant l'explication. Le document ne la contient pas.
     Trou(u64),
     /// **La salle n'existe plus** (fiche 503) : son administrateur l'a effacée du relais. Le fil s'arrête.
     Effacee,
+    /// On lui a demandé d'effacer, et la connexion est tombée avant sa réponse.
+    SansReponse,
 }
 
 /// **Le fil en marche** : le lâcher l'arrête.
@@ -185,6 +193,8 @@ struct Fil {
     /// Le numéro du dernier morceau reçu : tous ceux d'avant sont arrivés, dans l'ordre.
     dernier: u64,
     reassemblage: Reassemblage,
+    /// **Un canevas jamais ouvert ici n'entre que dans la place libre** (🐞 540) ; lu, il n'a plus de borne.
+    attend_une_base: Option<Machine>,
     /// Ce qui passe se réassemble à part : ses morceaux ne sont pas numérotés.
     passes: Reassemblage,
     /// Le numéro depuis lequel on a redemandé après un trou : une fois par position, pas à chaque
@@ -192,6 +202,8 @@ struct Fil {
     redemande: Option<u64>,
     /// Mes lettres scellées, pas encore revenues numérotées.
     envoyes: VecDeque<(String, Vec<(String, String)>)>,
+    /// On a demandé d'effacer : effacée, la salle ferme la connexion, et la suivante le dit.
+    arret_demande: bool,
     miennes: miennes::Miennes,
     /// Le dossier des copies, jusqu'à la première connexion.
     copies: Option<PathBuf>,
@@ -213,6 +225,8 @@ pub struct Dossiers {
     pub lettres: Option<PathBuf>,
     /// Les accès donnés à ses IA.
     pub registres: Option<PathBuf>,
+    /// La mémoire de cet appareil, s'il entre dans ce canevas pour la première fois.
+    pub machine: Option<Machine>,
 }
 
 /// **Relie ce Glucose à la salle de ce code**, depuis le numéro `depuis` (zéro : depuis la base, ou depuis la copie
@@ -227,6 +241,7 @@ pub fn lancer(
 ) -> Lien {
     let (mut lien, mut fil) = relier(racine, code, depuis, boite);
     (fil.moi, fil.copies) = (moi, dossiers.lettres);
+    fil.attend_une_base = dossiers.machine;
     fil.tenir_le_registre(&mut lien, dossiers.registres.as_deref());
     let etat = Arc::clone(&lien.etat);
     let _ = std::thread::Builder::new()
@@ -262,9 +277,11 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         moi: Moi::default(),
         dernier: depuis,
         reassemblage: Reassemblage::default(),
+        attend_une_base: None,
         passes: Reassemblage::default(),
         redemande: None,
         envoyes: VecDeque::new(),
+        arret_demande: false,
         miennes: miennes::Miennes::de(Arc::clone(&lien.marque)),
         copies: None,
         copie: Default::default(),
@@ -312,6 +329,8 @@ impl Fil {
                     }
                     self.dire_l_etat(etat, EtatDuLien::Relie);
                     relance.relie();
+                    // Effacée, elle n'aurait pas rouvert.
+                    self.dire_l_arret_sans_reponse();
                     let raison = self.servir(canal);
                     crate::dire!("[Glucose] canevas partagé : {raison}");
                     coupure.perdue();
@@ -327,6 +346,7 @@ impl Fil {
                     if dit_refuse(&e) {
                         self.jeter_la_copie();
                     }
+                    self.dire_l_arret_sans_reponse();
                     if let Some(echec) = coupure.echec(&e) {
                         crate::dire!("[Glucose] canevas partagé : {echec}");
                     }
@@ -403,6 +423,7 @@ impl Fil {
                     })
                     .transpose()?,
                 Ordre::Admin(texte) => Some(vec![texte]),
+                Ordre::Effacer => self.demander_d_effacer(a_jour),
             };
             // Après une panne, le reste du lot se garde sans partir : les lettres repartiront au
             // prochain « à jour », le curseur et l'ordre de l'administrateur se redisent.
@@ -421,35 +442,6 @@ impl Fil {
         self.faire_partir(canal, a_jour)?;
         self.faire_partir_le_registre(canal)?;
         self.faire_passer(canal, a_jour)
-    }
-
-    /// **Ce qui passe, un par tour** — perdu si la salle n'est pas à jour.
-    fn faire_passer(&mut self, canal: &mut dyn Canal, a_jour: bool) -> Result<(), String> {
-        let Ok(Passe {
-            id,
-            clair,
-            photo,
-            a,
-        }) = self.a_passer.try_recv()
-        else {
-            return Ok(());
-        };
-        if !a_jour {
-            return Ok(());
-        }
-        let sorte = if photo { "photo" } else { "demande" };
-        for (l, o) in self.sceller(&id, &clair)? {
-            let mut champs = vec![
-                ("t", Json::texte(sorte)),
-                ("l", Json::texte(l)),
-                ("o", Json::texte(o)),
-            ];
-            if let Some(a) = &a {
-                champs.push(("a", Json::texte(a.clone())));
-            }
-            canal.envoyer(&message(champs))?;
-        }
-        Ok(())
     }
 
     /// Une lettre en morceaux scellés, chacun sous un nonce neuf du hasard du système.

@@ -294,7 +294,12 @@ impl GpuPresenter {
                 surface.configure(&self.device, &self.config);
                 self.a_reaccorder = false;
                 match demander() {
-                    Etat::Success(frame) | Etat::Suboptimal(frame) => Ok(Ok(frame)),
+                    Etat::Success(frame) => Ok(Ok(frame)),
+                    // Encore un peu désaccordée : comme plus haut, la prochaine la répare (🐞 531).
+                    Etat::Suboptimal(frame) => {
+                        self.a_reaccorder = true;
+                        Ok(Ok(frame))
+                    }
                     // Deux échecs de suite : la fenêtre n'est probablement pas affichable en
                     // ce moment. On saute l'image — mais on en redemande une, parce que rien
                     // ne dit que la suivante échouera aussi, et que ne rien redemander fige le
@@ -422,6 +427,10 @@ impl Presenter for GpuPresenter {
 
     fn perdue(&self) -> bool {
         self.envoi.perdue()
+    }
+
+    fn manque_de_place(&self) -> bool {
+        self.envoi.manque_de_place()
     }
 
     fn retrouver_la_surface(&mut self, fenetre: &Arc<Window>) -> DesktopResult<()> {

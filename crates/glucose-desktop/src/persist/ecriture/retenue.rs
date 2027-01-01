@@ -18,7 +18,6 @@
 use super::Ecriture;
 use crate::persist::relecture::Relecture;
 use crate::persist::scribe::Ordre;
-use glucose_core::persist::histoire::Geste;
 use glucose_core::store::journal::{Ecrit, Etiquette, Main, Transaction};
 
 /// Les pas d'une saisie, fondus, pas encore confiés au scribe.
@@ -33,6 +32,16 @@ pub(super) struct Retenue {
     notes: Vec<(Vec<String>, String)>,
 }
 
+/// Une image déposée s'écrit tout de suite (fiche 462) : aucune saisie gardée à côté ne la rendrait.
+fn est_une_saisie(e: &Etiquette) -> bool {
+    matches!(e, Etiquette::Saisie(_))
+}
+
+/// Cet écrit est-il un pas de saisie ? Les autres s'écrivent tout de suite.
+pub(super) fn se_retient(ecrit: &Ecrit) -> bool {
+    ecrit.etiquette.as_ref().is_some_and(est_une_saisie)
+}
+
 impl Ecriture {
     /// Confie un écrit à l'histoire — tout de suite, ou retenu avec les pas de sa saisie. Rend
     /// le rang du geste qui le portera.
@@ -44,13 +53,12 @@ impl Ecriture {
             etiquette,
             ..
         } = ecrit;
-        // Une image déposée s'écrit tout de suite (fiche 462) : aucune saisie gardée à côté ne la rendrait.
-        let etiquette = etiquette.filter(|e| matches!(e, Etiquette::Saisie(_)));
+        let etiquette = etiquette.filter(est_une_saisie);
         let meme = |r: &Retenue| Some(r.etiquette) == etiquette && r.main == main;
         if !self.retenue.as_ref().is_some_and(meme) {
             self.liberer();
         }
-        let rang = self.gestes;
+        let rang = self.tenue.gestes;
         match (self.retenue.as_mut(), etiquette) {
             (Some(r), _) => {
                 r.transaction.fondre_le_pas(transaction);
@@ -81,11 +89,11 @@ impl Ecriture {
         if r.transaction.is_empty() {
             return;
         }
-        let rang = self.gestes;
+        let rang = self.tenue.gestes;
         let mut noms = r.noms.into_iter();
         self.ecrire_le_geste(&r.main, r.transaction, r.instant, noms.next());
         for nom in noms {
-            self.noms.retenir(nom, rang);
+            self.tenue.noms.retenir(nom, rang);
         }
         for (sujets, texte) in r.notes {
             self.rectifier(Some(rang), (&sujets, &texte), r.instant);
@@ -98,12 +106,12 @@ impl Ecriture {
     /// Combien de gestes le fichier porte, les pas retenus compris : ils s'écrivent d'abord.
     pub(crate) fn combien_de_gestes(&mut self) -> usize {
         self.liberer();
-        self.gestes
+        self.tenue.gestes
     }
 
     /// Combien de gestes il porte déjà, sans rien écrire : une saisie en cours n'y est pas encore.
     pub(crate) fn gestes_ecrits(&self) -> usize {
-        self.gestes
+        self.tenue.gestes
     }
 
     /// **Le fichier, prêt à être relu sur un autre fil** : tout ce qui est fait y est.
@@ -123,7 +131,7 @@ impl Ecriture {
     /// Une rectification d'un geste encore retenu attend qu'il s'écrive. Rend `false` si le rang
     /// n'est pas écrit et que rien ne l'attend : il n'y a rien à rectifier.
     pub(super) fn retenir_la_note(&mut self, rang: usize, note: (&[String], &str)) -> bool {
-        if rang < self.gestes {
+        if rang < self.tenue.gestes {
             return true;
         }
         if let Some(r) = self.retenue.as_mut() {
@@ -141,25 +149,15 @@ impl Ecriture {
         nom: Option<String>,
     ) {
         self.ecrire_l_ajuste();
-        let auteur = self.signer(main);
-        self.derniers.insert(auteur, self.gestes);
-        if let Some(nom) = nom {
-            self.noms.retenir(nom, self.gestes);
-            self.noms.retenir_ce_qu_il_touche(self.gestes, &transaction);
-        }
-        self.gestes += 1;
-        self.trace = self.trace.apres(self.gestes, instant, auteur);
-        self.a_noter += 1;
-        self.scribe.envoyer(Ordre::Geste(Geste {
-            instant,
-            auteur,
-            transaction,
-        }));
+        let mut ordres = Vec::new();
+        self.tenue
+            .geste((main, transaction, nom), instant, &mut ordres);
+        self.scribe.envoyer_la_suite(ordres);
     }
 
     /// Combien de gestes se sont écrits depuis la dernière fois : la réglette de la Time Machine
     /// s'allonge d'autant.
     pub fn prendre_les_gestes_ecrits(&mut self) -> usize {
-        std::mem::take(&mut self.a_noter)
+        std::mem::take(&mut self.tenue.a_noter)
     }
 }

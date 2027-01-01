@@ -237,11 +237,8 @@ pub(crate) fn rectangles(
 /// La boîte verticale de la police sur une ligne dont le haut est `haut` : de sa montante à sa
 /// descente, autour de la base que la typographie pose à `haut + corps`.
 fn cadre_de_la_police(typographie: &Typography, haut: f32, corps: f32) -> (f32, f32) {
-    let (montante, descente) = typographie
-        .font(Face::Regular)
-        .horizontal_line_metrics(corps)
-        .map_or((corps, 0.0), |m| (m.ascent, -m.descent));
-    (haut + corps - montante, montante + descente)
+    let m = typographie.font(Face::Regular).lignes(corps);
+    (haut + corps - m.ascent, m.ascent - m.descent)
 }
 
 /// La boîte **dessinée** d'une formule, si cette ligne en est la première : là où la carte la

@@ -7,7 +7,7 @@ param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$Dossier
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory "$Dossier\maison\Glucose", "$Dossier\temp" | Out-Null
 "envoyer=non`nvue=oui`ninstallation=00000000000000000000000000000004" | Set-Content "$Dossier\maison\Glucose\telemetrie.txt"
-$env:LOCALAPPDATA = "$Dossier\maison"; $env:APPDATA = "$Dossier\maison"; $env:TEMP = "$Dossier\temp"; $env:TMP = "$Dossier\temp"
+$env:USERPROFILE = "$Dossier\maison"; $env:LOCALAPPDATA = "$Dossier\maison"; $env:APPDATA = "$Dossier\maison"; $env:TEMP = "$Dossier\temp"; $env:TMP = "$Dossier\temp"
 $env:GLUCOSE_MISE_A_JOUR = 'non'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @'

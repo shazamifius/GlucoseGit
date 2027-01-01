@@ -10,6 +10,7 @@
 use super::absence::{Absence, Vu};
 use super::{lire, retenir, Souvenir};
 use crate::agents::json::Json;
+use crate::app::collaborer::revenir::jouer::Gestes;
 use crate::app::GlucoseApp;
 use crate::persist::ecriture::trace::Trace;
 use crate::persist::{pousser, recuperation, verrou};
@@ -76,9 +77,25 @@ impl GlucoseApp {
         &mut self,
         avant: Option<Souvenir>,
         de_l_absence: Range<usize>,
+        gestes: Gestes,
     ) {
         if let (Some(cp), Some(avant)) = (self.lancement.agents.partage.as_mut(), avant) {
             cp.borne.a_retenir = ARetenir::Promettre(Box::new(avant), de_l_absence);
+        }
+        self.verser_le_retour(gestes);
+    }
+
+    /// Les gestes d'un retour, dans l'histoire ; la promesse d'abord, s'il y en a une.
+    pub(in crate::app::collaborer) fn verser_le_retour(&mut self, gestes: Gestes) {
+        match gestes {
+            Gestes::Verses(v) => {
+                self.promettre_le_retour(v.combien);
+                self.ecrire_ce_qui_est_verse(*v);
+            }
+            Gestes::AVerser(ecrits) => {
+                self.promettre_le_retour(ecrits.len());
+                self.ecrire_les_gestes(ecrits);
+            }
         }
         self.consigner();
     }
@@ -127,7 +144,10 @@ impl GlucoseApp {
 
     /// **L'histoire d'un document à ouvrir**, un retour coupé défait.
     pub(crate) fn lire_et_accorder(&mut self, chemin: &Path, f: File) -> CoreResult<Ouvert> {
-        let lu = histoire::ouvrir(&mut BufReader::new(f))?;
+        let place = self.disque.place_pour(chemin);
+        self.lancement.tombes.j_ouvre(chemin);
+        let lu = histoire::ouvrir_dans(&mut BufReader::new(f), place)
+            .inspect_err(|_| self.lancement.tombes.il_tient())?;
         Ok(self.accorder_un_retour(chemin, lu))
     }
 

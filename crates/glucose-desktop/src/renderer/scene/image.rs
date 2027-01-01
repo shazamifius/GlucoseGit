@@ -15,7 +15,7 @@ use glucose_core::report;
 use glucose_core::store::Store;
 pub(in crate::renderer) use ornement::draw_image_ornaments;
 use ornement::{draw_missing_image, mode_de_report};
-use prevision::{calque_de, prevoir_la_scene, Chemin};
+use prevision::{boite_ecran, calque_de, prevoir_la_scene, Chemin};
 use source::Source;
 use tiny_skia::PixmapMut;
 
@@ -58,36 +58,11 @@ pub(in crate::renderer) fn draw_images(
     let Some(board) = pass.board else {
         return true;
     };
-    let PaintKit {
-        typography, theme, ..
-    } = kit;
-    let degradation_permise = passe.degradation_permise;
     let mut complet = true;
     let taille = (pixmap.width() as f32, pixmap.height() as f32);
     let clip = Clip::nouveau(taille, pass.header_h, pass.echelle());
 
-    // Combien d'images sont réellement posées, et quelle surface d'écran elles couvrent au
-    // total. Le rapport des deux à la surface de la fenêtre dit tout de suite si le coût vient
-    // du nombre ou de la SURCOUVERTURE — trente-six images empilées repeignent trente-six fois
-    // le même écran, et une durée seule ne le distingue pas de trente-six images chères.
-    let mut posees = 0.0f64;
-    let mut pixels = 0.0f64;
-    let mut cachees = 0.0f64;
-    // Combien de photos ont pu passer par une vignette. Les deux chemins different d'un
-    // facteur dix, et la duree seule les confond : une image chere ne dit pas si elle l'est
-    // parce qu'elle dessine beaucoup ou parce qu'elle dessine MAL.
-    let mut par_vignette = 0.0f64;
-
-    // OCCLUSION-2 : on ne dessine pas ce qui sera recouvert.
-    //
-    // La chronique de terrain a mesure cent cinq photos couvrant cinquante fois la surface de
-    // l'ecran. La premiere version ne savait traiter qu'un cas -- une seule photo couvrant
-    // toute la fenetre -- et ne servait jamais : les photos se chevauchent PARTIELLEMENT, et
-    // aucune ne cache seule ce que plusieurs cachent ensemble.
-    //
-    // Le calcul vit dans le noyau parce qu'il est geometrique : les memes rectangles donnent
-    // la meme reponse sur un processeur, sur une carte graphique et sur un telephone.
-    //
+    let mut compte = Compte::default();
     // Combien de vignettes seront sorties du chantier pendant cette image. Une construction
     // reechantillonne la photo ENTIERE, meme si l'occlusion n'en laisse voir qu'une bande :
     // c'est le seul poste qui ne suive pas la surface visible, donc le seul qui puisse couter
@@ -96,9 +71,79 @@ pub(in crate::renderer) fn draw_images(
     let vignettes_avant = magasin.vignettes.faites();
     let visibles: Vec<&glucose_core::types::BoardImage> =
         pass.visibles_de(board).images().collect();
+    let caches = ce_qui_se_voit(&visibles, &pass, (magasin, store), &clip);
+    crate::perf::stage("occlusion");
+
+    let finesse = choisir_la_finesse(&visibles, &caches, &pass, (magasin, cout), passe);
+    let filtre = match finesse {
+        Finesse::Lisse => report::Filtre::Lisse,
+        Finesse::Pixelisee => report::Filtre::PlusProche,
+    };
+    for (rang, img) in visibles.into_iter().enumerate() {
+        // Une liste de parties vide veut dire : entierement recouvert, rien a peindre.
+        let parts = caches.parts(rang);
+        if parts.is_empty() {
+            compte.cachees += 1.0;
+            continue;
+        }
+        let boite = boite_ecran(img, &pass);
+        let (sx, sy, sw, sh) = boite;
+        if clip.rejects(sx, sy, sw, sh) {
+            continue;
+        }
+
+        compte.posees += 1.0;
+        // Le report rend LUI-MEME sa duree : entourer la pose entiere attribuait aux pixels
+        // le cout fixe d'une photo -- recherche, forme, consultation des vignettes -- et le
+        // modele surestimait alors d'un facteur deux, ce que son propre residu a revele.
+        // ESTOMPE-1 : la photo se pose à la présence que les lentilles lui laissent, fois son
+        // opacité (fiche 216).
+        let presence = store.presence_d_une_image(img);
+        let pose = poser_ou_demander(
+            magasin,
+            pixmap,
+            img,
+            boite,
+            parts,
+            (filtre, passe.en_tuile, presence),
+        );
+        match pose {
+            // REPORT-1 : ce qu'une photo coute est ce qu'elle ECRIT, et non la surface
+            // qu'elle occupe. Recouverte a quatre-vingt-dix-neuf pour cent, elle en ecrit un
+            // centieme -- et c'est ce centieme que la trace doit montrer.
+            Some(posee) => compte.noter(posee),
+            None => {
+                complet = false;
+                let cadre = magasin.cadre(img);
+                manquante_en_groupe(kit, pixmap, (img, cadre), boite, presence);
+            }
+        }
+    }
+
+    let faites = magasin.vignettes.faites().saturating_sub(vignettes_avant);
+    let fenetre = f64::from(pixmap.width()) * f64::from(pixmap.height());
+    compte.dire(magasin, cout, finesse, (faites, fenetre));
+    complet
+}
+
+/// OCCLUSION-2 : on ne dessine pas ce qui sera recouvert.
+///
+/// La chronique de terrain a mesure cent cinq photos couvrant cinquante fois la surface de
+/// l'ecran. La premiere version ne savait traiter qu'un cas -- une seule photo couvrant
+/// toute la fenetre -- et ne servait jamais : les photos se chevauchent PARTIELLEMENT, et
+/// aucune ne cache seule ce que plusieurs cachent ensemble.
+///
+/// Le calcul vit dans le noyau parce qu'il est geometrique : les memes rectangles donnent
+/// la meme reponse sur un processeur, sur une carte graphique et sur un telephone.
+fn ce_qui_se_voit(
+    visibles: &[&glucose_core::types::BoardImage],
+    pass: &ViewPass<'_>,
+    (magasin, store): (&Magasin, &Store),
+    clip: &Clip,
+) -> occlusion::Visibles {
     let calques: Vec<Calque> = visibles
         .iter()
-        .map(|img| calque_de(img, &pass, magasin, store.presence_d_une_image(img)))
+        .map(|img| calque_de(img, pass, magasin, store.presence_d_une_image(img)))
         .collect();
     let mut caches = occlusion::Visibles::default();
     occlusion::ce_qui_se_voit(
@@ -106,16 +151,24 @@ pub(in crate::renderer) fn draw_images(
         occlusion::Boite::nouvelle(0.0, clip.top, clip.width, clip.height - clip.top),
         &mut caches,
     );
-    crate::perf::stage("occlusion");
+    caches
+}
 
-    // COUT-1 : on sait ce que la scene coutera AVANT de la dessiner, donc on decide une fois
-    // -- et non apres avoir rate. Sous cent images par seconde, les photos se pixelisent.
-    let prevu = prevoir_la_scene(&visibles, &caches, &pass, magasin, cout);
+/// COUT-1 : on sait ce que la scene coutera AVANT de la dessiner, donc on decide une fois
+/// -- et non apres avoir rate. Sous cent images par seconde, les photos se pixelisent.
+fn choisir_la_finesse(
+    visibles: &[&glucose_core::types::BoardImage],
+    caches: &occlusion::Visibles,
+    pass: &ViewPass<'_>,
+    (magasin, cout): (&Magasin, &Cout),
+    passe: PasseImages,
+) -> Finesse {
+    let prevu = prevoir_la_scene(visibles, caches, pass, magasin, cout);
     // Deux conditions, et non une. Le budget dit ce dont on a **besoin** ; la perception dit
     // ce qui est **licite**. La seconde manquait, et c'est elle qui faisait persister la
     // pixelisation pendant que l'amortissement s'eteignait : l'oeil retrouvait son acuite,
     // le budget restait tendu, donc le grain restait.
-    let finesse = if degradation_permise {
+    let finesse = if passe.degradation_permise {
         finesse_pour(prevu)
     } else {
         Finesse::Lisse
@@ -129,109 +182,106 @@ pub(in crate::renderer) fn draw_images(
         "img_pixelise",
         f64::from(u8::from(finesse == Finesse::Pixelisee)),
     );
-    let filtre = match finesse {
-        Finesse::Lisse => report::Filtre::Lisse,
-        Finesse::Pixelisee => report::Filtre::PlusProche,
-    };
-    // Ce que chaque chemin a REELLEMENT coute : c'est ainsi que la machine se fait comprendre.
-    let mut appris: [(u64, u64); 3] = [(0, 0); 3];
+    finesse
+}
 
-    for (rang, img) in visibles.into_iter().enumerate() {
-        // Une liste de parties vide veut dire : entierement recouvert, rien a peindre.
-        let parts = caches.parts(rang);
-        if parts.is_empty() {
-            cachees += 1.0;
-            continue;
-        }
-        let (wx, wy) = pass
-            .vp
-            .vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
-        let (sx, sy) = (wx as f32, wy as f32);
-        let sw = (img.width * pass.vp.scale) as f32;
-        let sh = (img.height * pass.vp.scale) as f32;
-        if clip.rejects(sx, sy, sw, sh) {
-            continue;
-        }
-
-        posees += 1.0;
-        // Le report rend LUI-MEME sa duree : entourer la pose entiere attribuait aux pixels
-        // le cout fixe d'une photo -- recherche, forme, consultation des vignettes -- et le
-        // modele surestimait alors d'un facteur deux, ce que son propre residu a revele.
-        // ESTOMPE-1 : la photo se pose à la présence que les lentilles lui laissent, fois son
-        // opacité (fiche 216).
-        let presence = store.presence_d_une_image(img);
-        let pose = poser_ou_demander(
-            magasin,
-            pixmap,
-            img,
-            (sx, sy, sw, sh),
-            parts,
-            (filtre, passe.en_tuile, presence),
+/// Une photo qui n'est pas la : son cadre, en chemin ou introuvable, a la presence que la photo aurait.
+fn manquante_en_groupe(
+    kit: PaintKit<'_>,
+    pixmap: &mut PixmapMut,
+    (img, cadre): (
+        &glucose_core::types::BoardImage,
+        crate::renderer::magasin::Cadre,
+    ),
+    (sx, sy, sw, sh): (f32, f32, f32, f32),
+    presence: f32,
+) {
+    // ESTOMPE-1 : en groupe, comme le composant que la carte graphique pose — dans la
+    // boîte que son cadre peut couvrir en tournant.
+    let r = sw.hypot(sh) / 2.0;
+    let (cx, cy) = (sx + sw / 2.0, sy + sh / 2.0);
+    let boite = (cx - r, cy - r, 2.0 * r, 2.0 * r);
+    crate::renderer::estompe::en_groupe(pixmap, presence, boite, |p, (ox, oy)| {
+        let at = (sx - ox, sy - oy);
+        draw_missing_image(
+            kit.typography,
+            kit.theme,
+            p,
+            at,
+            (sw, sh),
+            &cadre,
+            img.rotation,
         );
-        match pose {
-            // REPORT-1 : ce qu'une photo coute est ce qu'elle ECRIT, et non la surface
-            // qu'elle occupe. Recouverte a quatre-vingt-dix-neuf pour cent, elle en ecrit un
-            // centieme -- et c'est ce centieme que la trace doit montrer.
-            Some((ecrits, chemin, passees)) => {
-                pixels += ecrits as f64;
-                let passees = passees.as_nanos().min(u128::from(u64::MAX)) as u64;
-                if chemin == Chemin::Vignette {
-                    par_vignette += 1.0;
-                }
-                let poste = &mut appris[chemin.indice()];
-                poste.0 += ecrits;
-                poste.1 += passees;
-            }
-            None => {
-                complet = false;
-                // ESTOMPE-1 : en groupe, comme le composant que la carte graphique pose — dans la
-                // boîte que son cadre peut couvrir en tournant.
-                let r = sw.hypot(sh) / 2.0;
-                let (cx, cy) = (sx + sw / 2.0, sy + sh / 2.0);
-                let boite = (cx - r, cy - r, 2.0 * r, 2.0 * r);
-                let cadre = magasin.cadre(img);
-                crate::renderer::estompe::en_groupe(pixmap, presence, boite, |p, (ox, oy)| {
-                    let at = (sx - ox, sy - oy);
-                    draw_missing_image(typography, theme, p, at, (sw, sh), &cadre, img.rotation);
-                });
-            }
+    });
+}
+
+/// Ce que la passe a pose, et ce que chaque chemin a REELLEMENT coute : c'est ainsi que la machine se fait comprendre.
+#[derive(Default)]
+struct Compte {
+    /// Combien d'images sont réellement posées, et quelle surface d'écran elles couvrent au
+    /// total. Le rapport des deux à la surface de la fenêtre dit tout de suite si le coût vient
+    /// du nombre ou de la SURCOUVERTURE — trente-six images empilées repeignent trente-six fois
+    /// le même écran, et une durée seule ne le distingue pas de trente-six images chères.
+    posees: f64,
+    pixels: f64,
+    cachees: f64,
+    /// Combien de photos ont pu passer par une vignette. Les deux chemins different d'un
+    /// facteur dix, et la duree seule les confond : une image chere ne dit pas si elle l'est
+    /// parce qu'elle dessine beaucoup ou parce qu'elle dessine MAL.
+    par_vignette: f64,
+    /// Par chemin : les pixels ecrits, et les nanosecondes.
+    appris: [(u64, u64); 3],
+}
+
+impl Compte {
+    fn noter(&mut self, (ecrits, chemin, passees): (u64, Chemin, std::time::Duration)) {
+        self.pixels += ecrits as f64;
+        if chemin == Chemin::Vignette {
+            self.par_vignette += 1.0;
         }
+        let poste = &mut self.appris[chemin.indice()];
+        poste.0 += ecrits;
+        poste.1 += passees.as_nanos().min(u128::from(u64::MAX)) as u64;
     }
 
-    // Une observation par nature et par image : plus stable qu'une par photo, et c'est la
-    // seule facon pour la machine d'apprendre ce qu'elle vaut sans qu'on le lui demande.
-    for (chemin, (unites, nanos)) in Chemin::TOUS.iter().zip(appris) {
-        if let Some(travail) = chemin.travail(finesse) {
-            cout.observer(travail, unites, std::time::Duration::from_nanos(nanos));
+    /// Dit ce compte a la trace, et au modele de cout ce que la machine vient de lui apprendre.
+    fn dire(
+        self,
+        magasin: &Magasin,
+        cout: &mut Cout,
+        finesse: Finesse,
+        (faites, fenetre): (usize, f64),
+    ) {
+        // Une observation par nature et par image : plus stable qu'une par photo, et c'est la
+        // seule facon pour la machine d'apprendre ce qu'elle vaut sans qu'on le lui demande.
+        for (chemin, (unites, nanos)) in Chemin::TOUS.iter().zip(self.appris) {
+            if let Some(travail) = chemin.travail(finesse) {
+                cout.observer(travail, unites, std::time::Duration::from_nanos(nanos));
+            }
         }
-    }
 
-    let fenetre = (pixmap.width() as f64) * (pixmap.height() as f64);
-    crate::perf::compteur("img_n", posees);
-    crate::perf::compteur("img_ecrans", pixels / fenetre.max(1.0));
-    crate::perf::compteur("img_mo", magasin.octets() as f64 / 1_048_576.0);
-    crate::perf::compteur("vign_mo", magasin.vignettes.octets() as f64 / 1_048_576.0);
-    // Combien d'images sont encore en chemin : c'est ce qui distingue « la scene est lente »
-    // de « la scene attend », et la trace ne savait pas les separer.
-    crate::perf::compteur("img_attente", magasin.en_travail() as f64);
-    // Combien d'images l'occlusion a evitees : le gain d'OCCLUSION-1, mesure plutot qu'annonce.
-    crate::perf::compteur("img_cachees", cachees);
-    crate::perf::compteur("img_par_vignette", par_vignette);
-    // Une vignette existait, mais pour une forme que la vue a deja quittee : du travail fait
-    // pour rien, et qui ne se corrige pas comme une vignette simplement pas encore construite.
-    crate::perf::compteur("vign_perimees", magasin.vignettes.perimees() as f64);
-    crate::perf::compteur("vign_pretes", magasin.vignettes.pretes() as f64);
-    crate::perf::compteur("vign_orphelines", magasin.vignettes.orphelines() as f64);
-    crate::perf::compteur("vign_recreees", magasin.vignettes.recreees() as f64);
-    crate::perf::compteur("vign_abandonnes", magasin.vignettes.abandonnes() as f64);
-    crate::perf::compteur(
-        "vign_faites",
-        magasin.vignettes.faites().saturating_sub(vignettes_avant) as f64,
-    );
-    // Combien d'images le cache a rendues à la machine : si ce nombre monte pendant qu'on
-    // travaille, c'est que la mémoire se tend et que la borne se contracte.
-    crate::perf::compteur("img_rendues", magasin.evincees() as f64);
-    complet
+        crate::perf::compteur("img_n", self.posees);
+        crate::perf::compteur("img_ecrans", self.pixels / fenetre.max(1.0));
+        crate::perf::compteur("img_mo", magasin.octets() as f64 / 1_048_576.0);
+        crate::perf::compteur("vign_mo", magasin.vignettes.octets() as f64 / 1_048_576.0);
+        // Combien d'images sont encore en chemin : c'est ce qui distingue « la scene est lente »
+        // de « la scene attend », et la trace ne savait pas les separer.
+        crate::perf::compteur("img_attente", magasin.en_travail() as f64);
+        // Combien d'images l'occlusion a evitees : le gain d'OCCLUSION-1, mesure plutot qu'annonce.
+        crate::perf::compteur("img_cachees", self.cachees);
+        crate::perf::compteur("img_par_vignette", self.par_vignette);
+        // Une vignette existait, mais pour une forme que la vue a deja quittee : du travail fait
+        // pour rien, et qui ne se corrige pas comme une vignette simplement pas encore construite.
+        crate::perf::compteur("vign_perimees", magasin.vignettes.perimees() as f64);
+        crate::perf::compteur("vign_pretes", magasin.vignettes.pretes() as f64);
+        crate::perf::compteur("vign_orphelines", magasin.vignettes.orphelines() as f64);
+        crate::perf::compteur("vign_recreees", magasin.vignettes.recreees() as f64);
+        crate::perf::compteur("vign_abandonnes", magasin.vignettes.abandonnes() as f64);
+        crate::perf::compteur("vign_faites", faites as f64);
+        // Combien d'images le cache a rendues à la machine : si ce nombre monte pendant qu'on
+        // travaille, c'est que la mémoire se tend et que la borne se contracte.
+        crate::perf::compteur("img_rendues", magasin.evincees() as f64);
+    }
 }
 
 /// Pose cette image si elle est décodée ; sinon la demande, et le dit.

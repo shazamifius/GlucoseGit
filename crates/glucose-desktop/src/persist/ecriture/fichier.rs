@@ -53,7 +53,7 @@ impl Ecriture {
     }
 
     fn nommer(&self, numero: &str) -> String {
-        format!("{numero}/{}", self.trace.naissance())
+        format!("{numero}/{}", self.tenue.trace.naissance())
     }
 
     /// **Glucose a-t-il changé de fichier sous ce document ?** Rend comment il se reconnaissait, et comment il

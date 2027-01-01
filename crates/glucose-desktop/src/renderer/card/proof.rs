@@ -179,7 +179,7 @@ impl Measured {
     ///
     /// La comparaison se fait **en pixels**, pas en rapports : une boîte de 30 px et une
     /// boîte de 480 px ne peuvent pas porter le même rapport au millième, parce que l'encre
-    /// est discrétisée au pixel et que `fontdue` arrondit à l'entier la hauteur d'un glyphe.
+    /// est discrétisée au pixel et que la police arrondit à l'entier la hauteur d'un glyphe.
     /// La tolérance couvre exactement ces deux arrondis — **2 px** pour la boîte englobante,
     /// **3 %** pour la quantification des métriques — et rien d'autre.
     fn agrees_with(self, reference: Self, report: &str) {

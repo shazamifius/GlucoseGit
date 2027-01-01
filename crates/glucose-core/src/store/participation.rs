@@ -33,6 +33,7 @@ mod arrivees;
 mod doubles;
 mod emportes;
 pub(super) use emportes::Emportes;
+pub use emportes::OngletRendu;
 mod etalements;
 mod file;
 mod manquees;
@@ -40,7 +41,7 @@ pub(super) mod mes_mots;
 mod onglets_perdus;
 mod partis;
 pub use onglets_perdus::OngletPerdu;
-pub use partis::PasPerdu;
+pub use partis::{PasPerdu, Remis, Supprime};
 mod pile;
 use pile::Pas;
 pub(super) mod portes;
@@ -57,7 +58,7 @@ use super::journal::reste_ici::{pour_la_file, pour_la_salle, tableaux_d_ici};
 use super::journal::{Ecrit, Etiquette, Main};
 use super::Store;
 use crate::hash::{hex_of, sha256};
-use crate::types::Project;
+use crate::types::{Board, Project};
 use file::{etat_present_de, EnAttente};
 use rangements::Rangements;
 pub use rangements::Retire;
@@ -156,11 +157,19 @@ pub struct Participation {
     mes_mots: mes_mots::MesMots,
     /// Ce qu'il reste à dire : les nœuds revenus avec mes mots, et qui les avait retirés sans les lire (🐞 410).
     pub mots_reposes: Vec<(String, Main)>,
+    /// Ce que j'ai supprimé et qu'un autre vient de remettre (🐞 568). À lire une fois.
+    pub remis_par_un_autre: Vec<Remis>,
+    /// Ce qu'un autre a supprimé sans avoir vu ce qui venait d'y changer (🐞 568). À lire une fois.
+    pub supprimes_sans_voir: Vec<Supprime>,
     /// Et les onglets supprimés avec des mots à moi que l'autre n'avait pas lus (🐞 412).
     pub onglets_perdus: Vec<OngletPerdu>,
     /// Les versions d'un texte récrit des deux côtés, posées à côté par moi ou par un autre (🐞 566). À lire une fois.
     pub versions_a_cote: Vec<String>,
     recouverts: Vec<recouverts::Recouvert>,
+    /// Les tableaux que ma lettre retirait et qui sont revenus : une porte les ouvrait encore, ou c'était le dernier onglet
+    /// (🐞 506, 507). À lire une fois.
+    pub rendus: Vec<OngletRendu>,
+    a_rendre: Vec<Board>,
     partis: partis::Partis,
     /// Et mon dernier `Ctrl+Z` qui n'a rien trouvé à défaire.
     pub pas_perdu: Option<PasPerdu>,
@@ -629,6 +638,9 @@ mod temoin;
 #[cfg(test)]
 pub(super) use temoin::Temoin;
 
+#[cfg(test)]
+#[path = "participation_a_trois_tests.rs"]
+mod a_trois;
 #[cfg(test)]
 #[path = "participation_absence_tests.rs"]
 mod absence;

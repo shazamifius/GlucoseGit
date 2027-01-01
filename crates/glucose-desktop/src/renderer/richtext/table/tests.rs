@@ -301,7 +301,7 @@ fn test_table_3_la_minimale_est_le_mot_le_plus_large() {
     let source = "| un interminable mot |";
     let rangees: Vec<_> = glucose_core::text::blocks(source).collect();
     let cellules = super::cellules((&math, TextMode::Rendered), source, &rangees);
-    let (minimale, naturelle) = cellules[0][0].largeurs((&typo, 14.0, TextMode::Rendered));
+    let [minimale, naturelle, _] = cellules[0][0].largeurs((&typo, 14.0, TextMode::Rendered));
     let large = |mot: &str| {
         mot.chars()
             .map(|c| typo.advance(c, 14.0, Face::Regular))
@@ -342,4 +342,44 @@ fn test_span_1_une_rangee_est_partitionnee_sur_toutes_les_chaines_courtes() {
         }
         assert_eq!(a, rangee.len(), "rangée non couverte : {rangee:?}");
     }
+}
+
+/// **TABLE-6 — combien de colonnes qu'il y ait, rien ne sort du nœud, et chaque lettre se lit.** Peu : une grille. Beaucoup : les rangées
+/// comme on les a tapées. Entre les deux, une seule frontière, et aucune colonne plus étroite qu'une de ses lettres.
+#[test]
+fn test_table_6_trop_de_colonnes_ne_sortent_pas_du_noeud() {
+    let typo = Typography::new();
+    let usable = 600.0;
+    let mut grilles = Vec::new();
+    for colonnes in (1..=100).chain([200, 1_000]) {
+        let rangee = |mot: &str| format!("|{}\n", format!(" {mot} |").repeat(colonnes));
+        let source = [rangee("colonne"), rangee("---"), rangee("valeur")].concat();
+        let layout = pose(&source, boite(usable), TextMode::Rendered);
+        for (droite, mot) in bords_droits(&typo, &layout, &source) {
+            assert!(
+                droite <= usable + 0.01,
+                "{colonnes} : « {mot} » finit à {droite}"
+            );
+        }
+        let dessinees = lignes_des_octets(&layout);
+        let mots = ["colonne", "valeur"].map(|m| source.match_indices(m).collect::<Vec<_>>());
+        for (at, mot) in mots.into_iter().flatten() {
+            for octet in at..at + mot.len() {
+                assert_eq!(dessinees.get(&octet).map(Vec::len), Some(1), "{colonnes}");
+            }
+        }
+        grilles.push(layout.fragments.iter().any(|f| f.tab != NO_TAB));
+    }
+    let combien = grilles.iter().filter(|g| **g).count();
+    assert!((20..50).contains(&combien), "{combien}");
+    assert!(grilles[..combien].iter().all(|g| *g), "une seule frontière");
+}
+
+/// Une formule ne se coupe pas : son tableau garde sa grille, même serrée, tant que les vides laissent une place.
+#[test]
+fn test_table_6_une_formule_garde_sa_grille() {
+    let source = "| a $x + y$ | bb |\n|---|---|\n| c | d |";
+    let layout = pose(source, boite(15.0), TextMode::Rendered);
+    assert!(layout.fragments.iter().any(|f| f.formule.is_some()));
+    assert!(layout.fragments.iter().any(|f| f.tab != NO_TAB));
 }

@@ -83,7 +83,7 @@ impl MenuAction {
             MenuAction::EnregistrerSous => Commande::EnregistrerSous,
             MenuAction::Exporter => Commande::Exporter,
             M::Passe | M::Reglages | M::InterfaceNeuve => return self.du_nom(),
-            M::Collaborer | M::Palette | M::Chercher => return self.du_nom(),
+            M::Collaborer | M::Palette | M::Chercher | M::JeterLeDocument => return self.du_nom(),
             M::RenommerOnglet | M::SupprimerOnglet | M::AllerALOnglet(_) => return None,
             M::MiseAJour | M::RetirerLeCoude => return None,
             M::Tableaux | M::TousLesTableaux | M::Partager => return None,
@@ -91,10 +91,11 @@ impl MenuAction {
         })
     }
 
-    /// Celles que seul le menu du nom porte (fiche 708).
+    /// Celles du menu du nom (fiche 708).
     fn du_nom(self) -> Option<Commande> {
         Some(match self {
             MenuAction::Passe => Commande::TimeMachine,
+            MenuAction::JeterLeDocument => Commande::JeterLeDocument,
             MenuAction::Reglages => Commande::Reglages,
             MenuAction::Collaborer => Commande::Collaborer,
             MenuAction::Palette => Commande::Palette,

@@ -111,7 +111,17 @@ pub(super) fn revenir_des_deux_facons(
     let ferme = s.clone();
     let avant = d_un_bloc.revenir_dans_la_salle(garde(&[]), retenu, marque, true);
     let relue = Relecture::commencee_ailleurs(s, &garde(&manquees), retenu);
+    let mut ailleurs = s.clone();
+    let mut copie = ailleurs.copie_pour_un_retour();
+    let rendu = copie.revenir_avec(garde(&manquees), relue.clone(), marque, true);
+    // Un mot qu'on allume pendant que la copie se joue reste allumé.
+    ailleurs.allumer(Some(["cherché".to_string()].into()));
+    drop(ailleurs.prendre_le_retour(copie));
+    assert!(ailleurs.est_allume("cherché"), "le retour l'éteint");
+    ailleurs.allumer(None);
     let revenu = s.revenir_avec(garde(&manquees), relue, marque, true);
+    assert_eq!(rendu, revenu, "joué sur une copie");
+    le_meme_partout(&ailleurs, s);
     // Le rang d'un tableau caché, d'un rideau ou d'un dossier, ne se voit nulle part et dépend du chemin, comme en direct ; celui
     // des onglets se voit : le même par les deux chemins, ou celui de la salle, que l'ancien manquait quand j'ai un rideau.
     let onglets = |s: &Store| s.onglets().map(|b| b.0.to_string()).collect::<Vec<_>>();
@@ -147,6 +157,29 @@ pub(super) fn revenir_des_deux_facons(
         revenu.as_ref().map_or(0..0, |r| r.de_l_absence.clone()),
     );
     revenu
+}
+
+/// **Joué sur une copie puis pris d'un bloc** (🐞 407), le retour donne le même document et la même histoire, geste par geste, de
+/// la même main, et les mêmes lettres.
+fn le_meme_partout(ailleurs: &Store, ici: &Store) {
+    let ecrits = |s: &Store| {
+        let ecrits = s.journal.clone().prendre_les_ecrits_signes();
+        ecrits
+            .iter()
+            .map(|e| format!("{e:?}\n"))
+            .collect::<String>()
+    };
+    pareils(&ecrits(ailleurs), &ecrits(ici), "l'histoire, sur une copie");
+    pareils(
+        &ce_qui_part(ailleurs),
+        &ce_qui_part(ici),
+        "ce qui part, d'une copie",
+    );
+    assert_eq!(ailleurs.project, ici.project);
+    assert_eq!(ailleurs.journal.des_agents, ici.journal.des_agents);
+    assert_eq!(ailleurs.rideaux_retires, ici.rideaux_retires);
+    let dits = |s: &Store| (s.rideaux_refermes, s.rideaux_laisses.clone(), s.next_id);
+    assert_eq!(dits(ailleurs), dits(ici));
 }
 
 /// **Aucun des gestes de l'absence ne touche mes rideaux personnels** : le passé ne les montre jamais vides. Avant eux, un rideau
@@ -308,6 +341,25 @@ fn absence_409_l_onglet_ne_loin_de_la_salle_garde_sa_place() {
         revenir_des_deux_facons(&salle, &mut s, Some((vu, Lecture::ParChamp)), "a8").unwrap();
         assert_eq!(onglets(&s), avant, "le retour n° {fois}");
     }
+}
+
+/// **L'onglet qu'un autre ajoute pendant mon absence se range où il l'a mis** : sa lettre dit un rang, et mon rideau, caché, en prend
+/// un ici.
+#[test]
+fn absence_582_l_onglet_ajoute_sans_moi_garde_le_rang_de_la_salle() {
+    let (mut salle, mut alice, mut bob, _) = super::partager_tests::avec_un_rideau();
+    alice.add_board("à tous");
+    for _ in 0..2 {
+        echanger(&mut salle, &mut [&mut alice, &mut bob]);
+    }
+    let vu = salle.lettres.len() as u64;
+    let mut loin = ferme(&alice);
+    bob.add_board("sans moi");
+    salle.poster(&mut bob);
+    revenir_des_deux_facons(&salle, &mut loin, Some((vu, Lecture::ParChamp)), "a8").unwrap();
+    let onglets = |s: &Store| s.onglets().map(|b| b.1.to_string()).collect::<Vec<_>>();
+    assert_eq!(onglets(&bob).len(), 3, "la prémisse");
+    assert_eq!(onglets(&loin), onglets(&bob));
 }
 
 /// **Un document qui n'est plus celui que son histoire raconte** — un défaut, un fichier touché ailleurs : au retour, il finit

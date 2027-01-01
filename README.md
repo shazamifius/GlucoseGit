@@ -165,7 +165,7 @@ Aujourd'hui, il en prend une quand il ne peut pas faire sans, et chacune se déf
 - **`glucose-math`, les formules** : `katex-rs`.
 - **`glucose-desktop`, l'application** : la fenêtre (`winit`), la carte graphique (`wgpu`, qui
   parle Vulkan, Metal, Direct3D et OpenGL), le dessin au processeur (`tiny-skia`, `softbuffer`),
-  les lettres (`fontdue`, `ttf-parser`), les images (`image`, `png`), la signature des mises à jour
+  la lecture des polices (`ttf-parser`), les images (`image`, `png`), la signature des mises à jour
   (`minisign-verify`), les dialogues et le presse-papiers des bureaux (`rfd`, `arboard`), le réseau
   hors de Windows (`ureq`, par `rustls`), et ce que chaque système demande pour lui parler
   (`windows`, `x11rb`, `wayland-client`, `libc`).
@@ -248,6 +248,10 @@ Le texte vu de près est dessiné par la carte graphique selon l'algorithme **Sl
 MIT) : sa loi est transcrite dans `crates/glucose-core/src/courbes/couverture.rs` et
 `crates/glucose-desktop/src/present/formes_gpu/formes.wgsl`
 ([sa licence](crates/glucose-desktop/src/present/formes_gpu/LICENSE-Slug.txt)).
+
+Les lettres se dessinent d'après **fontdue** (© 2019 Joe C, licence Zlib), récrit et réduit à ce que nos
+polices demandent : `crates/glucose-desktop/src/typography/fonte.rs`
+([sa licence](crates/glucose-desktop/assets/LICENSE-fontdue.txt)).
 
 Les émojis sont les dessins de **Twemoji** (© 2019-2026 Twitter, Inc et ses contributeurs,
 [`jdecked/twemoji`](https://github.com/jdecked/twemoji), licence

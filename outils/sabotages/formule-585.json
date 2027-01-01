@@ -1,0 +1,56 @@
+[
+ {
+  "nom": "585 — le premier octet après une formule est encore à elle",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
+  "avant": "partition_point(|a| a.end <= at)",
+  "apres": "partition_point(|a| a.end < at)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_585"
+  ]
+ },
+ {
+  "nom": "585 — entre deux formules, on est dans la suivante",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
+  "avant": "self.0.get(i).filter(|a| a.start <= at)",
+  "apres": "self.0.get(i)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_585"
+  ]
+ },
+ {
+  "nom": "585 — les formules fausses ne sont plus dans l'ordre",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
+  "avant": "        fausses.sort_unstable();\n",
+  "apres": "        fausses.reverse();\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_585"
+  ]
+ }
+]

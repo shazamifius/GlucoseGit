@@ -42,8 +42,8 @@
  {
   "nom": "170 — l'ouverture d'un fichier contourne la porte",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);",
-  "apres": "let repares = self.store.load_project(ouvert.projet.clone());\n        drop(memoire);\n        self.store.bump_version();",
+  "avant": "let super::adopter::Remis { repares, change } = self.adopter_le_projet(projet, memoire);",
+  "apres": "let repares = self.store.load_project(projet);\n        drop(memoire);\n        self.store.bump_version();\n        let change = lu != self.store.project;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -62,8 +62,8 @@
  {
   "nom": "170 — la porte n'ajuste plus",
   "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
-  "avant": "        self.fit_all_text_cards();\n",
-  "apres": "",
+  "avant": "let change = self.fit_all_text_cards() || self.store.remis_d_aplomb;",
+  "apres": "let change = self.store.remis_d_aplomb;",
   "cmd": [
    "bash",
    "outils/borne.sh",

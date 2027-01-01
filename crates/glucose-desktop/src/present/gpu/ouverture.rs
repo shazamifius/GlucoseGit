@@ -210,9 +210,7 @@ pub(super) fn ouvrir(
     // Sans cela, la moindre erreur de validation tue l'application par un `panic!` au
     // fond de la pile graphique. Une erreur de pilote n'est pas un bogue de Glucose : elle
     // se dit, et l'image suivante réessaie.
-    device.on_uncaptured_error(Arc::new(|e| {
-        crate::dire_erreur!("[Glucose] la couche graphique a refusé une commande : {e}");
-    }));
+    crate::present::envoi::ecouter_les_refus(&device, Arc::default());
 
     Ok((adapter, device, queue, adaptateur, numeros))
 }

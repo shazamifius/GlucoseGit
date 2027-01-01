@@ -49,8 +49,8 @@ fn entre(d: &Path) -> GlucoseApp {
     app
 }
 
-/// 🐞 279 — **ce qu'on écrit en attendant la salle ne cède pas sa place à la base** : dans un brouillon que le disque prend,
-/// dans un brouillon qu'il refuse ensuite, la question vient d'abord, et tout est encore là.
+/// 🐞 279 — **ce qu'on écrit en attendant la salle ne cède pas sa place à la base** : dans un brouillon que le disque prend, il se
+/// range d'abord ; dans un brouillon qu'il refuse ensuite, la question vient, et tout est encore là.
 #[test]
 fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
     for refuse in [false, true] {
@@ -65,14 +65,20 @@ fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
         }
         noter(&mut app, "deux", "deux");
         app.entrer_par_la_base(3, "base".into(), base);
-        assert!(app.ui.question.is_some(), "la question vient d'abord");
+        let demande = matches!(&app.ui.question, Some((_, Suite::Laisser(_))));
+        assert_eq!(demande, refuse, "rien d'autre ne demande");
+        assert_eq!(texte_de(&app, "s1"), None);
+        if !refuse {
+            let range = app.disque.documents.join("un.glucose");
+            drop(app);
+            app = crate::persist::disque::tests::rouvrir(&d, &range);
+        }
         assert_eq!(texte_de(&app, "un").as_deref(), Some("un"));
         assert_eq!(texte_de(&app, "deux").as_deref(), Some("deux"));
-        assert_eq!(texte_de(&app, "s1"), None);
     }
 }
 
-fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
+pub(super) fn texte_de(app: &GlucoseApp, id: &str) -> Option<String> {
     let p = &app.store.project;
     (p.annotation(&p.active_board_id, id)).and_then(glucose_core::types::Annotation::own_text)
 }
@@ -141,6 +147,7 @@ fn rejoint_530_le_quitter_sans_y_avoir_ecrit_le_range_sans_question() {
         assert!(!app.is_dirty(), "le geste d'un autre n'est pas le mien");
         drop(app);
         let mut app = relancer(&d);
+        assert!(!app.is_dirty(), "rouvert, rien n'y est d'ici");
         app.ui.documents_ranges = telephone;
         let range = quitter(&mut app, &d);
         drop(app);
@@ -164,16 +171,145 @@ fn rejoint_530_fermer_glucose_sans_y_avoir_ecrit_ne_demande_rien() {
     assert_eq!(entree(&relancer(&d)), Some(Entree::Revient));
 }
 
-/// Dès qu'un mot est écrit d'ici, la question est à sa place.
+/// **Fermé sans réseau après y avoir écrit, la liste le dit** : rien d'autre ne le dira, la question n'existe plus. Ce qu'on n'a pas
+/// touché n'attend personne. Et Glucose tué, qui ne sait pas, ne laisse pas croire que tout est parti.
 #[test]
-fn rejoint_530_un_mot_ecrit_et_le_bureau_demande() {
+fn rejoint_743_la_liste_dit_ce_que_les_autres_n_ont_pas() {
+    use super::super::attend::pas_tout_envoyes;
+    use crate::persist::recents::{PAS_ENVOYE, PAS_SUR};
+    for (cas, attendu) in [
+        ("ecrit", Some(PAS_ENVOYE)),
+        ("lu", None),
+        ("tue", Some(PAS_SUR)),
+    ] {
+        let d = dossier(&format!("canevas-rejoint-liste-{cas}"));
+        let mut app = entre(&d);
+        if cas != "lu" {
+            noter(&mut app, "m1", "un mot");
+            app.suivre_le_canevas_partage();
+        }
+        if cas == "tue" {
+            let la = d.join("partage.glucose");
+            app.save_to(la.clone());
+            app.suivre_le_canevas_partage();
+            drop(app);
+            let dit = pas_tout_envoyes(&d.join(FICHIER));
+            assert_eq!(dit.get(&la).copied(), attendu, "{cas}");
+            continue;
+        }
+        let range = quitter(&mut app, &d);
+        app.choisir_un_document();
+        let Some((_, Suite::Palette(etat))) = &app.ui.question else {
+            panic!("la liste");
+        };
+        let lui = etat.documents.iter().find(|d| d.chemin == range);
+        assert_eq!(lui.map(|d| d.pas_envoye), Some(attendu), "{cas}");
+    }
+}
+
+/// **Le jour de la mise à jour, la liste se tait** : un partage que la 57 a fermé, ou qu'elle a récrit après nous, ne dit rien. Elle
+/// posait la question en fermant.
+#[test]
+fn rejoint_743_un_souvenir_d_avant_ne_dit_rien() {
+    use super::super::attend::pas_tout_envoyes;
+    use crate::persist::recents::{PAS_ENVOYE, PAS_SUR};
+    let d = dossier("canevas-rejoint-57");
+    let fichier = d.join(FICHIER);
+    // Les clés qu'une 57 écrit en fermant ; les deux derniers sont de cette version.
+    let de_la_57 = r#""code":"c","retenu":4,"dedans":true,"salle":"s","par_champ":true,"sans_blocs":true,"intact":false,"trace":"","absences":[]"#;
+    let lignes = [
+        ("/57", String::new()),
+        ("/tue", r#","ouvert":true"#.to_string()),
+        ("/ferme", r#","ouvert":false,"attendaient":2"#.to_string()),
+    ];
+    let lignes = lignes.map(|(doc, plus)| format!("\"{doc}\":{{{de_la_57}{plus}}}"));
+    std::fs::write(&fichier, format!("{{{}}}", lignes.join(","))).unwrap();
+    let dit = pas_tout_envoyes(&fichier);
+    let de = |doc: &str| dit.get(Path::new(doc)).copied();
+    assert_eq!(
+        (de("/57"), de("/tue"), de("/ferme")),
+        (None, Some(PAS_SUR), Some(PAS_ENVOYE))
+    );
+}
+
+/// **Jeté ou quitté, il ne promet plus rien** : jeté, il n'est plus dans la liste, et qui prend son nom n'hérite pas de sa marque ;
+/// repris, il la retrouve ; quitté, rien n'y partira plus.
+#[test]
+fn rejoint_743_jete_ou_quitte_la_liste_se_tait() {
+    use super::super::attend::pas_tout_envoyes;
+    use crate::persist::documents::jeter::REPRENDRE;
+    use crate::persist::recents::PAS_ENVOYE;
+    let d = dossier("canevas-rejoint-jete-743");
+    let mut app = entre(&d);
+    noter(&mut app, "m1", "un mot");
+    app.suivre_le_canevas_partage();
+    let range = quitter(&mut app, &d);
+    let dit = || pas_tout_envoyes(&d.join(FICHIER)).get(&range).copied();
+    assert_eq!(dit(), Some(PAS_ENVOYE), "fermé");
+    app.jeter_le_document(&range);
+    if !crate::plateforme::corbeille::tests::la_corbeille_a_refuse(&range) {
+        assert_eq!(dit(), None, "jeté");
+        app.repondre_a_la_question(Some(REPRENDRE));
+        assert!(range.exists());
+        assert_eq!(dit(), Some(PAS_ENVOYE), "repris");
+    }
+    let s = souvenir(&d, &range).expect("son partage");
+    let quitte = Souvenir { dedans: false, ..s };
+    let nom = range.display().to_string();
+    retenir(&d.join(FICHIER), &nom, Some(&quitte)).unwrap();
+    assert_eq!(dit(), None, "quitté");
+}
+
+/// **Rouvert sans réseau, puis refermé** : on sait ce qu'on savait, tant que rien ne s'y est écrit.
+#[test]
+fn rejoint_743_rouvert_loin_de_la_salle_on_ne_promet_que_ce_qu_on_sait() {
+    use super::super::attend::pas_tout_envoyes;
+    for ecrit in [false, true] {
+        let d = dossier(&format!("canevas-rejoint-loin-{ecrit}"));
+        let mut app = entre(&d);
+        let range = quitter(&mut app, &d);
+        drop(app);
+        let mut app = relancer(&d);
+        app.laisser_puis(Ensuite::Ouvrir(range.clone()));
+        app.reprendre_le_canevas_partage();
+        assert_eq!(entree(&app), Some(Entree::Revient), "la prémisse");
+        if ecrit {
+            noter(&mut app, "m2", "écrit loin d'eux");
+            image_suivante(&mut app);
+        }
+        app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
+        let dit = pas_tout_envoyes(&d.join(FICHIER)).get(&range).copied();
+        let attendu = ecrit.then_some(crate::persist::recents::PAS_SUR);
+        assert_eq!(dit, attendu, "écrit : {ecrit}");
+    }
+}
+
+/// **Un canevas rejoint encore vide n'est pas un travail vide** : lui seul sait revenir dans sa salle.
+#[test]
+fn rejoint_743_un_canevas_vide_garde_sa_salle() {
+    let d = dossier("canevas-rejoint-vide");
+    let (mut app, mut base) = attend_la_base(&d);
+    base.boards[0].annotations.clear();
+    app.entrer_par_la_base(3, "base".into(), base);
+    app.fermer_puis(crate::persist::close::Apres::Quitter);
+    assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
+    drop(app);
+    assert_eq!(entree(&relancer(&d)), Some(Entree::Revient));
+}
+
+/// Un mot écrit d'ici que la salle n'a pas ne se demande pas non plus : il se range avec son code, et part au retour.
+#[test]
+fn rejoint_743_un_mot_ecrit_le_range_avec_sa_salle() {
     let d = dossier("canevas-rejoint-ecrit");
     let mut app = entre(&d);
     noter(&mut app, "m1", "un mot");
     app.suivre_le_canevas_partage();
-    app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
-    let question = app.ui.question.as_ref().map(|(_, s)| s);
-    assert!(matches!(question, Some(Suite::Laisser(_))));
+    let range = quitter(&mut app, &d);
+    app.laisser_puis(Ensuite::Ouvrir(range));
+    drop(app);
+    let revenu = relancer(&d);
+    assert_eq!(texte_de(&revenu, "m1").as_deref(), Some("un mot"));
+    assert_eq!(entree(&revenu), Some(Entree::Revient));
 }
 
 /// **🐞 269 — un nom donné pendant que des lettres attendent les garde, et la salle avec elles** :
@@ -216,14 +352,14 @@ fn rejoint_269_un_nom_donne_hors_ligne_garde_la_salle_et_ce_qui_attend() {
     }
 }
 
-/// Un canevas rejoint, écrit, rangé sous « Canevas 1 » comme au téléphone, puis quitté.
+/// Un canevas rejoint, écrit, rangé sous le nom qu'il avait chez l'autre comme au téléphone, puis quitté.
 fn range_puis_quitte(d: &Path) -> (GlucoseApp, PathBuf) {
     let mut app = entre(d);
     app.ui.documents_ranges = true;
     app.disque.documents = d.join("documents");
     noter(&mut app, "m1", "un mot");
     app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
-    let range = d.join("documents").join("Canevas 1.glucose");
+    let range = d.join("documents").join("salle.glucose");
     assert!(souvenir(d, &range).is_some_and(|s| s.dedans));
     (app, range)
 }
@@ -240,7 +376,7 @@ fn rejoint_269_renommer_un_document_ferme_garde_sa_salle() {
 }
 
 /// 🐞 270 — **un nom libéré n'emmène personne dans la salle de l'ancien** : supprimé ou renommé,
-/// « Canevas 1 » se redonne au document suivant, qui n'est partagé avec personne. Le souvenir est d'une
+/// il se redonne au document suivant, qui n'est partagé avec personne. Le souvenir est d'une
 /// version d'avant, sans trace : lui seul irait encore demander la salle.
 #[test]
 fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
@@ -249,13 +385,14 @@ fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
         let (mut app, range) = range_puis_quitte(&d);
         sans_trace(&d, &range);
         match supprime {
-            true => app.supprimer_le_document(&range),
+            true => app.jeter_le_document(&range),
             // Effacé par une autre application : rien ne nous l'a dit.
             false => std::fs::remove_file(&range).unwrap(),
         }
         app.ui.question = None;
         app.adopter_un_document_vierge();
         noter(&mut app, "p1", "rien qu'à moi");
+        app.store.project.name = "salle".into();
         assert!(app.ranger_dans_les_documents());
         assert_eq!(app.project_path.as_deref(), Some(range.as_path()));
         image_suivante(&mut app);
@@ -264,6 +401,28 @@ fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
         assert_eq!(texte_de(&relance, "p1").as_deref(), Some("rien qu'à moi"));
         assert_eq!(entree(&relance), None, "partagé avec personne");
     }
+}
+
+/// **Un document jeté retrouve sa salle s'il revient** (jeter_732), même sous un autre nom ; tant qu'il est jeté, rien ne la donne à
+/// qui prend son nom.
+#[test]
+fn jeter_732_repris_il_retrouve_sa_salle() {
+    let d = dossier("canevas-jete-732");
+    let (mut app, range) = range_puis_quitte(&d);
+    app.jeter_le_document(&range);
+    if crate::plateforme::corbeille::tests::la_corbeille_a_refuse(&range) {
+        return assert!(
+            souvenir(&d, &range).is_some_and(|s| s.dedans),
+            "sa salle aussi"
+        );
+    }
+    assert_eq!(souvenir(&d, &range), None);
+    std::fs::write(&range, "un autre").unwrap();
+    app.repondre_a_la_question(Some(crate::persist::documents::jeter::REPRENDRE));
+    let place = range.with_file_name("salle 2.glucose");
+    assert!(place.exists());
+    app.open_from(place.clone());
+    assert!(souvenir(&d, &place).is_some_and(|s| s.dedans));
 }
 
 /// Un document privé, écrit et fermé : son fichier.

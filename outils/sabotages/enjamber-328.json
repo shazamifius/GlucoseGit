@@ -130,7 +130,7 @@
  {
   "nom": "ENJAMBER-328 le passé traverse l'abîmé",
   "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
-  "avant": "    if o.abimees.iter().any(|a| a.geste == Some(rang)) {",
+  "avant": "    if abimees.iter().any(|a| a.geste == Some(rang)) {",
   "apres": "    if false {",
   "cmd": [
    "cargo",

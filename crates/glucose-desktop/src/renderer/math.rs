@@ -25,6 +25,7 @@
 
 use crate::params::Pen;
 use crate::portee::Portee;
+use crate::typography::fonte::Fonte;
 use glucose_math::layout::{MathItem, MathLayout};
 use glucose_math::{Family, MathError, Mode, Style};
 use std::cell::RefCell;
@@ -37,7 +38,7 @@ use tiny_skia::{Color, Paint, PixmapMut, Rect, Transform};
 /// Elles ne sont pas un choix esthétique : ce sont **celles dont KaTeX donne les métriques**.
 /// Dessiner sa mise en page avec d'autres fontes produirait des positions justes et des glyphes
 /// de la mauvaise largeur — c'est-à-dire un résultat faux qui aurait l'air presque bon.
-const FONTS: &[(&str, &[u8])] = &[
+pub(crate) const FONTS: &[(&str, &[u8])] = &[
     (
         "KaTeX_AMS-Regular",
         include_bytes!("../../assets/katex/KaTeX_AMS-Regular.ttf"),
@@ -140,7 +141,7 @@ fn nom_de_fonte(family: Family, style: Style) -> String {
 /// mémoire là où elle est, sans rien imposer au-dessus. C'est exactement la situation pour
 /// laquelle il existe, et le rendu est mono-thread.
 /// Les fontes parsées de KaTeX, prêtées d'un rendu à l'autre (la bande des rideaux, fiche 277).
-pub type FontesMath = std::sync::Arc<HashMap<&'static str, fontdue::Font>>;
+pub type FontesMath = std::sync::Arc<HashMap<&'static str, Fonte>>;
 
 pub struct MathRenderer {
     fonts: FontesMath,
@@ -161,11 +162,7 @@ impl MathRenderer {
     pub fn new() -> Self {
         let fonts = FONTS
             .iter()
-            .filter_map(|(nom, octets)| {
-                fontdue::Font::from_bytes(*octets, fontdue::FontSettings::default())
-                    .ok()
-                    .map(|f| (*nom, f))
-            })
+            .filter_map(|(nom, octets)| Fonte::lire(octets).ok().map(|f| (*nom, f)))
             .collect();
         Self::avec_les_fontes(std::sync::Arc::new(fonts))
     }
@@ -211,9 +208,9 @@ impl MathRenderer {
     /// (`∬`, `°` : [`glucose_math::layout_avec`]). Rien si la fonte ne porte pas le caractère.
     fn avance(&self, c: char, family: Family, style: Style) -> Option<f64> {
         let font = self.fonts.get(nom_de_fonte(family, style).as_str())?;
-        let corps = font.units_per_em();
-        (font.lookup_glyph_index(c) != 0)
-            .then(|| f64::from(font.metrics(c, corps).advance_width) / f64::from(corps))
+        let indice = font.indice(c);
+        let par_em = font.par_em();
+        (indice != 0).then(|| f64::from(font.avance(indice, par_em)) / f64::from(par_em))
     }
 
     /// Combien de formules distinctes sont en mémoire.
@@ -353,7 +350,7 @@ fn boite_du_filet(
 
 /// Dessine **un** caractère avec une fonte de KaTeX, à la taille voulue.
 ///
-/// `fontdue` rastérise le glyphe puis on le compose en alpha prémultiplié, comme le fait déjà
+/// Le glyphe se rastérise, puis on le compose en alpha prémultiplié, comme le fait déjà
 /// [`Typography`] pour le texte ordinaire. La différence est qu'ici la fonte change d'un glyphe
 /// à l'autre, ce qui interdit de réutiliser son cache tel quel.
 ///
@@ -361,7 +358,7 @@ fn boite_du_filet(
 /// à ×32 coûtait l'image entière de chaque glyphe à chaque carré qui la touchait.
 fn dessine_glyphe(
     pixmap: &mut PixmapMut,
-    (font, contours, rang): (&fontdue::Font, &crate::typography::trace::Contours, usize),
+    (font, contours, rang): (&Fonte, &crate::typography::trace::Contours, usize),
     c: char,
     pen: Pen,
     couleur: Color,
@@ -374,12 +371,12 @@ fn dessine_glyphe(
     if taille < 0.5 {
         return;
     }
+    let indice = font.indice(c);
     if crate::typography::trace::se_trace(taille) {
-        let indice = font.lookup_glyph_index(c);
         contours.remplir(pixmap, (rang, indice), (x, y), taille, couleur);
         return;
     }
-    let (metrics, bitmap) = font.rasterize(c, taille);
+    let (metrics, bitmap) = font.image(indice, taille);
     if metrics.width > 0 && metrics.height > 0 {
         let gx = (x + metrics.xmin as f32).round() as i32;
         let gy = (y - metrics.height as f32 - metrics.ymin as f32).round() as i32;

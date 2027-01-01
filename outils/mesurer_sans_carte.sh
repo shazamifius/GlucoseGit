@@ -19,7 +19,7 @@ export GLUCOSE_MISE_A_JOUR=non
 if [ "${OS:-}" = Windows_NT ]; then
   # Windows a son écran, même sur les machines de GitHub ; ses dossiers se disent à sa façon.
   mkdir -p "$D/maison/Glucose" "$D/maison/appdata"; cp "$D/maison/state/glucose/telemetrie.txt" "$D/maison/Glucose/"
-  LOCALAPPDATA=$(cygpath -w "$D/maison") APPDATA=$(cygpath -w "$D/maison/appdata") TEMP=$(cygpath -w "$D/temp") TMP=$(cygpath -w "$D/temp") \
+  USERPROFILE=$(cygpath -w "$D/maison") LOCALAPPDATA=$(cygpath -w "$D/maison") APPDATA=$(cygpath -w "$D/maison/appdata") TEMP=$(cygpath -w "$D/temp") TMP=$(cygpath -w "$D/temp") \
     GLUCOSE_SCENARIO=$(cygpath -w "$D/scenario.txt") timeout 90 "$exe" "$(cygpath -w "$D/essai.glucose")" > "$D/sortie.txt" 2>&1
 else
   e=${ECRAN:-87}   # un autre numéro pour deux mesures à la fois

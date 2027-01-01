@@ -7,6 +7,8 @@
 //! d'un document resté dedans, et « Partager » un document qui a sa salle, passent par là.
 
 pub(crate) mod annonce;
+pub(super) mod jouer;
+mod poser;
 mod relire;
 
 use super::croisements::ce_qui_n_a_pas_tenu;
@@ -18,13 +20,14 @@ use crate::boite_noire::enregistrement::travail::Travail;
 use crate::commandes::dire::entre_parentheses;
 use crate::commandes::Commande;
 use crate::ui::question::Reponse;
+use annonce::en_milliers;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Corps;
 use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
-use glucose_core::store::{dernier_a_toucher, CeQueLaSalleGarde, Croisement, Manquee, Revenu};
+use glucose_core::store::{dernier_a_toucher, Croisement, Manquee, Revenu};
 use glucose_core::types::Project;
 use std::sync::Arc;
 
@@ -48,12 +51,18 @@ pub struct Retour {
     base: Option<Arc<Project>>,
     /// Ses gestes, que le fil relit ; ceux qui arrivent entre-temps ; et ce qu'il en a fait.
     gestes: Arc<Vec<(u64, GestePartage)>>,
-    arrivees: Vec<(u64, GestePartage)>,
+    arrivees: Vec<Arrivante>,
     relue: relire::Relue,
     /// De chaque geste, son numéro, son nom et sa main : qui a remplacé un champ croisé (fiche 369), et qui signe un geste manqué
     /// (fiche 582).
-    pub(super) lettres: Vec<Manquee>,
+    pub(super) lettres: Arc<Vec<Manquee>>,
+    /// Combien de tours il a fallu : on a pu écrire pendant qu'il se jouait.
+    pub(super) tours: usize,
+    tour: Option<jouer::Tour>,
 }
+
+/// Une lettre venue pendant qu'un fil tient les autres : son numéro, son geste, son nom et sa main.
+type Arrivante = (u64, GestePartage, Option<(String, Main)>);
 
 impl Retour {
     /// La salle trouvée est celle qu'on a connue.
@@ -99,7 +108,9 @@ impl GlucoseApp {
             gestes: Arc::default(),
             arrivees: Vec::new(),
             relue: relire::Relue::Pas,
-            lettres: Vec::new(),
+            lettres: Arc::default(),
+            tours: 0,
+            tour: None,
         }));
         self.lancement.agents.partage = Some(cp);
         self.ui.porte_ouverte = true;
@@ -223,11 +234,9 @@ impl GlucoseApp {
                 r.base = Some(Arc::new(*base));
                 r.trouvee = id;
             }
-            Corps::Base(_) => r.ajouter(n, GestePartage::default()),
-            Corps::Geste(g) => {
-                r.ajouter(n, g);
-                r.lettres.push(Manquee { n, id, main });
-            }
+            // Une base de plus se confirme comme un geste vide, à l'intérieur : elle n'a pas d'auteur ici.
+            Corps::Base(_) => r.ajouter(n, GestePartage::default(), None),
+            Corps::Geste(g) => r.ajouter(n, g, Some((id, main))),
             Corps::Curseur { .. }
             | Corps::Selection { .. }
             | Corps::Objet { .. }
@@ -244,7 +253,6 @@ impl GlucoseApp {
     /// **La salle est vide : ce Glucose, qui a le canevas, la remplit** (🐞 42) — la base part la
     /// première, puis chaque geste, exactement comme au premier partage.
     fn redonner_le_canevas_a_la_salle(&mut self, marque: &str) {
-        self.terminer_les_gestes_en_cours();
         self.consigner();
         self.reconnaitre_la_salle("", "");
         if !self.store.partager_ce_canevas(marque) {
@@ -259,83 +267,31 @@ impl GlucoseApp {
         crate::dire!("[Glucose] canevas partagé : salle vide, le canevas d'ici la remplit");
     }
 
-    /// **La salle a tout donné** : la fusion, et l'on participe. Sans base, ce code ne mène encore à
+    /// **La salle a tout donné** : la fusion, et l'on participe — d'un trait, sur ce fil. Sans base, ce code ne mène encore à
     /// aucun canevas : on le dit, et l'on attend encore.
     pub(super) fn revenir_quand_la_salle_est_la(&mut self, n: u64) {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        let (marque, mut ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
-        let Some(mut retour) = cp.retour.take() else {
+        let (marque, ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
+        let Some(retour) = &cp.retour else {
             return;
         };
-        ecrivain &= !retour.refuse;
-        retour.ranger();
-        let relue = std::mem::take(&mut retour.relue);
-        let Some(base) = &retour.base else {
+        if retour.base.is_none() {
             // 🐞 42 : la salle est VIDE (un autre serveur, une salle effacée) et ce fichier a le
             // droit d'écrire : il la remplit, comme au premier partage. Sans cela, tous attendent
             // « le canevas arrive » pour toujours. Un lecteur, lui, attend : il ne peut rien donner.
-            if n == 0 && ecrivain && retour.a_reconnaitre {
-                return self.ne_pas_entrer();
+            if n > 0 || !ecrivain || retour.refuse {
+                return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
             }
-            if n == 0 && ecrivain {
-                return self.redonner_le_canevas_a_la_salle(&marque);
-            }
-            cp.retour = Some(retour);
-            return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
-        };
-        // Jamais pendant un geste ouvert : la fusion se ferait sur un état qui bouge encore.
-        self.terminer_les_gestes_en_cours();
-        self.consigner();
-        let touches = self.disque.touches.take();
-        let manque = self.ce_qui_manque(&retour);
-        let mut salle = CeQueLaSalleGarde {
-            base,
-            gestes: &retour.gestes,
-            n,
-            manquees: &manque.manquees,
-            deja: &manque.deja,
-            miennes: &manque.miennes,
-        };
-        if retour.a_reconnaitre && !self.store.vient_de_cette_salle(&salle, retour.retenu) {
-            return self.ne_pas_entrer();
+            return match cp.retour.take().is_some_and(|r| r.a_reconnaitre) {
+                true => self.ne_pas_entrer(),
+                false => self.redonner_le_canevas_a_la_salle(&marque),
+            };
         }
-        let avant = self.souvenir_d_avant();
-        let commun = self.reconnaitre_la_salle(&retour.connue, &retour.trouvee);
-        if !commun {
-            // Sans passé commun, rien ne dit ce qui manque.
-            (salle.manquees, salle.deja, salle.miennes) = (&[], &[], &[]);
+        if let Some((joue, sur)) = self.jouer_ici(n) {
+            self.poser_le_retour(joue, &sur);
         }
-        let retenu = commun.then_some(retour.retenu);
-        if retour.refuse {
-            self.store.quitter_le_partage();
-        }
-        let rendu = match relue {
-            relire::Relue::Faite(mut relue) => {
-                relue.touches = relue.touches.zip(touches).map(|(mut lus, depuis)| {
-                    lus.joindre(depuis);
-                    lus
-                });
-                (self.store).revenir_avec(salle, *relue, &marque, ecrivain)
-            }
-            _ => (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain),
-        };
-        self.sonder();
-        let Some(revenu) = rendu else {
-            self.lancement.agents.partage = None;
-            self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
-            return self.dire_ce_qui_arrive_au_canevas(PAS_REVENU.into());
-        };
-        if let Some(cp) = self.lancement.agents.partage.as_mut() {
-            cp.entree = Entree::Dedans;
-            (self.chronique).noter_le_travail(Travail::SalleRetrouvee);
-            // Revenu, le document est celui de la salle, lue d'ici : par champ (fiche 367).
-            cp.borne.lecture = Lecture::ParChamp;
-        }
-        self.ecrire_le_retour(avant, revenu.de_l_absence.clone());
-        consigner_le_retour(n, &revenu);
-        self.dire_le_retour(&revenu, &retour, retenu.map_or(0, |r| r.0));
     }
 
     /// Ce que ce retour a changé sans qu'on le demande, en une fois.
@@ -357,6 +313,11 @@ impl GlucoseApp {
             phrases.push(refuse_d_ecrire(revenu.ecarts.len(), &histoire));
         } else {
             phrases.extend(au_retour(revenu, &histoire));
+        }
+        // Ce qui touche à ses données d'abord. Que des gestes soient arrivés ne recouvre pas une alerte.
+        let alerte = self.ui.current_toast.as_ref().is_some_and(|t| t.alerte);
+        if !(alerte && phrases.is_empty()) {
+            phrases.extend(les_arrives(revenu.de_l_absence.len()));
         }
         if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join(" — "));
@@ -387,9 +348,9 @@ fn croisements(revenu: &Revenu, retour: &Retour, depuis: u64) -> Vec<Croisement>
 }
 
 /// Ce qu'un retour a fait, pour le journal du terminal.
-fn consigner_le_retour(n: u64, revenu: &Revenu) {
+fn consigner_le_retour(n: u64, revenu: &Revenu, tours: usize) {
     crate::dire!(
-        "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s), \
+        "[Glucose] canevas partagé : revenu au n° {n} en {tours} tour(s), {} conflit(s), {} croisé(s), \
          {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s), {} geste(s) de l'absence, \
          {} écart(s) sans geste",
         revenu.conflits.len(),
@@ -452,6 +413,15 @@ fn refuse_d_ecrire(combien: usize, histoire: &str) -> String {
         }
     };
     format!("Ton code ne fait plus que regarder. {perdu} la Time Machine{histoire}")
+}
+
+/// Ce que les autres ont fait pendant l'absence ; rien, si rien n'est arrivé.
+fn les_arrives(combien: usize) -> Option<String> {
+    match combien {
+        0 => None,
+        1 => Some("Un geste des autres est arrivé".into()),
+        n => Some(format!("{} gestes des autres sont arrivés", en_milliers(n))),
+    }
 }
 
 /// Ce document différait de celui des autres sans qu'aucun geste d'ici l'explique (🐞 417).

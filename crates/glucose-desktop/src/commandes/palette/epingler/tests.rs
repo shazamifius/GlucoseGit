@@ -164,7 +164,7 @@ fn recents_3_au_telephone_l_epingle_suit_et_part() {
     app.open_from(a.clone());
     app.renommer_le_document(&a, "Neuf");
     assert_eq!(lignes(&app)[0], "*Neuf");
-    app.supprimer_le_document(&ranges.join("Neuf.glucose"));
+    app.jeter_le_document(&ranges.join("Neuf.glucose"));
     assert_eq!(lignes(&app).len(), 2);
     assert!(!lignes(&app).iter().any(|l| l.starts_with('*')));
 }

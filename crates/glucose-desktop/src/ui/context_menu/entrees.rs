@@ -417,7 +417,7 @@ fn entrees_pour_commencer() -> Vec<Def> {
 }
 
 /// Les entrées d'un menu ouvert sur le vide : ce qu'on y apporte, et le document.
-fn entrees_du_vide() -> Vec<Def> {
+pub(super) fn entrees_du_vide() -> Vec<Def> {
     vec![
         Some((
             MenuAction::AjouterDesImages,
@@ -470,5 +470,8 @@ fn entrees_du_vide() -> Vec<Def> {
         None,
         Some((MenuAction::JournalTechnique, "Journal technique…", "")),
         Some((MenuAction::VoirCeQuiPart, "Voir ce qui part", "")),
+        // Seul, et le dernier : ce qui retire ne voisine pas avec ce qui garde (591).
+        None,
+        Some((MenuAction::JeterLeDocument, "Jeter ce document", "")),
     ]
 }

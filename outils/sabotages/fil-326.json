@@ -1,9 +1,9 @@
 [
  {
   "nom": "FIL-326 le fil de l'écran encode le geste",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
-  "avant": "        self.scribe.envoyer(Ordre::Geste(Geste {",
-  "apres": "        let _ = glucose_core::persist::histoire::contenu_geste(&Geste {\n            instant,\n            auteur,\n            transaction: transaction.clone(),\n        });\n        self.scribe.envoyer(Ordre::Geste(Geste {",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/tenue.rs",
+  "avant": "        ordres.push(Ordre::Geste(Geste {",
+  "apres": "        let _ = glucose_core::persist::histoire::contenu_geste(&Geste {\n            instant,\n            auteur,\n            transaction: transaction.clone(),\n        });\n        ordres.push(Ordre::Geste(Geste {",
   "cmd": [
    "cargo",
    "test",

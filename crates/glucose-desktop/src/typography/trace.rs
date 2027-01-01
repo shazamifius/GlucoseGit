@@ -9,7 +9,7 @@
 //!
 //! # Pourquoi
 //!
-//! Une lettre se dessinait toujours par son **image** : `fontdue` la rastérise entière, à sa
+//! Une lettre se dessinait toujours par son **image** : elle se rastérise entière, à sa
 //! taille à l'écran, puis elle est décalée d'une fraction de pixel et gardée en cache. Son coût
 //! est sa surface. De près, une lettre fait mille pixels de haut : chaque carré de la découpe
 //! (DE-PRES-1) qui la touche la faisait rastériser **entière** — un million de pixels pour en
@@ -130,7 +130,7 @@ impl Contours {
     }
 
     /// **Remplit ce glyphe** de cette couleur, sa plume en `x`, sa ligne de base en `base`, à ce
-    /// corps — l'em en pixels, comme `fontdue` le compte. Ce qui tombe hors du tampon ne coûte
+    /// corps — l'em en pixels, comme une police le compte. Ce qui tombe hors du tampon ne coûte
     /// rien : le rastériseur ne parcourt que ce qu'il couvre.
     pub fn remplir(
         &self,
@@ -223,7 +223,7 @@ mod tests {
         (x0 <= x1).then_some((x0, y0, x1, y1))
     }
 
-    /// **Une grande lettre tracée tombe dans la boîte que `fontdue` lui donne** — un juge qui
+    /// **Une grande lettre tracée tombe dans la boîte que sa police lui donne** — un juge qui
     /// n'est pas le tracé : la même police, sa propre lecture des tables. Même taille, même
     /// place, à l'endroit : un pixel d'écart au plus, celui de l'anticrénelage.
     #[test]
@@ -248,7 +248,7 @@ mod tests {
             typo.draw_text(&mut p.as_mut(), &ch.to_string(), x, y, style);
             let (x0, y0, x1, y1) = encre(&p).expect("de l'encre");
             let m = typo.metriques(typo.choix(ch, face), corps);
-            // La boîte de fontdue : `xmin` depuis la plume, `ymin` depuis la ligne de base vers
+            // La boîte de la police : `xmin` depuis la plume, `ymin` depuis la ligne de base vers
             // le haut ; la ligne de base est à `y + corps`.
             let gauche = x + m.xmin as f32;
             let bas = y + corps - m.ymin as f32;

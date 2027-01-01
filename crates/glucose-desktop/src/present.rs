@@ -149,6 +149,11 @@ pub trait Presenter {
         false
     }
 
+    /// **La carte lui a-t-elle refusé de la place ?** Ce qui devait y entrer manque à l'écran, et elle le croit posé (🐞 532).
+    fn manque_de_place(&self) -> bool {
+        false
+    }
+
     /// **Tient-elle une surface ?** Non entre [`Presenter::lacher_la_surface`] et
     /// [`Presenter::retrouver_la_surface`] : c'est la seule vérité de « Glucose est en
     /// arrière-plan », et l'application la lit ici au lieu de la tenir à côté.

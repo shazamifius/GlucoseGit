@@ -3,7 +3,7 @@
 //! Ce module ne sait rien du texte : il rastérise, décale, mélange et borne. La façon dont
 //! une chaîne s'enchaîne et se mesure appartient au module parent.
 
-use fontdue::Metrics;
+use super::fonte::Metrics;
 use std::rc::Rc;
 
 /// Nombre de positions sous-pixel retenues **par axe** (GLYPH-1).
@@ -14,7 +14,7 @@ use std::rc::Rc;
 /// différence que personne ne verrait.
 pub const SUBPIXEL_PHASES: u8 = 4;
 
-/// La variante non décalée : celle que `fontdue` a réellement rastérisée.
+/// La variante non décalée : celle qui est réellement rastérisée.
 pub(super) const PHASE_ORIGIN: u8 = 0;
 
 #[derive(Clone)]

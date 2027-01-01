@@ -39,6 +39,41 @@ fn les_curseurs_qui_se_montrent_sont_ceux_de_ce_tableau() {
     );
 }
 
+/// 🐞 540 — le canevas qu'on attendait ne tient pas en mémoire : on n'attend plus, et la question de Collaborer dit quoi faire. Celui
+/// où l'on est déjà n'en entend jamais parler.
+#[test]
+fn place_540_trop_grand_on_renonce_a_entrer() {
+    for (entree, reste) in [(Entree::AttendLaBase, false), (Entree::Dedans, true)] {
+        let mut app = crate::app::GlucoseApp::new();
+        let code = Code::neuf([9; 32]);
+        let lien = lien::lancer(
+            "http://127.0.0.1:9",
+            code.clone(),
+            0,
+            crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
+            Default::default(),
+            Default::default(),
+        );
+        let qui = app.qui_je_suis("b0b".into());
+        let objets = std::sync::Arc::clone(&app.disque.objets);
+        app.lancement.agents.partage = Some(CanevasPartage::neuf(lien, code, qui, entree, objets));
+        app.montrer_collaborer_avec(None);
+        app.une_nouvelle(Nouvelle::PasLaPlace);
+        assert_eq!(app.lancement.agents.partage.is_some(), reste);
+        let Some((q, Suite::Collaborer)) = &app.ui.question else {
+            panic!("la question de Collaborer");
+        };
+        assert_eq!(q.texte.contains(rejoindre::PAS_LA_PLACE), !reste);
+    }
+    // Entrer par un code demande la place ; revenir dans un canevas d'ici, jamais.
+    let entre = include_str!("../collaborer.rs");
+    assert!(entre.contains("self.relier_pour_entrer(code.clone())"));
+    assert!(include_str!("retrouver.rs").contains("self.relier_pour_entrer(code.clone())"));
+    assert!(!include_str!("revenir.rs").contains("relier_pour_entrer"));
+    assert!(include_str!("appareils.rs")
+        .contains("self.relier_dans(code, 0, Some(self.disque.machine))"));
+}
+
 /// **Un code qui mène à une salle vide se dit** — dans la question de Collaborer, là où l'on a
 /// rejoint — au lieu d'attendre en silence ; jamais par-dessus une autre question.
 #[test]
@@ -421,8 +456,8 @@ fn revenir_le_champ_perdu_se_dit_comme_en_direct() {
         croisements::ce_qui_n_a_pas_tenu(&[croise], &app.store.project, 0, &app.ui.clavier);
     assert_eq!(
         Some(au_retour),
-        direct,
-        "la même phrase, en direct et au retour"
+        direct.map(|d| format!("{d} — Un geste des autres est arrivé")),
+        "la même phrase, en direct et au retour, et d'abord"
     );
 }
 

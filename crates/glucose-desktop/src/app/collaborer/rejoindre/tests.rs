@@ -6,17 +6,14 @@ use crate::app::GlucoseApp;
 use crate::persist::close::Ensuite;
 use crate::ui::question::Suite;
 use glucose_core::salle::code::Code;
-use glucose_core::types::Annotation;
 use winit::keyboard::{Key, NamedKey};
 
-/// Une application dont le document porte un texte : le quitter se demande d'abord (BROUILLON-1),
-/// et cette question dit le code qu'on rejoindrait.
+/// Une application dont le document n'est écrit nulle part, le disque refuse : le quitter se demande d'abord (fiche 743), et cette
+/// question dit le code qu'on rejoindrait.
 fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     app.ui.current_toast = None;
-    let tableau = app.store.project.active_board_id.clone();
-    let texte = Annotation::text("t", 0.0, 0.0, "à garder");
-    app.store.add_annotation(&tableau, texte);
+    crate::persist::close::tests::rien_ne_s_ecrit(&mut app);
     app
 }
 

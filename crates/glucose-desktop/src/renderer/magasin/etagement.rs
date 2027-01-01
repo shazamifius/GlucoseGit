@@ -54,6 +54,22 @@ impl Magasin {
         }
         a_revoir.append(&mut encore);
     }
+
+    /// **Derrière une autre application, ce que l'écran ne montrait pas se rend pour de bon** (MEMOIRE-5, fiche 720).
+    ///
+    /// Offert, un niveau pèse encore : le système ne le prend que s'il manque de place, et en attendant il compte dans ce que
+    /// Glucose tient. Sur un vrai téléphone, c'était jusqu'à 1 528 Mo sur 1 588. Ce que la dernière image montrait est
+    /// tenu, comme la vue d'ensemble : rien n'en part ici, et le retour les retrouve. Le reste se redécode s'il est redemandé,
+    /// et sa vue d'ensemble le remplace en attendant.
+    pub fn rendre_ce_que_l_ecran_ne_montre_pas(&mut self) {
+        let octets = self.octets_en(Etat::Offert);
+        let mut rendus = Vec::new();
+        for (_, entree) in self.cache.iter_mut() {
+            rendus.extend(entree.pyramide.rendre_les_offerts());
+        }
+        // Rendre des centaines de mégaoctets prend du temps : un ouvrier s'en charge.
+        self.atelier.jeter(rendus, octets);
+    }
 }
 
 /// **Un examen** : pour chaque niveau, ce qu'il doit devenir. Rend vrai si tout est réglé — rien
@@ -82,7 +98,13 @@ fn examiner(
             Etat::EnChemin => false,
         };
         // Un niveau tenu trop petit pour s'offrir le restera : être offrable ne change pas.
-        regle &= !geste && !matches!(etat, Etat::EnChemin | Etat::Perdu);
+        // Un niveau perdu que personne ne veut non plus : il ne reviendra que si ce qu'on veut change.
+        let attendu = match etat {
+            Etat::EnChemin => true,
+            Etat::Perdu => garder,
+            Etat::Tenu | Etat::Offert => false,
+        };
+        regle &= !geste && !attendu;
         if let Some(transit) = geste.then(|| entree.pyramide.sortir(rang)).flatten() {
             deplacements.push(Deplacement {
                 src: src.to_string(),

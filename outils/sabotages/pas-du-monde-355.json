@@ -60,7 +60,7 @@
     ]
   },
   {
-    "nom": "PAS-355 — le passé commun garde ses décimales",
+    "nom": "PAS-355 — le passé commun garde ses décimales avant de compter les écarts",
     "cmd": [
       "cargo",
       "test",
@@ -68,20 +68,28 @@
       "glucose-core",
       "--lib",
       "--",
-      "pas_355"
+      "pas_355",
+      "recu_582"
     ],
-    "remplacements": [
-      {
-        "fichier": "crates/glucose-core/src/store/revenir.rs",
-        "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let repris",
-        "apres": "        let repris"
-      },
-      {
-        "fichier": "crates/glucose-core/src/store/revenir.rs",
-        "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let fusion",
-        "apres": "        let fusion"
-      }
-    ]
+    "fichier": "crates/glucose-core/src/store/revenir.rs",
+    "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        (ancetre, la_bas)",
+    "apres": "        (ancetre, la_bas)"
+  },
+  {
+    "nom": "PAS-355 — ce que les lettres ont apporté garde les décimales d'ici",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pas_355",
+      "recu_582"
+    ],
+    "fichier": "crates/glucose-core/src/store/revenir.rs",
+    "avant": "        ancetre.garder_les_decimales_de(&self.project);\n        let mut fusion",
+    "apres": "        let mut fusion"
   },
   {
     "nom": "PAS-355 — un champ se dit pris pour une décimale",

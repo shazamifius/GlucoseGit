@@ -40,17 +40,21 @@ impl GlucoseApp {
     }
 
     /// **Le système reprend la surface.**
-    pub(super) fn suspendre(&mut self) {
+    pub(crate) fn suspendre(&mut self) {
         // Avant d'écrire : un geste coupé en route ne s'enregistre pas (🐞 518).
         self.oublier_les_doigts();
         if let Some(presenter) = self.presenter.as_mut() {
             presenter.lacher_la_surface();
         }
+        // Les photos décodées que l'écran ne montrait pas pèseraient tant que Glucose est derrière (MEMOIRE-5, fiche 720).
+        self.renderer.magasin.rendre_ce_que_l_ecran_ne_montre_pas();
         // Plus aucune image jusqu'au retour : l'entracte n'en attend aucune. Ouvert, il
         // empilerait une tranche à chaque tour sans jamais se vider — sous Android, où chaque
         // réveil est un tour (fiche 377), jusqu'à des Go (🐞 142, fiche 378).
         self.chronique.entracte.oublier();
         let ecrit = self.garder_la_vue();
+        // On est parti de soi-même : le document n'a pas fait tomber Glucose (🐞 590).
+        self.lancement.tombes.il_tient();
         // Personne ne dessine plus : l'heure de sa vignette, avant que le système ne tue Glucose.
         let document = self.project_path.as_deref();
         self.disque.recents.vignettes.quitter(document);

@@ -59,8 +59,8 @@
  {
   "nom": "409 — l'adoption ne ramène rien (noyau)",
   "fichier": "crates/glucose-core/src/store/ids.rs",
-  "avant": "self.ramenes_au_monde = self.project.ramener_au_monde();",
-  "apres": "self.ramenes_au_monde = Vec::new();",
+  "avant": "let (ramenes, ramene) = self.project.ramener_et_savoir();",
+  "apres": "let (ramenes, ramene) = (Vec::new(), false);",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -78,8 +78,8 @@
  {
   "nom": "409 — l'adoption ne ramène rien (à l'écran)",
   "fichier": "crates/glucose-core/src/store/ids.rs",
-  "avant": "self.ramenes_au_monde = self.project.ramener_au_monde();",
-  "apres": "self.ramenes_au_monde = Vec::new();",
+  "avant": "let (ramenes, ramene) = self.project.ramener_et_savoir();",
+  "apres": "let (ramenes, ramene) = (Vec::new(), false);",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -259,10 +259,12 @@ fn nue(ligne: &str) -> String {
 
 fn est_debut_de_fonction(ligne: &str) -> Option<String> {
     let l = ligne.trim_start();
-    let l = l.strip_prefix("pub ").unwrap_or(l);
-    let l = l.strip_prefix("pub(crate) ").unwrap_or(l);
-    let l = l.strip_prefix("pub(super) ").unwrap_or(l);
-    let mut l = l;
+    // `pub`, `pub(crate)`, `pub(in un::module)` : quelle que soit la portée.
+    let mut l = match l.strip_prefix("pub") {
+        Some(suite) if suite.starts_with('(') => suite.split_once(") ")?.1,
+        Some(suite) => suite.trim_start(),
+        None => l,
+    };
     for prefixe in ["const ", "async ", "unsafe ", "extern \"C\" "] {
         l = l.strip_prefix(prefixe).unwrap_or(l);
     }
@@ -272,6 +274,34 @@ fn est_debut_de_fonction(ligne: &str) -> Option<String> {
         .take_while(|c| c.is_alphanumeric() || *c == '_')
         .collect();
     (!nom.is_empty()).then_some(nom)
+}
+
+/// Une fonction que le lecteur ne voit pas peut grandir sans fin : `pub(in …)` lui échappait, 173 fois.
+#[test]
+fn test_le_lecteur_de_fonctions_voit_toutes_les_portees() {
+    for portee in [
+        "",
+        "pub ",
+        "pub(crate) ",
+        "pub(super) ",
+        "pub(in crate::app) ",
+    ] {
+        for sorte in ["", "const ", "unsafe ", "unsafe extern \"C\" "] {
+            let ligne = format!("    {portee}{sorte}fn la_mienne<T>(&self) {{");
+            assert_eq!(
+                est_debut_de_fonction(&ligne).as_deref(),
+                Some("la_mienne"),
+                "{ligne}"
+            );
+        }
+    }
+    for autre in [
+        "pub(crate) struct S {",
+        "publier(fn_neuve) ;",
+        "pub mod fn_x;",
+    ] {
+        assert_eq!(est_debut_de_fonction(autre), None, "{autre}");
+    }
 }
 
 /// Les fonctions d'un fichier avec leur longueur en lignes, signature et accolade fermante

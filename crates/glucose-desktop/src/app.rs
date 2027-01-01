@@ -303,7 +303,7 @@ pub struct GlucoseApp {
     /// pile d'undo fait déjà avancer la version, et elle seule (la navigation ne la touche pas).
     pub saved_version: u64,
     /// Dernier titre posé sur la fenêtre, pour ne pas repayer un appel système par frame.
-    pub window_title_cache: String,
+    pub titre: crate::persist::commands::Titre,
     /// Ce que la session a observe : ce qui coute, et ce qui a gele (CHRONIQUE-1).
     ///
     /// Enregistre en permanence, chez l'utilisateur, pendant l'usage reel. C'est la seule
@@ -463,7 +463,7 @@ impl GlucoseApp {
             cadence: crate::cadence::Cadence::inconnue(),
             disque,
             project_path: None,
-            window_title_cache: String::new(),
+            titre: Default::default(),
             chronique: crate::chronique::Chronique::nouvelle(),
             echelle_precedente: 1.0,
             salissure: std::cell::Cell::new(crate::salissure::Salissure::Tout),

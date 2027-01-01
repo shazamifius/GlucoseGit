@@ -103,11 +103,11 @@ impl Trace {
 impl Ecriture {
     /// La trace du document, tout ce qu'on a confié au scribe compris : sûre une fois synchronisé.
     pub fn trace(&self) -> Trace {
-        self.trace
+        self.tenue.trace
     }
 
     /// Le même document, sans dire jusqu'où il va : vrai dès que son fichier existe.
     pub fn naissance(&self) -> Trace {
-        Trace::neuve(self.trace.naissance)
+        Trace::neuve(self.tenue.trace.naissance)
     }
 }

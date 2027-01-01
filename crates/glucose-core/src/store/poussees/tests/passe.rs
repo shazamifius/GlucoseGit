@@ -53,7 +53,11 @@ impl Fichier {
         let o = ouvrir(&mut r).expect("un fichier lisible");
         let mut s = Store::new("rouvert");
         s.load_project(o.projet.clone());
-        s.reprendre_les_poussees(Poussees::du_passe(&mut r, &o, gestes).expect("son passé").0);
+        s.reprendre_les_poussees(
+            Poussees::du_passe(&mut r, &(&o).into(), gestes)
+                .expect("son passé")
+                .0,
+        );
         s
     }
 }
@@ -163,7 +167,7 @@ fn poussees_33_le_passe_s_arrete_a_l_ouverture() {
     let o = ouvrir(&mut r).expect("un fichier lisible");
     let mut lu = Store::new("relu");
     let mut dits = 0;
-    parcourir(&mut r, &o, passe, |pas| {
+    parcourir(&mut r, &(&o).into(), passe, |pas| {
         let Pas::Geste(projet, _) = pas else {
             panic!("un trou")
         };
