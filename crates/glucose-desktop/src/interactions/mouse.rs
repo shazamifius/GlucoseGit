@@ -287,10 +287,12 @@ impl GlucoseApp {
         // Le doigt qui l'a touché n'appuie sur rien d'autre, même s'il reste.
         self.toucher.appui = None;
         if let Trouve::Bouton(bouton) = trouve {
-            self.executer(match bouton {
-                Bouton::Revenir => crate::commandes::Commande::DefaireLeRangement,
-                Bouton::Remettre => crate::commandes::Commande::Enregistrer,
-            });
+            use crate::commandes::Commande as C;
+            match bouton {
+                Bouton::Revenir => _ = self.executer(C::DefaireLeRangement),
+                Bouton::Remettre => _ = self.executer(C::Enregistrer),
+                Bouton::Annuler => self.annuler_la_suppression(),
+            }
         }
         true
     }

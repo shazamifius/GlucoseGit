@@ -468,29 +468,6 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// Supprime la sélection entière.
-    ///
-    /// Un geste, un endroit : la touche `Suppr` et le bouton de la barre d'action appellent
-    /// la même fonction. Deux chemins vers un même geste finissent toujours par diverger —
-    /// l'un oublie le toast, l'autre le `sonder`.
-    ///
-    /// **Elle se tait** : les nœuds disparaissent, et c'est tout ce qu'un « Supprimé » disait —
-    /// comme un collage, qui se voit et se tait (fiche 51 § 2). Sa place est allée à `Ctrl+N`,
-    /// qui avait quelque chose à dire (fiche 52).
-    pub(crate) fn delete_selection(&mut self) {
-        // Une zone de gabarit choisie se retire seule : les nœuds ne sont pas choisis avec elle.
-        if self.retirer_la_zone_choisie() || self.retirer_la_case_choisie() {
-            return;
-        }
-        // Ce qu'on y tapait part avec lui, et `Ctrl+Z` le rend.
-        self.commit_editing();
-        let board = self.store.project.active_board_id.clone();
-        if !self.demander_avant_d_emporter(&board) {
-            self.store.delete_selected(&board);
-        }
-        self.sonder();
-    }
-
     /// Bascule le verrou des images sélectionnées (fiche 08 § 1.3).
     pub(crate) fn toggle_lock(&mut self) {
         let board = self.store.project.active_board_id.clone();

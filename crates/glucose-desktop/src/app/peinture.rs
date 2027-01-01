@@ -158,6 +158,7 @@ impl GlucoseApp {
         self.faire_glisser_les_revenus();
         self.suivre_la_camera_du_passe();
         self.ui.quitter_le_rangement(self.store.active_board_id());
+        self.tenir_la_suppression();
         self.dock_manager
             .storyboard
             .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);

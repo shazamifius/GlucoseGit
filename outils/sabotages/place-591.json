@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "591 — « Supprimer » prend la place d'« Entourer »",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "let boite = (gauche, haut - hauteur, colonne, hauteur);",
+  "apres": "let boite = (gauche + 4.0 * colonne, haut, colonne, hauteur);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — « Entourer » cède sa place à un geste",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "(1..4).rev().zip(gestes)",
+  "apres": "(1..5).rev().zip(gestes)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — le tiroir couvre la colonne de « Supprimer »",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
+  "avant": "plaque.0 + bord + colonne,",
+  "apres": "plaque.0 + bord,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — large, « Supprimer » suit les autres gestes",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "let mut cases = vec![Case::dite(supprimer(), (x, y, CASE * s, h), Forme::Ligne)];",
+  "apres": "let mut cases = vec![Case::dite(supprimer(), (x + somme(&dites), y, CASE * s, h), Forme::Ligne)];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — les barres du dessus se posent sur lui",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "screen.h - screen.supprimer - GAP * s",
+  "apres": "screen.h - GAP * s",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — plusieurs supprimés sans un mot",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "self.ui.current_toast = Some(Toast::a_annuler(dit));",
+  "apres": "_ = dit;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — un seul se dit aussi",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "(!autres.is_empty()).then(",
+  "apres": "true.then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — des sortes mêlées portent le nom de la première",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "_ if autres.iter().any(|s| s != premiere) =>",
+  "apres": "_ if autres.is_empty() =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — « Annuler » défait le dernier geste, quel qu'il soit",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "if self.la_suppression_est_au_sommet() {\n            self.annuler_un_geste();",
+  "apres": "if self.ui.suppression.is_some() {\n            self.annuler_un_geste();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — le bouton reste quand il ne tiendrait plus parole",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "self.ui.suppression.is_some() && !self.la_suppression_est_au_sommet()",
+  "apres": "false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — un autre tableau ne l'éteint pas",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "s.tableau == self.store.active_board_id() && s.rang",
+  "apres": "s.rang",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ },
+ {
+  "nom": "591 — le bouton du message ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "Bouton::Annuler => self.annuler_la_suppression(),",
+  "apres": "Bouton::Annuler => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "591"
+  ]
+ }
+]

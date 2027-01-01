@@ -79,6 +79,7 @@ pub mod shortcuts;
 pub mod signets;
 pub mod storyboard;
 pub mod suivre;
+pub(crate) mod suppression;
 pub mod survol;
 pub mod temps;
 pub mod text_edit;
