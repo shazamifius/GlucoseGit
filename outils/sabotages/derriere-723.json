@@ -116,7 +116,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "essais_723_une_trace"
+      "essais_723_une_trace_palit"
     ]
   },
   {
@@ -222,6 +222,141 @@
       "--lib",
       "--",
       "essais_723_au_telephone"
+    ]
+  },
+  {
+    "nom": "726 : une feuille compte encore les six mots du bas",
+    "fichier": "crates/glucose-desktop/src/ui/visible.rs",
+    "avant": "            true => self.ecran_du_systeme(ecran),",
+    "apres": "            true => self.ecran_visible(ecran).cotes(),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726"
+    ]
+  },
+  {
+    "nom": "726 : une trace fait un pavé sombre sur le papier clair",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
+    "avant": "    if fond.iter().sum::<f32>() < 1.5 {",
+    "apres": "    if fond[0] >= 0.0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_une_trace_est"
+    ]
+  },
+  {
+    "nom": "726 : la carte graphique oublie le papier clair",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu/trace.wgsl",
+    "avant": "    if fond.r + fond.g + fond.b < 1.5 {",
+    "apres": "    if fond.r + fond.g + fond.b < 9.0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_les_deux_voies"
+    ]
+  },
+  {
+    "nom": "726 : les traces hors de l'écran se posent",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
+    "avant": "if d <= 0.0 || b <= 0.0 || g >= large || h >= haut {",
+    "apres": "if d <= 0.0 && b <= 0.0 && g >= large && h >= haut {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_les_traces_hors"
+    ]
+  },
+  {
+    "nom": "726 : la lumière passe derrière un texte nu",
+    "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+    "avant": "self.textes.contains(id) || self.eclaires.contains(id)",
+    "apres": "self.textes.contains(id)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_un_texte_nu"
+    ]
+  },
+  {
+    "nom": "726 : le texte allumé se croit éclairé",
+    "fichier": "crates/glucose-desktop/src/renderer/card/poses.rs",
+    "avant": "matches!(a, Annotation::Text { .. }) && a.id() != allume)",
+    "apres": "matches!(a, Annotation::Text { .. }))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_un_texte_nu"
+    ]
+  },
+  {
+    "nom": "726 : le quart de la force pour le quart de la lumière",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/trace.rs",
+    "avant": "*force = palie(*force, seule(passe, board, (t.boite, &mut rangs)));",
+    "apres": "*force *= seule(passe, board, (t.boite, &mut rangs));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_723_une_trace"
+    ]
+  },
+  {
+    "nom": "726 : les essais se rangent comme ils viennent",
+    "fichier": "crates/glucose-desktop/src/app/essais_reglage.rs",
+    "avant": "        choix.sort_by_key(|(_, r)| rang(r));\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_ce_qui_se_voit"
+    ]
+  },
+  {
+    "nom": "726 : le mot qui allume n'ouvre rien",
+    "fichier": "crates/glucose-desktop/src/app/essais_reglage.rs",
+    "avant": "            self.executer(crate::commandes::Commande::Chercher);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_726_ce_qui_se_voit"
     ]
   }
 ]

@@ -376,7 +376,7 @@
   },
   {
     "nom": "Les curseurs — ceux d'un autre tableau se montrent",
-    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
     "avant": "            (t == tableau).then(|| crate::params::CurseurDuPair {",
     "apres": "            true.then(|| crate::params::CurseurDuPair {",
     "cmd": [

@@ -44,6 +44,7 @@ pub mod reseau;
 pub mod reveil;
 mod rideaux;
 pub mod scenario;
+mod teinte_reglage;
 mod terrain;
 mod texte_nu_reglage;
 pub(crate) mod touches;

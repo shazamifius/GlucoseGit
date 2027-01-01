@@ -1,7 +1,7 @@
 //! **Une seule lampe, et la feuille derrière tout** (fiche 723), sur les deux voies : l'image entière, telle que l'écran la reçoit.
 
 use super::lampe::Lampe;
-use super::tests::{tableau, texte, TAILLE};
+use super::tests::{rendu_avec, tableau, texte, TAILLE};
 use super::*;
 use crate::app::GlucoseApp;
 use crate::essais::trace::Trace;
@@ -98,39 +98,27 @@ fn essais_723_a_l_ecran_la_lueur_du_voisin_baisse() {
     }
 }
 
-/// **La feuille est derrière tout** : là où un titre a de l'encre, une trace n'y change rien ; et elle n'y garde qu'un quart de sa
-/// force, moins de la moitié de sa clarté (la pellicule n'est pas proportionnelle).
+/// **La feuille est derrière tout** : là où un titre a de l'encre, une trace n'y change rien ; et elle ne pose sous lui qu'un quart de
+/// ce qu'elle pose dans le vide.
 #[test]
 fn essais_723_une_trace_passe_sous_un_titre_et_y_palit() {
-    // Une trace à cheval sur le bord couvre toutes les lettres.
-    la_trace_reste_dessous(("Ce qui t'attend", 120.0), (392.0, 40.0), (396, 0.4));
-    // Un titre qui monte à 54, une trace à 26 du bord : elle ne tient qu'à lui. Court : plus long que sa membrane, il rapetisserait.
-    la_trace_reste_dessous(("Nuit", 2304.0), (334.0, 60.0), (344, 0.6));
-}
-
-/// Une membrane de ce titre et de cette hauteur ; la même trace près d'elle et seule ; la ligne où l'on mesure, et
-/// la part de clarté qu'elle garde au plus : assez serrée pour qu'une trace posée deux fois se voie.
-fn la_trace_reste_dessous(
-    (titre, hauteur): (&str, f64),
-    (haut, epaisseur): (f64, f64),
-    (ligne, part): (u32, f64),
-) {
     let mut app = tableau();
     let ici = app.store.project.active_board_id.clone();
-    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, hauteur);
+    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, 120.0);
     if let Annotation::Membrane { text, .. } = &mut membrane {
-        *text = Some(titre.into());
+        *text = Some("Ce qui t'attend".into());
     }
     app.store.add_annotation(&ici, membrane);
     app.store.clear_selection();
-    let trace = |left: f64| Trace {
+    let trace = |left: f64, top: f64| Trace {
         tableau: ici.clone(),
-        boite: glucose_core::geometry::Rect::new(left, haut, 160.0, epaisseur),
+        boite: glucose_core::geometry::Rect::new(left, top, 160.0, 40.0),
         force: 1.0,
         flou: 6.0,
     };
     let feuille = Essais::default().basculer(Essai::Feuille);
-    let traces = [trace(100.0), trace(600.0)];
+    // L'une sous le titre, au-dessus du bord ; l'autre seule.
+    let traces = [trace(100.0, 392.0), trace(600.0, 392.0)];
     let sans = les_deux_voies(&mut app, feuille, &[]);
     let avec = les_deux_voies(&mut app, feuille, &traces);
     assert_eq!(sans.len(), avec.len());
@@ -146,8 +134,58 @@ fn la_trace_reste_dessous(
         assert!(encre > 20, "le titre s'écrit : {encre}");
         assert_eq!(change, 0, "rien ne couvre ses lettres");
         let ajoute = |zone| clarte(avec, zone) - clarte(sans, zone);
-        let (dessous, seule) = (ajoute((220, ligne, 30, 14)), ajoute((720, ligne, 30, 14)));
+        let (dessous, seule) = (ajoute((220, 396, 30, 14)), ajoute((720, 396, 30, 14)));
         assert!(seule > 60.0, "pleine dans le vide : {seule}");
-        assert!(dessous < part * seule, "{dessous} sous lui, {seule} seule");
+        assert!(dessous < 0.3 * seule, "{dessous} sous lui, {seule} seule");
     }
+}
+
+/// **Les seules traces de l'écran** : cinq cents ailleurs, une ici, une à demi dehors.
+#[test]
+fn essais_726_les_traces_hors_de_l_ecran_ne_coutent_rien() {
+    let mut app = tableau();
+    let tableau = app.store.project.active_board_id.clone();
+    let trace = |left: f64| Trace {
+        tableau: tableau.clone(),
+        boite: glucose_core::geometry::Rect::new(left, 420.0, 100.0, 40.0),
+        force: 1.0,
+        flou: 6.0,
+    };
+    let ailleurs = (0..500).map(|i| 2_000.0 + 120.0 * f64::from(i));
+    let traces: Vec<Trace> = ailleurs.chain([300.0, -60.0]).map(trace).collect();
+    let feuille = Essais::default().basculer(Essai::Feuille);
+    let (_, lumieres) = rendu_avec(&mut app, feuille, &traces);
+    assert_eq!(lumieres.len(), 2);
+}
+
+/// **Un titre compte comme sa membrane** : une trace qui n'effleure que lui ne garde que le quart de sa force.
+#[test]
+fn essais_723_une_trace_palit_sous_un_titre_sans_toucher_sa_membrane() {
+    let mut app = tableau();
+    let ici = app.store.project.active_board_id.clone();
+    let mut membrane = Annotation::membrane("M", 100.0, 420.0, 300.0, 120.0);
+    let titre = glucose_core::membrane_titre::bande(membrane.bounds());
+    if let Annotation::Membrane { text, .. } = &mut membrane {
+        *text = Some("Ce qui t'attend".into());
+    }
+    app.store.add_annotation(&ici, membrane);
+    app.store.clear_selection();
+    let trace = Trace {
+        tableau: ici,
+        boite: glucose_core::geometry::Rect::new(100.0, titre.top - 39.0, 160.0, 40.0),
+        force: 1.0,
+        flou: 6.0,
+    };
+    let feuille = Essais::default().basculer(Essai::Feuille);
+    let (_, lumieres) = rendu_avec(&mut app, feuille, &[trace]);
+    let forces: Vec<f32> = (lumieres.iter())
+        .filter_map(|l| match l.loi {
+            Loi::Trace { force, .. } => Some(force),
+            _ => None,
+        })
+        .collect();
+    let prise = |force: f32| 1.0 - (-2.2 * force).exp();
+    assert_eq!(forces.len(), 1);
+    let garde = prise(forces[0]) / prise(1.0);
+    assert!((garde - 0.25).abs() < 1e-4, "elle garde {garde}");
 }

@@ -171,6 +171,8 @@ pub enum Suite {
     Essais,
     /// Le grain de leur lumière (fiche 717).
     Grain,
+    /// La couleur de la fenêtre allumée (fiche 731).
+    Teinte,
     /// La fenêtre « Minicarte… » : sa taille (fiche 455).
     Minicarte,
     /// La fenêtre « Réglages… ».

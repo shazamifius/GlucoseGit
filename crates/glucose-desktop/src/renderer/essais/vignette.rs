@@ -4,6 +4,7 @@
 use super::grain::Reglage;
 use super::{peindre, Fenetre, Loi, Lumiere};
 use crate::essais::grain::Grain;
+use crate::essais::teinte::Teinte;
 use crate::essais::Essai;
 use crate::portee::Portee;
 use crate::renderer::push_rounded_rect;
@@ -19,12 +20,12 @@ const BLEU: [f32; 4] = [0.16, 0.55, 0.98, 1.0];
 /// Un faux texte : sa boîte, en unités, et sa lumière s'il en a une.
 type Bloc = ([f32; 4], Option<Loi>);
 
-fn blocs(essai: Essai) -> Vec<Bloc> {
+fn blocs(essai: Essai, teinte: Teinte) -> Vec<Bloc> {
     let seul = [80.0, 96.0, 170.0, 52.0];
     let (haut, bas) = ([50.0, 40.0, 130.0, 52.0], [150.0, 145.0, 130.0, 52.0]);
     match essai {
         Essai::Fenetre => {
-            let source = Fenetre::derriere((seul[2], seul[3]));
+            let source = Fenetre::derriere((seul[2], seul[3])).de_teinte(teinte, || None);
             vec![(seul, Some(Loi::Fenetre(Box::new(source))))]
         }
         // Ce qui reste de deux textes : l'un d'hier, l'autre d'il y a deux semaines.
@@ -102,9 +103,9 @@ pub(crate) fn d_ailleurs(dessin: Dessin, (l, h): (u32, u32), theme: &Theme) -> O
     Some(image)
 }
 
-/// **L'image de cet essai**, avec ce grain, à cette taille en pixels.
+/// **L'image de cet essai**, avec ce grain et cette couleur, à cette taille en pixels.
 pub(crate) fn de(
-    (essai, grain): (Essai, Grain),
+    (essai, (grain, teinte)): (Essai, (Grain, Teinte)),
     (l, h): (u32, u32),
     theme: &Theme,
 ) -> Option<Pixmap> {
@@ -117,7 +118,7 @@ pub(crate) fn de(
     image.fill(theme.bg_canvas);
     let unite = l as f32 / LARGE;
     let fond = theme.bg_canvas;
-    let blocs = blocs(essai);
+    let blocs = blocs(essai, teinte);
     let forme = |[x, y, w, h]: [f32; 4]| {
         Arrondi::nouveau(x * unite, y * unite, w * unite, h * unite, 16.0 * unite)
     };

@@ -47,6 +47,7 @@ impl Suite {
             | Suite::Minicarte
             | Suite::Essais
             | Suite::Grain
+            | Suite::Teinte
             | Suite::Reglages
             | Suite::TexteDeloge(_)
             | Suite::Canevas

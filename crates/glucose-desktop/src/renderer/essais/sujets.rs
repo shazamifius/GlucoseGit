@@ -5,7 +5,8 @@
 //! **Un document sans domaines a quand même des sujets** : la couleur que ce texte a déjà, choisie ou trouvée par l'IA de Glucose ;
 //! et quand elle n'est sûre de rien, celle de la membrane qui le porte. Une seule couleur alors.
 
-use super::tube::uni;
+use super::tube::{self, uni};
+use super::Passe;
 use crate::renderer::domain::DomainTints;
 use crate::renderer::parse_hex_rgb;
 use crate::renderer::sens::SensDesTextes;
@@ -117,6 +118,20 @@ impl<'a> Sujets<'a> {
         };
         Some([uni(couleur, CALME as f32 * part); 4])
     }
+}
+
+/// **Une seule couleur pour ce texte** (fiche 731) : celle qu'une main lui a choisie, puis son premier sujet, puis celle de sa membrane.
+pub(super) fn une_seule(
+    passe: &Passe<'_>,
+    board: &Board,
+    ann: &Annotation,
+) -> Option<(u8, u8, u8)> {
+    tube::couleur_choisie(ann).or_else(|| {
+        let sujets = Sujets::de(board, (passe.kit.tints, passe.kit.sens));
+        let [[r, v, b, _], ..] = sujets.autour(ann)?;
+        let octet = |c: f32| (c * 255.0).round() as u8;
+        Some((octet(r), octet(v), octet(b)))
+    })
 }
 
 /// Un texte au moins de ce tableau a-t-il des couleurs à montrer ?

@@ -58,7 +58,11 @@ fn rendu(app: &mut GlucoseApp, essais: Essais) -> (Pixmap, Vec<Lumiere>) {
     rendu_avec(app, essais, &[])
 }
 
-fn rendu_avec(app: &mut GlucoseApp, essais: Essais, traces: &[Trace]) -> (Pixmap, Vec<Lumiere>) {
+pub(super) fn rendu_avec(
+    app: &mut GlucoseApp,
+    essais: Essais,
+    traces: &[Trace],
+) -> (Pixmap, Vec<Lumiere>) {
     let (l, h) = TAILLE;
     let neuf = || Pixmap::new(l, h).expect("un pixmap");
     let guides = Default::default();

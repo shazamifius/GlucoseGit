@@ -13,7 +13,7 @@ mod trace;
 mod tube;
 pub(crate) mod vignette;
 
-pub(crate) use fenetre::Fenetre;
+pub(crate) use fenetre::{eclaire, Fenetre};
 pub(crate) use pixels::peindre;
 pub(crate) use sujets::un_texte_a_des_couleurs;
 pub(crate) use tube::a_une_couleur_choisie;
@@ -91,7 +91,9 @@ impl Lumiere {
         let grain = (clarte, &self.grain);
         let mut couleur = match &self.loi {
             Loi::Fenetre(f) => f.en(la, 1.0 / self.unite, (grain, self.fond)),
-            &Loi::Trace { force, flou } => trace::en(la, self.cote(), (force, flou), grain),
+            &Loi::Trace { force, flou } => {
+                trace::en(la, self.cote(), (force, flou), (grain, self.fond))
+            }
             Loi::Tube(coins) => tube::en(coins, la, self.cote()),
         };
         if couleur[3] > 0.0 {
@@ -150,9 +152,29 @@ struct Passe<'a> {
     pass: ViewPass<'a>,
     edition: Option<&'a TextEditSession>,
     grain: grain::Reglage,
+    essais: crate::essais::Essais,
+    /// Largeur et hauteur de ce qu'on peint.
+    ecran: (f32, f32),
 }
 
-impl Passe<'_> {
+impl<'a> Passe<'a> {
+    fn de(
+        (store, kit): (&'a Store, PaintKit<'a>),
+        (pass, edition, ecran): (ViewPass<'a>, Option<&'a TextEditSession>, (f32, f32)),
+        essais: crate::essais::Essais,
+    ) -> Self {
+        let unite = pass.echelle().world(1.0).max(1e-4);
+        Self {
+            store,
+            kit,
+            pass,
+            edition,
+            grain: grain::Reglage::pour(essais.grain, unite),
+            essais,
+            ecran,
+        }
+    }
+
     /// La lumière de ce texte, calculée par cette loi ; `cote` donne les côtés de la carte.
     fn autour(&self, ann: &Annotation, loi: impl FnOnce((f32, f32)) -> Loi) -> Option<Lumiere> {
         let kit = self.kit;
@@ -180,20 +202,14 @@ impl Passe<'_> {
 pub(crate) fn lumieres(
     overlay: &SceneOverlay<'_>,
     (store, kit): (&Store, PaintKit<'_>),
-    (pass, edition): (ViewPass<'_>, Option<&TextEditSession>),
+    (pass, edition, ecran): (ViewPass<'_>, Option<&TextEditSession>, (f32, f32)),
 ) -> Vec<Lumiere> {
     let essais = overlay.essais;
     let mut poses = Vec::new();
     let Some(board) = pass.board.filter(|_| essais.un_seul()) else {
         return poses;
     };
-    let passe = Passe {
-        store,
-        kit,
-        pass,
-        edition,
-        grain: grain::Reglage::pour(essais.grain, pass.echelle().world(1.0).max(1e-4)),
-    };
+    let passe = Passe::de((store, kit), (pass, edition, ecran), essais);
     if essais.a(Essai::Feuille) {
         trace::poser(&passe, board, overlay.traces, &mut poses);
     }
@@ -215,11 +231,10 @@ pub(super) fn lampe(
     ce_qui_se_montre: (&Store, PaintKit<'_>),
     pass: ViewPass<'_>,
 ) -> Option<lampe::Lampe> {
-    if !overlay.essais.a(Essai::Fenetre) {
-        return None;
-    }
-    let lumieres = lumieres(overlay, ce_qui_se_montre, (pass, overlay.editing));
-    lumieres.iter().find_map(Lumiere::lampe)
+    let board = (pass.board).filter(|_| overlay.essais.a(Essai::Fenetre))?;
+    let regard = (pass, overlay.editing, (0.0, 0.0));
+    let passe = Passe::de(ce_qui_se_montre, regard, overlay.essais);
+    fenetre::autour_du_choisi(&passe, board)?.lampe()
 }
 
 /// **Sans carte graphique** : celles qui sont dans la feuille, ou les autres, dans la seule région qu'on repeint.
@@ -229,12 +244,15 @@ pub(super) fn poser(
     ce_qui_se_montre: (&Store, PaintKit<'_>),
     (pass, zone, sous): (ViewPass<'_>, Option<Zone>, bool),
 ) {
-    let mut lumieres = lumieres(overlay, ce_qui_se_montre, (pass, overlay.editing));
+    let ecran = (pixmap.width() as f32, pixmap.height() as f32);
+    let mut lumieres = lumieres(overlay, ce_qui_se_montre, (pass, overlay.editing, ecran));
     lumieres.retain(|l| l.dans_la_feuille() == sous);
     peindre(pixmap, &lumieres, zone);
 }
 
 #[cfg(test)]
 mod derriere_tests;
+#[cfg(test)]
+mod teinte_tests;
 #[cfg(test)]
 pub(crate) mod tests;

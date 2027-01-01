@@ -104,7 +104,8 @@ fn eclairer(
         traces: &[],
         ..overlay
     };
-    let lumieres = crate::renderer::essais::lumieres(&sans, (store, kit), (pass, edition));
+    let partout = (f32::INFINITY, f32::INFINITY);
+    let lumieres = crate::renderer::essais::lumieres(&sans, (store, kit), (pass, edition, partout));
     confie.lumieres.extend(lumieres);
     if confie.lumiere.parole > 0.0 {
         let lecture = (overlay.designees, edition);

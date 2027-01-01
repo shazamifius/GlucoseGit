@@ -20,6 +20,7 @@
 pub mod accueil;
 #[cfg(target_os = "linux")]
 pub mod administrateur;
+pub mod battement;
 pub mod batterie;
 pub mod bornes;
 pub mod cadre;
