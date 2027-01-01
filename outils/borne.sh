@@ -7,6 +7,7 @@
 #
 #   bash outils/borne.sh <commande> [arguments…]
 #   bash outils/borne.sh nix develop -c cargo test --workspace --no-fail-fast
+#   GLUCOSE_VERSION=1 bash outils/borne.sh …   (une version à sortir : la prochaine place libre)
 #
 # La commande vit dans sa propre part de mémoire (un « scope » de systemd), sans swap. Ce qui la
 # dépasse meurt seul, en une seconde (code 137, ou 143 pour la commande entière). Prouvé le 12/11 :
@@ -113,14 +114,27 @@ if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$gro
     kill -KILL -- "-$groupe" 2>/dev/null
 fi
 demande=$(date +%s)
+# **Une version à sortir passe devant** : lancée avec `GLUCOSE_VERSION=1`, elle prend la prochaine place libre, et n'arrête
+# jamais celle qui tourne. Le 01/01, 25 minutes de vérifications d'une version en ont attendu 75. Une version attend la
+# machine (9) en tenant la porte des versions (8) ; les autres l'attendent en tenant la file (7), une à la fois. Servie, une
+# autre rend la machine si la porte est tenue, sans quitter la tête de la file : elle repasse juste après, et personne ne
+# perd son rang. Le noyau rend les trois verrous de qui meurt en attendant.
+a_son_tour() {
+    [ -n "${GLUCOSE_VERSION:-}" ] && return 0
+    flock -s -n 8 && { flock -u 8; return 0; }
+    flock -u 9
+    return 1
+}
 if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une autre : le verrou est déjà le sien
     mkdir -p "$principal/target"
-    exec 9> "$principal/target/.borne-verrou"
+    exec 7> "$principal/target/.borne-file" 8> "$principal/target/.borne-version" 9> "$principal/target/.borne-verrou"
+    rang=7
+    [ -n "${GLUCOSE_VERSION:-}" ] && rang=8
     # Celle qui tient la machine l'écrit, pour que celle qui attend dise qui, et depuis quand : le 25/12, une
     # épreuve sans fin l'a tenue 36 minutes, et rien ne le disait. Tuée, sa note reste, mais elle a rendu le
     # verrou : personne ne la lit.
     tenue="$principal/target/.borne-tenue"
-    if ! flock -n 9; then
+    if ! { flock -n $rang && flock -n 9 && a_son_tour; }; then
         { read -r pid; read -r depuis; read -r qui; } 2>/dev/null < "$tenue"
         if [ -n "${qui:-}" ] && kill -0 "$pid" 2>/dev/null; then
             echo "borne.sh : la machine est tenue depuis $(( ($(date +%s) - depuis) / 60 )) min par $qui" \
@@ -128,8 +142,13 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
         else
             echo "borne.sh : une autre commande bornée tourne (l'autre atelier ?) ; celle-ci attend son tour" >&2
         fi
-        flock 9
+        flock $rang
+        until flock 9 && a_son_tour; do
+            flock -s 8
+            flock -u 8
+        done
     fi
+    exec 7>&- 8>&-
     printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "« $(printf '%s' "$*" | tr '\n' ' ' | cut -c1-160) », dans $racine" > "$tenue"
     export GLUCOSE_BORNE_TENUE=1
     premiere=1

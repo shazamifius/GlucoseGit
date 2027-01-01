@@ -197,6 +197,52 @@ class Borne(unittest.TestCase):
         self.assertEqual(self.borner("true").returncode, 0)
         self.assertLess(time.time() - depuis, 10, "un reste en fond ne garde pas le verrou")
 
+    def lancer(self, nom, duree=0.0, **env):
+        """Lance une commande bornée qui écrit son nom dans la trace quand elle commence, et quand elle finit."""
+        corps = f"echo +{nom} >> {self.chemin('trace')}; sleep {duree}; echo -{nom} >> {self.chemin('trace')}"
+        lancee = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "bash", "-c", corps], cwd=self.racine,
+                                  env={**self.env, **env}, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(lancee.communicate)
+        return lancee
+
+    def trace(self):
+        try:
+            with open(self.chemin("trace")) as f:
+                return f.read().split()
+        except FileNotFoundError:
+            return []
+
+    def qu_elle_attende(self, lancee):
+        self.assertIn("attend son tour", lancee.stderr.readline())
+        time.sleep(0.3)  # de son message à son verrou
+
+    def test_une_version_a_sortir_prend_la_prochaine_place(self):
+        """Elle passe devant ceux qui attendaient, n'arrête pas celle qui tourne, et personne d'autre ne perd son rang."""
+        premiere = self.lancer("longue", 3)
+        while not self.trace():
+            time.sleep(0.02)
+        suite = [premiere]
+        for nom, env in (("a", {}), ("b", {}), ("c", {}), ("version", {"GLUCOSE_VERSION": "1"})):
+            suite.append(self.lancer(nom, 0.2, **env))
+            self.qu_elle_attende(suite[-1])
+        self.assertEqual(self.trace(), ["+longue"], "tous attendent encore")
+        for lancee in suite:
+            self.assertEqual(lancee.wait(timeout=40), 0)
+        self.assertEqual(self.trace(), [s + n for n in ("longue", "version", "a", "b", "c") for s in "+-"])
+
+    def test_une_version_tuee_en_attendant_ne_retient_personne(self):
+        premiere = self.lancer("longue", 2)
+        while not self.trace():
+            time.sleep(0.02)
+        version = self.lancer("version", GLUCOSE_VERSION="1")
+        self.qu_elle_attende(version)
+        autre = self.lancer("autre")
+        self.qu_elle_attende(autre)
+        subprocess.run(["pkill", "-KILL", "-P", str(version.pid)], check=False)  # son `flock`, qui attend pour elle
+        version.kill()
+        self.assertEqual((premiere.wait(timeout=20), autre.wait(timeout=20)), (0, 0))
+        self.assertEqual(self.trace(), ["+longue", "-longue", "+autre", "-autre"])
+
     def journal(self):
         with open(self.chemin("target/.borne-journal")) as f:
             return [ligne.rstrip("\n").split("\t") for ligne in f]
