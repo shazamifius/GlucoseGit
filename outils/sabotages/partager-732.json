@@ -322,5 +322,35 @@
    "--",
    "partager_732"
   ]
+ },
+ {
+  "nom": "PARTAGER — toucher « mon autre appareil » crée tout de suite le code qui peut tout",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "MenuAction::Inviter(Invitation::MonAppareil),\n                        IconType::Lock,",
+  "apres": "MenuAction::Partage(PARTAGER_ADMIN),\n                        IconType::Lock,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_7"
+  ]
+ },
+ {
+  "nom": "PARTAGER — le code qui peut tout ne dit plus ce qu'il peut",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "\"Ce code peut tout, même arrêter le partage.\"",
+  "apres": "\"Un code pour toi.\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_7"
+  ]
  }
 ]

@@ -149,13 +149,12 @@ mod libres {
 }
 
 /// Sur la vraie Corbeille : jeté, elle dit où ; repris, il est entier à sa place, et n'écrase pas qui l'a prise.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[test]
-fn jeter_732_la_corbeille_de_windows_rend_ce_qu_elle_prend() {
-    use ::windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
-    // SAFETY: le fil de l'épreuve prend son appartement ; déjà pris, l'appel ne fait rien.
-    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
-    let d = dossier("corbeille-windows-732");
+fn jeter_732_la_vraie_corbeille_rend_ce_qu_elle_prend() {
+    #[cfg(windows)]
+    appartement();
+    let d = dossier("corbeille-vraie-732");
     let place = d.join("Vacances.glucose");
     ecrire(&place, "mon travail");
     let jete = jeter(&place).expect("jeté");
@@ -164,4 +163,27 @@ fn jeter_732_la_corbeille_de_windows_rend_ce_qu_elle_prend() {
     let revenu = jete.reprendre().expect("repris");
     assert_eq!(lire(&revenu), "mon travail");
     assert_eq!(lire(&place), "un autre");
+}
+
+/// Le fil de l'épreuve prend son appartement, comme celui de la fenêtre ; déjà pris, l'appel ne fait rien.
+#[cfg(windows)]
+fn appartement() {
+    use ::windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+    // SAFETY: aucun pointeur ; l'appartement vit autant que le fil.
+    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+}
+
+/// **Quoi que réponde la Corbeille, rien ne se perd** : rendu, il y est ; refusé, il est à sa place, intact. Vrai aussi sous Wine, dont
+/// la corbeille n'est pas celle de Windows.
+#[cfg(windows)]
+#[test]
+fn jeter_737_refuse_ou_jete_il_n_est_jamais_perdu() {
+    appartement();
+    let d = dossier("corbeille-perdu-737");
+    let place = d.join("Vacances.glucose");
+    ecrire(&place, "mon travail");
+    match jeter(&place) {
+        Ok(jete) => assert_eq!(lire(&jete.ou), "mon travail"),
+        Err(e) => assert_eq!(lire(&place), "mon travail", "{e}"),
+    }
 }

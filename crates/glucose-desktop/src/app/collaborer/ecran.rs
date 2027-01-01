@@ -214,11 +214,31 @@ impl GlucoseApp {
                         creer,
                         "Tu le donnes à qui tu veux.",
                     ),
+                    ligne(
+                        MenuAction::Inviter(Invitation::MonAppareil),
+                        IconType::Lock,
+                        "C'est pour mon autre appareil",
+                        "Un autre code, pour toi seul.",
+                    ),
+                ],
+            ),
+            // Donné à un ami par mégarde, ce code lui laisse tout : il dit ce qu'il permet avant d'exister. Au téléphone, la
+            // seconde ligne est là où le doigt vient de toucher : deux touchers de suite n'y créent rien.
+            Invitation::MonAppareil => (
+                "Pour mon autre appareil",
+                "Ce code peut tout, même arrêter le partage.",
+                vec![
                     une(
                         PARTAGER_ADMIN,
                         IconType::Lock,
-                        "C'est pour mon autre appareil",
-                        "Un code qui peut tout : garde-le pour toi.",
+                        "Créer mon code et le copier",
+                        "Ne le donne à personne, même à un ami.",
+                    ),
+                    ligne(
+                        MenuAction::Inviter(Invitation::Ecrire),
+                        IconType::Personnes,
+                        "C'est pour quelqu'un d'autre",
+                        "Un code pour lire et écrire, sans le reste.",
                     ),
                 ],
             ),

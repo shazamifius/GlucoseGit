@@ -53,10 +53,7 @@ impl GlucoseApp {
     /// **Jette ce document**, et rend la liste, qui le dit et offre de le reprendre.
     pub(crate) fn jeter_le_document(&mut self, chemin: &Path) {
         let nom = nom_de(chemin);
-        let ou = match self.ui.documents_ranges {
-            true => "parmi les jetés",
-            false => "à la corbeille",
-        };
+        let ou = self.ou_vont_les_jetes();
         let dit = match self.mettre_a_la_corbeille(chemin) {
             Ok(partage) => {
                 let suite = if partage { LE_PARTAGE_CONTINUE } else { "" };
@@ -65,6 +62,13 @@ impl GlucoseApp {
             Err(e) => format!("« {nom} » n'est pas jeté : {e}."),
         };
         self.montrer_les_documents(Some(dit));
+    }
+
+    fn ou_vont_les_jetes(&self) -> &'static str {
+        match self.ui.documents_ranges {
+            true => "parmi les jetés",
+            false => "à la corbeille",
+        }
     }
 
     /// Rend s'il était partagé. **Le document qu'on regarde se ferme d'abord**, tout écrit ; refusé, il se rouvre.
@@ -152,7 +156,8 @@ impl GlucoseApp {
             Ok(place) => place,
             Err(e) => {
                 self.disque.jete = Some(DernierJete { jete, regarde });
-                let dit = format!("« {nom} » n'a pas pu revenir : {e}.");
+                let ou = self.ou_vont_les_jetes();
+                let dit = format!("« {nom} » n'a pas pu revenir, il est toujours {ou} : {e}.");
                 return self.montrer_les_documents(Some(dit));
             }
         };

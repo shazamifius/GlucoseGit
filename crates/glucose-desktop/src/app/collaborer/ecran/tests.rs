@@ -98,9 +98,23 @@ fn partager_708_seul_il_dit_que_personne_ne_le_voit() {
 /// **Toucher « Écrire à plusieurs » n'ouvre aucune salle** : une phrase, un bouton, puis seulement la salle.
 #[test]
 fn partager_708_rien_ne_s_ouvre_avant_son_bouton() {
-    for (invitation, boutons) in [
-        (Invitation::Ecrire, &[PARTAGER, PARTAGER_ADMIN][..]),
-        (Invitation::Montrer, &[PARTAGER_LIRE][..]),
+    let pour_moi = MenuAction::Inviter(Invitation::MonAppareil);
+    for (invitation, attendus) in [
+        (
+            Invitation::Ecrire,
+            &[MenuAction::Partage(PARTAGER), pour_moi][..],
+        ),
+        (
+            Invitation::Montrer,
+            &[MenuAction::Partage(PARTAGER_LIRE)][..],
+        ),
+        (
+            Invitation::MonAppareil,
+            &[
+                MenuAction::Partage(PARTAGER_ADMIN),
+                MenuAction::Inviter(Invitation::Ecrire),
+            ][..],
+        ),
     ] {
         let mut app = neuve();
         app.ouvrir_un_panneau(|_| MenuDesOnglets::Inviter(invitation));
@@ -108,7 +122,6 @@ fn partager_708_rien_ne_s_ouvre_avant_son_bouton() {
         assert!(app.ui.question.is_none());
         let dit = app.dire_l_invitation(invitation);
         let actions: Vec<_> = dit.groupes[0].lignes.iter().map(|l| l.action).collect();
-        let attendus: Vec<_> = boutons.iter().map(|b| MenuAction::Partage(*b)).collect();
         assert_eq!(actions, attendus);
     }
 }
@@ -193,6 +206,7 @@ fn partager_708_chaque_phrase_se_lit_en_entier() {
         invite.dire_le_partage(),
         app.dire_l_invitation(Invitation::Ecrire),
         app.dire_l_invitation(Invitation::Montrer),
+        app.dire_l_invitation(Invitation::MonAppareil),
     ] {
         groupes.extend(dit.groupes);
     }
@@ -206,6 +220,39 @@ fn partager_708_chaque_phrase_se_lit_en_entier() {
             l.phrase
         );
     }
+}
+
+/// **Le code qui peut tout le dit avant d'exister**, et de là on revient à celui qu'on donne.
+#[test]
+fn partager_737_le_code_qui_peut_tout_le_dit_d_abord() {
+    let mut app = neuve();
+    app.ouvrir_un_panneau(|_| MenuDesOnglets::Inviter(Invitation::MonAppareil));
+    assert!(app.lancement.agents.partage.is_none());
+    let dit = app.dire_l_invitation(Invitation::MonAppareil);
+    assert_eq!(dit.phrase, "Ce code peut tout, même arrêter le partage.");
+    assert!(dit.groupes[0].lignes[0]
+        .phrase
+        .starts_with("Ne le donne à personne"));
+
+    // Au téléphone, la ligne qui mène ici et celle qui crée le code ne sont pas sous le même doigt.
+    if let Some(n) = &mut app.ui.neuve {
+        n.etroite = true;
+    }
+    let sous_le_doigt = |app: &mut GlucoseApp, i| {
+        app.ouvrir_un_panneau(|_| MenuDesOnglets::Inviter(i));
+        let menu = app.ui.onglets.menu.clone();
+        let p = placer(&app.store, &app.ui, menu.as_ref(), (400.0, 860.0)).expect("le panneau");
+        (0..860)
+            .map(|y| crate::ui::neuve::panneau::sous(&p, (200.0, y as f32)).flatten())
+            .collect::<Vec<_>>()
+    };
+    let avant = sous_le_doigt(&mut app, Invitation::Ecrire);
+    let apres = sous_le_doigt(&mut app, Invitation::MonAppareil);
+    let mene = Some(MenuAction::Inviter(Invitation::MonAppareil));
+    let cree = Some(MenuAction::Partage(PARTAGER_ADMIN));
+    assert!(avant.contains(&mene) && apres.contains(&cree));
+    let mut deux_fois = avant.iter().zip(&apres);
+    assert!(!deux_fois.any(|(a, b)| *a == mene && *b == cree));
 }
 
 /// **Le titre dit qui a accès**, présent ou non ; l'appareil d'ici ne se compte pas, et le même nom ne compte qu'une fois.
@@ -496,6 +543,11 @@ fn images_732() {
             "montrer",
             neuve(),
             MenuDesOnglets::Inviter(Invitation::Montrer),
+        ),
+        (
+            "mon-appareil",
+            neuve(),
+            MenuDesOnglets::Inviter(Invitation::MonAppareil),
         ),
         ("personne", administre(vec![]), MenuDesOnglets::Partager),
         ("deux", administre(gens()), MenuDesOnglets::Partager),
