@@ -36,6 +36,7 @@ impl Suite {
             | Suite::CEstMoi { .. }
             | Suite::Oublier(_)
             | Suite::OuvrirLeRecu(_)
+            | Suite::Rouvrir(_)
             | Suite::Gerer(_)
             | Suite::Jetes(_)
             | Suite::Renommer(_)

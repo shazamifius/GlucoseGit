@@ -171,7 +171,13 @@ impl GlucoseApp {
             Ok(Issue::Presentee) => {
                 crate::present::echelle::survecu();
                 self.refus.oublier();
-                self.lancement.place_refaite &= !self.la_vue_est_entiere();
+                let entiere = self.la_vue_est_entiere();
+                self.lancement.place_refaite &= !entiere;
+                // Ses photos comprises : ce sont elles qui remplissent la mémoire (🐞 590).
+                let montre = entiere && self.renderer.magasin.en_travail() == 0;
+                if montre && self.lancement.tombes.s_ouvre() {
+                    self.lancement.tombes.il_tient();
+                }
             }
             Ok(Issue::Cachee) => {
                 crate::perf::compteur("images_cachees", 1.0);

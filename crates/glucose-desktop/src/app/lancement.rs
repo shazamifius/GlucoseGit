@@ -50,6 +50,8 @@ pub struct Lancement {
     /// De quoi réveiller la boucle depuis un autre fil : le veilleur du budget de la carte
     /// (ETAGES-2). `main` seul tient la boucle avant qu'elle tourne.
     pub reveil: Option<Mandataire>,
+    /// Ce qui s'ouvrait quand Glucose s'est arrêté (🐞 590).
+    pub tombes: crate::persist::reprise::tombe::Tombes,
     /// La carte graphique s'est perdue : le processeur dessine jusqu'à la fermeture.
     pub sans_carte: bool,
     /// La carte a refusé de la place, et une présentation neuve recommence : au second refus avant une vue entière, le processeur.

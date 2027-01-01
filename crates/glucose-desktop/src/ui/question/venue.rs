@@ -16,7 +16,8 @@ impl Suite {
             | Suite::TexteDeloge(_)
             | Suite::CopieDeSecours(_)
             | Suite::Reparer
-            | Suite::OuvrirLeRecu(_) => true,
+            | Suite::OuvrirLeRecu(_)
+            | Suite::Rouvrir(_) => true,
             Suite::NouveauDocument
             | Suite::OublierLesAgents
             | Suite::OuvrirMonRideau(_)

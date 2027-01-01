@@ -139,6 +139,8 @@ pub enum Suite {
     Oublier(std::path::PathBuf),
     /// Un document reçu d'une autre application, déjà rangé : « oui » l'ouvre.
     OuvrirLeRecu(std::path::PathBuf),
+    /// Ce document faisait tomber Glucose : « oui » le rouvre (🐞 590).
+    Rouvrir(std::path::PathBuf),
     /// Ce qu'on fait de ce document, après un appui long dans la liste (DOCUMENTS-2).
     Gerer(std::path::PathBuf),
     /// Le renommer, du nom écrit dans le champ.

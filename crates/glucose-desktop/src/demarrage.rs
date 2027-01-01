@@ -86,6 +86,7 @@ fn ouvrir(
     app.lancement.signaux = crate::plateforme::fin::ecouter_les_signaux(reveil_de(&event_loop));
     // « Fermer la porte » touché dans la notification de la garde (🐞 141, fiche 376).
     crate::plateforme::garde::brancher(reveil_de(&event_loop));
+    app.guetter_les_chutes();
     app.retrouver_le_travail(document);
     app.dire_de_la_ranger();
     // Après la reprise, dont les messages passeraient devant celui-ci (MOTEUR-1).

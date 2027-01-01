@@ -364,6 +364,7 @@ fn accord_433_aucune_question_venue_seule_n_a_de_reponse_en_evidence() {
         Suite::CopieDeSecours("copie".into()),
         Suite::Reparer,
         Suite::OuvrirLeRecu("recu".into()),
+        Suite::Rouvrir("tombe".into()),
     ];
     let question = Question {
         choix: vec![

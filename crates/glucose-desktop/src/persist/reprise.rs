@@ -28,6 +28,7 @@
 
 mod liberes;
 pub mod seconde;
+pub mod tombe;
 pub mod tour;
 
 pub use liberes::Liberes;
@@ -76,6 +77,12 @@ impl GlucoseApp {
     /// rendu le dit : rien n'attend en silence.
     pub fn retrouver_le_travail(&mut self, demande: Option<PathBuf>) {
         let mut attentes = ce_qui_attend(&self.disque.brouillons);
+        let (premier, tombe) = match demande {
+            // Demandé de la main : il s'ouvre, tombé ou non.
+            Some(_) => (attentes.premier, None),
+            None => self.sans_le_tombe(attentes.premier),
+        };
+        attentes.premier = premier;
         if let Some(chemin) = demande {
             let devance = attentes.premier.replace(Interrompu::Document(chemin));
             attentes.autres_brouillons +=
@@ -131,6 +138,9 @@ impl GlucoseApp {
             || self.disque.abime != Abime::Intact
             || !attentes.illisibles.is_empty();
         self.dire_la_reprise(&dit, alerte);
+        if let Some(chemin) = tombe {
+            self.dire_le_tombe(chemin);
+        }
         // Les copies de secours dont le délai est passé (fiche 455).
         self.relire_les_copies();
     }

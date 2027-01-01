@@ -26,6 +26,7 @@
 //! et la passe qui suit le lit tel qu'on l'a laissé.
 
 use crate::memoire::Memoire;
+use crate::persist::reprise::tombe;
 use crate::plateforme::Reveil;
 use glucose_core::persist::{histoire, FILE_EXTENSION};
 use glucose_core::recensement::{recenser, DocumentRecense, Recensement};
@@ -92,7 +93,10 @@ impl Recenseur {
         let (envoi, arrivees) = mpsc::channel();
         let lance = std::thread::Builder::new()
             .name("recensement".into())
-            .spawn(move || servir(&recues, &envoi, &reveil));
+            .spawn({
+                let glucose = dossier.to_path_buf();
+                move || servir(&recues, &envoi, &reveil, &glucose)
+            });
         if lance.is_err() {
             return;
         }
@@ -251,7 +255,7 @@ fn empreinte_du_fichier(chemin: &Path) -> Option<(SystemTime, u64)> {
     Some((m.modified().ok()?, m.len()))
 }
 
-fn servir(demandes: &Receiver<Passe>, arrivees: &Sender<Arrivee>, reveil: &Reveil) {
+fn servir(demandes: &Receiver<Passe>, arrivees: &Sender<Arrivee>, reveil: &Reveil, glucose: &Path) {
     crate::plateforme::priorite::ceder_au_fil_qui_dessine();
     let mut vus: HashMap<PathBuf, (SystemTime, u64)> = HashMap::new();
     while let Ok(mut passe) = demandes.recv() {
@@ -283,6 +287,10 @@ fn servir(demandes: &Receiver<Passe>, arrivees: &Sender<Arrivee>, reveil: &Revei
                 continue;
             };
             if vus.get(&chemin) == Some(&empreinte) {
+                continue;
+            }
+            // Il a fait tomber Glucose en s'ouvrant : le lire ici le referait, à chaque lancement (🐞 590).
+            if tombe::attend(glucose, &chemin) {
                 continue;
             }
             let place = place_de(&chemin, &passe.connus, Memoire::du_systeme());

@@ -37,6 +37,7 @@ impl GlucoseApp {
         self.noter_le_gel_en_cours();
         // Une fermeture demandée pendant l'ouverture n'est pas la chute d'un moteur (MOTEUR-1).
         crate::present::echelle::fermer();
+        self.lancement.tombes.il_tient();
         self.clore_la_chronique();
         self.vider_les_signes_du_pave();
         self.chronique.clore_la_boite_noire();
