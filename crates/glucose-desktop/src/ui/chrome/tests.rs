@@ -230,3 +230,51 @@ fn test_le_rectangle_de_la_vue_en_filets() {
         );
     }
 }
+
+/// La première colonne où le fil d'Ariane écrit quelque chose sur sa bande.
+fn debut_du_fil(store: &Store, ui: &mut UiState) -> usize {
+    let (typo, theme) = kit();
+    let sens = crate::renderer::sens::SensDesTextes::default();
+    let dehors = Pointer { x: -1.0, y: -1.0 };
+    let mut debut = None;
+    parcourir(
+        store,
+        ui,
+        (&typo, &theme, &sens),
+        (TELEPHONE, dehors),
+        |m| {
+            if let Morceau::Tampon {
+                nom: "ariane",
+                pixmap,
+                ..
+            } = m
+            {
+                let l = pixmap.width() as usize;
+                let lignes = || pixmap.pixels().chunks(l);
+                debut = (0..l).find(|&x| lignes().any(|ligne| ligne[x] != ligne[0]));
+            }
+        },
+    );
+    debut.expect("le fil s'écrit")
+}
+
+/// **Le fil se lit en entier au téléphone** : la languette de la barre, puis l'encoche, couvraient le premier nom.
+#[test]
+fn fil_735_il_commence_apres_la_languette_et_l_encoche() {
+    let store = dans_un_dossier("Recherches");
+    let typo = Typography::new();
+    let mut ui = sur_petit_ecran();
+    ui.rail.ouvert = false;
+    // Le même écran, puis tourné : l'encoche passe à gauche, et le fil suit.
+    for encoche in [0.0, 90.0] {
+        ui.marges.gauche = encoche;
+        let (x, _, l, _) = super::super::rail::layout_rail(&ui, &typo, TELEPHONE).languette;
+        let debut = debut_du_fil(&store, &mut ui) as f32;
+        assert!(debut >= x + l, "{debut}, sous la languette à {}", x + l);
+        assert!(debut < x + l + 60.0, "{debut} : juste après elle");
+    }
+    // Sans barre sur le côté ni encoche, il reste au bord.
+    ui.rail.actif = false;
+    ui.marges.gauche = 0.0;
+    assert!(debut_du_fil(&store, &mut ui) < 60);
+}

@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "735 — la languette couvre de nouveau le début du chemin",
+  "fichier": "crates/glucose-desktop/src/ui/breadcrumb.rs",
+  "avant": "    (super::rail::bord_pris(ui), ui.header_height())",
+  "apres": "    (0.0, ui.header_height())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_735"
+  ]
+ },
+ {
+  "nom": "735 — le chemin oublie l'encoche",
+  "fichier": "crates/glucose-desktop/src/ui/rail.rs",
+  "avant": "    ui.marges.gauche + languette * ui.scale()",
+  "apres": "    languette * ui.scale()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_735"
+  ]
+ },
+ {
+  "nom": "735 — l'écran tourné, le chemin garde son ancienne place",
+  "fichier": "crates/glucose-desktop/src/ui/breadcrumb.rs",
+  "avant": "        [gauche.to_bits(), top.to_bits()],",
+  "apres": "        [0, top.to_bits()],",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_735"
+  ]
+ },
+ {
+  "nom": "735 — le clic vise l'ancienne place",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "            crate::ui::breadcrumb::coin(&self.ui),",
+  "apres": "            (0.0, screen.header_h),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_735"
+  ]
+ }
+]

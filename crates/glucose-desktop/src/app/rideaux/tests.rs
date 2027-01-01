@@ -151,8 +151,8 @@ fn rideau_2_le_fil_d_ariane_ramene_au_focus() {
     assert_eq!(app.store.folder_path().len(), 2, "le fil montre le rideau");
     let ecran = app.screen_frame(ECRAN.0 as f32, ECRAN.1 as f32);
     let typo = &app.renderer.typography;
-    let segments =
-        crate::ui::breadcrumb::layout_breadcrumb(&app.store, typo, ecran.header_h, ecran.scale);
+    let coin = crate::ui::breadcrumb::coin(&app.ui);
+    let segments = crate::ui::breadcrumb::layout_breadcrumb(&app.store, typo, coin, ecran.scale);
     let (x, y, w, h) = segments[0].rect;
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
         f64::from(x + w / 2.0),
