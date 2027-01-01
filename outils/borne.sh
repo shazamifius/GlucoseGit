@@ -56,6 +56,30 @@ garder_le_plus_recent() {
         | xargs -r -d '\n' rm -f --
 }
 racine="$(cd "$(dirname "$0")/.." && pwd)"
+# **Ce que chaque commande prend de la machine** : une ligne par commande dans `target/.borne-journal` du dépôt principal. La
+# file n'en laisse passer qu'une à la fois ; cette ligne dit si elle remplit la machine, ou si une autre aurait tenu à côté.
+# Date, secondes d'attente, durée, secondes de processeur (douze cœurs pleins : douze par seconde), mémoire au plus haut (Mo),
+# sorte, code de sortie, arbre, commande.
+sorte() {
+    case " $* " in
+    *bench*|*banc*|*singe*|*mesure*|*telephone*|*tours*) echo mesure ;;
+    *suite.sh*) echo suite ;;
+    *saboter.py*) echo sabotages ;;
+    *" cargo test "*|*unittest*) echo épreuves ;;
+    *" cargo build "*|*" cargo check "*|*" cargo clippy "*|*construire*|*verifier_cibles*) echo compiler ;;
+    *) echo autre ;;
+    esac
+}
+noter() {
+    local fini processeur
+    fini=$(date +%s)
+    times > "$part"  # lu par ce programme-ci, sans tube : un programme né du sien n'aurait aucun enfant à compter
+    processeur=$(awk 'NR == 2 { gsub(",", "."); split($1, u, /[ms]/); split($2, s, /[ms]/)
+                                printf "%d", u[1] * 60 + u[2] + s[1] * 60 + s[2] }' "$part")
+    printf '%s\t%d\t%d\t%d\t%d\t%s\t%d\t%s\t%s\n' "$(date '+%F %T')" $((servie - demande)) $((fini - servie)) \
+        "$processeur" "$(cat "$memoire")" "$(sorte "$@")" "$code" "$(basename "$racine")" \
+        "$(printf '%s' "$*" | tr '\n\t' '  ' | cut -c1-160)" >> "$principal/target/.borne-journal"
+}
 
 # **La nuit cède la place** (fiche 430) : quand aucune session ne travaille, ce poste joue les fuzz
 # et le singe (`outils/relais/nuit.py`) ; toute commande bornée qui n'est pas la sienne (marquée
@@ -88,6 +112,7 @@ if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$gro
     for _ in $(seq 50); do kill -0 -- "-$groupe" 2>/dev/null || break; sleep 0.1; done
     kill -KILL -- "-$groupe" 2>/dev/null
 fi
+demande=$(date +%s)
 if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une autre : le verrou est déjà le sien
     mkdir -p "$principal/target"
     exec 9> "$principal/target/.borne-verrou"
@@ -108,6 +133,7 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
     printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "« $(printf '%s' "$*" | tr '\n' ' ' | cut -c1-160) », dans $racine" > "$tenue"
     export GLUCOSE_BORNE_TENUE=1
     premiere=1
+    servie=$(date +%s)
 fi
 # **Un dossier de compilation, un seul arbre** (fiche 482). Cargo nomme nos caisses pareil d'un arbre à l'autre
 # et juge leur fraîcheur aux dates : le code d'un arbre passe pour celui de l'autre, sans un mot. Le 22/12, des
@@ -190,20 +216,28 @@ echo "borne.sh : $(( borne_ko / 1024 )) Mo, $CARGO_BUILD_JOBS compilation(s) à 
 # La pointe se lit pendant la commande, une fois par seconde : ce qu'elle écrit puis efface compte.
 plus_bas=$(mktemp)
 echo "$libre_avant" > "$plus_bas"
+# De même sa mémoire, celle de ses programmes sans le cache des fichiers, que le noyau reprend quand il veut. La commande dit
+# d'abord dans quelle part elle vit, puis devient elle-même : personne d'autre n'y reste.
+part=$(mktemp)
+memoire=$(mktemp)
+echo 0 > "$memoire"
 (
     while kill -0 $$ 2>/dev/null; do
         l=$(libre_ko)
         [ "$l" -lt "$(cat "$plus_bas")" ] && echo "$l" > "$plus_bas"
+        m=$(awk '$1 == "anon" { print int($2 / 1048576) }' "/sys/fs/cgroup$(cat "$part")/memory.stat" 2>/dev/null)
+        [ "${m:-0}" -gt "$(cat "$memoire")" ] && echo "$m" > "$memoire"
         sleep 1
     done
 ) 9>&- &
 veilleur=$!
 systemd-run --user --scope --quiet -p MemoryMax="${borne_ko}K" -p MemorySwapMax=0 \
-    nice -n 10 "$@" 9>&-
+    nice -n 10 bash -c 'sed -n "s/^0:://p" /proc/self/cgroup > "$0"; exec "$@"' "$part" "$@" 9>&-
 code=$?
+[ -n "${premiere:-}" ] && noter "$@"
 [ -n "${premiere:-}" ] && [ "$code" -lt 128 ] && rm -f "$coupee"
 kill "$veilleur" 2>/dev/null
 pris_ko=$(( libre_avant - $(cat "$plus_bas") ))
-rm -f "$plus_bas"
+rm -f "$plus_bas" "$part" "$memoire"
 [ -d "$racine/target" ] && [ "$pris_ko" -gt "$besoin_ko" ] && echo "$pris_ko" > "$pointe"
 exit "$code"

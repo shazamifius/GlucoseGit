@@ -197,6 +197,33 @@ class Borne(unittest.TestCase):
         self.assertEqual(self.borner("true").returncode, 0)
         self.assertLess(time.time() - depuis, 10, "un reste en fond ne garde pas le verrou")
 
+    def journal(self):
+        with open(self.chemin("target/.borne-journal")) as f:
+            return [ligne.rstrip("\n").split("\t") for ligne in f]
+
+    def test_chaque_commande_dit_ce_qu_elle_prend_de_la_machine(self):
+        """L'attente, la durée, les secondes de processeur, la mémoire au plus haut, la sorte et le code ; une commande
+        lancée par une autre ne compte pas deux fois."""
+        occupe = ("import time; t = time.time()\nwhile time.time() < t + 2.2: pass", "cargo", "test")
+        premiere = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "python3", "-c", *occupe], cwd=self.racine,
+                                    env=self.env, stderr=subprocess.DEVNULL)
+        while not os.path.exists(self.chemin("target/.borne-tenue")):
+            time.sleep(0.02)
+        self.borner("bash", "-c", "sleep 1; exit 3", "suite.sh")
+        premiere.wait()
+        une, deux = self.journal()
+        attente, duree, processeur, memoire, sorte, code, arbre, commande = une[1:]
+        self.assertEqual((attente, sorte, code, arbre), ("0", "épreuves", "0", os.path.basename(self.racine)))
+        self.assertIn(int(duree), (2, 3, 4))
+        self.assertIn(int(processeur), (2, 3), "elle a tourné tout du long")
+        self.assertGreater(int(memoire), 0)
+        self.assertTrue(commande.startswith("python3 -c import time; t = time.time() while"), commande)
+        self.assertGreaterEqual(int(deux[1]), 1, "elle a attendu la première")
+        self.assertEqual(int(deux[3]), 0, "elle a dormi")
+        self.assertEqual(deux[5:7], ["suite", "3"])
+        dedans = self.borner("bash", self.chemin("outils/borne.sh"), "true")
+        self.assertEqual((dedans.returncode, len(self.journal())), (0, 3), "l'une dans l'autre : une ligne")
+
     def test_un_dossier_de_compilation_n_a_qu_un_arbre(self):
         """Fiche 482 : un dossier qui porte nos caisses compilées par un autre arbre ne lance rien, et dit
         lequel ; le même arbre y revient ; vidé de nos caisses, il change de main."""
