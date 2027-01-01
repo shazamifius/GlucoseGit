@@ -1,9 +1,9 @@
 [
  {
-  "nom": "735 — un réglage du cache remplace le sien",
+  "nom": "735 — un réglage du cache remplace toujours le sien",
   "fichier": "crates/glucose-desktop/src/chemins.rs",
-  "avant": " || place.try_exists()? {",
-  "apres": " {",
+  "avant": "ecrit_le(&reste.path())? > ecrit_le(&place)?",
+  "apres": "true",
   "cmd": [
    "cargo",
    "test",
@@ -11,14 +11,14 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "reglages_735"
+   "reglages_"
   ]
  },
  {
   "nom": "735 — les dossiers du cache voyagent aussi",
   "fichier": "crates/glucose-desktop/src/chemins.rs",
-  "avant": "        if !reste.file_type()?.is_file() || ",
-  "apres": "        if ",
+  "avant": "if !reste.file_type()?.is_file() || place.is_dir()",
+  "apres": "if place.is_dir()",
   "cmd": [
    "cargo",
    "test",
@@ -26,14 +26,14 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "reglages_735"
+   "reglages_"
   ]
  },
  {
-  "nom": "735 — le cache garde les réglages",
+  "nom": "735 — un réglage quitte le cache sans arriver",
   "fichier": "crates/glucose-desktop/src/chemins.rs",
-  "avant": "        crate::persist::atomic::copier_d_un_bloc(&reste.path(), &place)?;\n        std::fs::remove_file(reste.path())",
-  "apres": "        Ok(())",
+  "avant": "            crate::persist::atomic::copier_d_un_bloc(&reste.path(), &place)?;\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",
@@ -41,7 +41,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "reglages_735"
+   "reglages_"
   ]
  },
  {
@@ -56,7 +56,22 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "reglages_735"
+   "reglages_"
+  ]
+ },
+ {
+  "nom": "615 — changé dans une version d'avant, il se perd",
+  "fichier": "crates/glucose-desktop/src/chemins.rs",
+  "avant": " || ecrit_le(&reste.path())? > ecrit_le(&place)?",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reglages_"
   ]
  }
 ]
