@@ -116,7 +116,9 @@ fn effacer_503_le_document_ne_sort_que_quand_le_relais_l_a_dit() {
     assert!(app.lancement.agents.partage.is_none() && app.store.partage.is_none());
     assert!(a_le_texte_de_bob(&app), "arrivé juste avant : gardé");
     assert!(fenetre(&app).0.starts_with("Le partage est arrêté."));
-    assert!(fenetre(&app).1.contains(&"Partager ce document".to_string()));
+    assert!(fenetre(&app)
+        .1
+        .contains(&"Partager ce document".to_string()));
     assert_eq!(souvenir(&d, &chemin), None, "le code est oublié");
     image_suivante(&mut app);
     drop(app);
