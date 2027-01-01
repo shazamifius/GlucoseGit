@@ -7,6 +7,7 @@ un faux `df` (l'espace libre qu'on lui dicte) et un faux `systemd-run` (qui lanc
 Lancer : `python3 -m unittest -v test_borne` dans `outils/`.
 """
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -181,7 +182,7 @@ class Borne(unittest.TestCase):
         suite entière et tout script inconnu les arrêtent. La nuit, elle, cède à tout."""
         jour = self.nuit("nuit.py", "jour")
         for commande in (["cargo", "test", "-p", "x"], ["cargo", "build", "--release"], ["cargo", "clippy", "-q"],
-                         ["python3", "outils/saboter.py", "x.json"]):
+                         ["python3", "outils/saboter.py", "--ensemble", "x.json"]):
             self.assertEqual(self.borner("true", *commande).returncode, 0)
             self.assertIsNone(jour.poll(), commande)
         for commande in (["bash", "outils/suite.sh"], ["cargo", "run", "--example", "x"],
@@ -213,7 +214,7 @@ class Borne(unittest.TestCase):
         while not os.path.exists(trace):
             time.sleep(0.02)
         seconde = subprocess.run(["bash", os.path.join(copie, "a/outils/borne.sh"), "bash", "-c", ecrit, "la"],
-                                 env=self.env, capture_output=True, text=True, timeout=30)
+                                 env={**self.env, "CARGO_TARGET_DIR": os.path.join(copie, "a/target")}, capture_output=True, text=True, timeout=30)
         premiere.wait()
         with open(trace) as f:
             self.assertEqual(f.read().split(), ["debut-ici", "fin-ici", "debut-la", "fin-la"])
@@ -231,7 +232,8 @@ class Borne(unittest.TestCase):
         """Lance une commande bornée qui écrit son nom dans la trace quand elle commence, et quand elle finit."""
         corps = f"echo +{nom} >> {self.chemin('trace')}; sleep {duree}; echo -{nom} >> {self.chemin('trace')}"
         lancee = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "bash", "-c", corps], cwd=self.racine,
-                                  env={**self.env, **env}, stderr=subprocess.PIPE, text=True)
+                                  env={**self.env, "CARGO_TARGET_DIR": self.chemin(f"cible-{nom}"), **env},
+                                  stderr=subprocess.PIPE, text=True)
         self.addCleanup(lancee.communicate)
         return lancee
 
@@ -299,6 +301,48 @@ class Borne(unittest.TestCase):
         self.assertEqual(deux[5:7], ["suite", "3"])
         dedans = self.borner("bash", self.chemin("outils/borne.sh"), "true")
         self.assertEqual((dedans.returncode, len(self.journal())), (0, 3), "l'une dans l'autre : une ligne")
+
+    def test_deux_compilations_ensemble_une_mesure_seule(self):
+        """Deux arbres qui compilent partagent la machine, à la moitié de la mémoire ; une mesure l'a entière ; deux commandes
+        d'un même dossier se suivent ; un script se juge à ce qu'il contient."""
+        trace = self.chemin("trace")
+        with open(self.chemin("faux/cargo"), "w") as f:
+            f.write(f"#!/bin/sh\necho debut >> {trace}\nsleep 1.5\necho fin >> {trace}\n")
+        os.chmod(self.chemin("faux/cargo"), 0o755)
+        for nom, corps in (("epreuves.sh", "cargo test -p x\n"), ("chrono.sh", "cargo test -p x # bench\n: banc\n")):
+            with open(self.chemin(nom), "w") as f:
+                f.write(corps)
+
+        def ensemble(*commandes):
+            """Chacune dans son dossier de compilation : ce que la trace dit, et la mémoire promise à chacune."""
+            open(trace, "w").close()
+            lancees = [subprocess.Popen(["bash", self.chemin("outils/borne.sh"), *c], cwd=self.racine, text=True,
+                                        env={**self.env, "CARGO_TARGET_DIR": self.chemin(f"cible-{d}")},
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) for d, c in commandes]
+            dits = [p.communicate(timeout=60)[1] for p in lancees]
+            self.assertEqual([p.returncode for p in lancees], [0] * len(lancees), dits)
+            with open(trace) as f:
+                return f.read().split(), [int(re.search(r"borne.sh : (\d+) Mo", d)[1]) for d in dits]
+
+        compile_, script = ["cargo", "test", "-p", "x"], ["bash", self.chemin("epreuves.sh")]
+        mesure = ["bash", self.chemin("chrono.sh")]
+        suivies = ["debut", "fin"] * 2
+        vu, parts = ensemble(("a", compile_), ("b", script))
+        self.assertEqual(vu, ["debut", "debut", "fin", "fin"], "à deux")
+        seule = ensemble(("a", mesure))[1][0]
+        self.assertTrue(all(p < seule * 0.6 for p in parts), f"{parts} contre {seule}")
+        self.assertEqual(ensemble(("a", compile_), ("b", mesure))[0], suivies, "une mesure est seule")
+        self.assertEqual(ensemble(("a", compile_), ("a", script))[0], suivies, "un seul par dossier")
+        vu, _ = ensemble(("a", compile_), ("b", compile_), ("c", compile_))
+        self.assertEqual(vu[:3], ["debut", "debut", "fin"], "la troisième attend")
+
+    def test_des_sabotages_un_par_un_ne_partent_pas(self):
+        temoin = self.chemin("lance")
+        sortie = self.borner("touch", temoin, "outils/saboter.py", "x.json")
+        self.assertEqual(sortie.returncode, 2)
+        self.assertFalse(os.path.exists(temoin), "rien n'est lancé")
+        self.assertIn("--ensemble", sortie.stderr)
+        self.assertNotIn("un par un", self.borner("true", "outils/saboter.py", "--ensemble", "x.json").stderr)
 
     def test_un_dossier_de_compilation_n_a_qu_un_arbre(self):
         """Fiche 482 : un dossier qui porte nos caisses compilées par un autre arbre ne lance rien, et dit

@@ -14,8 +14,8 @@
  {
   "nom": "FILE — qui cède la place perd son rang",
   "fichier": "outils/borne.sh",
-  "avant": "        until flock 9 && a_son_tour; do\n            flock -s 8\n            flock -u 8\n        done",
-  "apres": "        until flock 9 && a_son_tour; do\n            flock -u $rang; flock -s 8; flock -u 8; sleep 0.4; flock $rang\n        done",
+  "avant": "        until la_machine && a_son_tour; do\n            flock -s 8\n            flock -u 8\n        done",
+  "apres": "        until la_machine && a_son_tour; do\n            flock -u $rang; flock -s 8; flock -u 8; sleep 0.4; flock $rang\n        done",
   "cmd": [
    "python3",
    "-m",

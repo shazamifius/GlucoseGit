@@ -1,0 +1,86 @@
+[
+ {
+  "nom": "PLACES — deux compilations se suivent encore",
+  "fichier": "outils/borne.sh",
+  "avant": "&& se_partage \"$lance\" && partage=1",
+  "apres": "&& se_partage \"$lance\" && partage=",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_compilations_ensemble_une_mesure_seule"
+  ]
+ },
+ {
+  "nom": "PLACES — une mesure partage la machine",
+  "fichier": "outils/borne.sh",
+  "avant": "*bench*|*banc*|*singe*|*mesure*|*pilote*|*telephone*|*suite.sh*|*adb*) return 1 ;;\n",
+  "apres": "*bench*) return 0 ;;\n",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_compilations_ensemble_une_mesure_seule"
+  ]
+ },
+ {
+  "nom": "PLACES — un script ne se lit pas",
+  "fichier": "outils/borne.sh",
+  "avant": "        *.sh) [ -f \"$mot\" ]",
+  "apres": "        *.rien) [ -f \"$mot\" ]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_compilations_ensemble_une_mesure_seule"
+  ]
+ },
+ {
+  "nom": "PLACES — une troisième entre",
+  "fichier": "outils/borne.sh",
+  "avant": "until flock -n 5 || flock -n 6; do",
+  "apres": "until true; do",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_compilations_ensemble_une_mesure_seule"
+  ]
+ },
+ {
+  "nom": "PLACES — deux dans le même dossier",
+  "fichier": "outils/borne.sh",
+  "avant": "        flock 4\n",
+  "apres": "        true\n",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_compilations_ensemble_une_mesure_seule"
+  ]
+ },
+ {
+  "nom": "PLACES — chacune se promet toute la mémoire",
+  "fichier": "outils/borne.sh",
+  "avant": "borne_ko=$(( borne_ko / 2 ))",
+  "apres": "borne_ko=$(( borne_ko / 1 ))",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_compilations_ensemble_une_mesure_seule"
+  ]
+ },
+ {
+  "nom": "PLACES — des sabotages un par un partent",
+  "fichier": "outils/borne.sh",
+  "avant": "    exit 2\nfi\npartage=",
+  "apres": "fi\npartage=",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_des_sabotages_un_par_un_ne_partent_pas"
+  ]
+ }
+]

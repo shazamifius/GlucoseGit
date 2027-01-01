@@ -82,14 +82,46 @@ noter() {
         "$(printf '%s' "$*" | tr '\n\t' '  ' | cut -c1-160)" >> "$principal/target/.borne-journal"
 }
 
+# **Deux places pour compiler, la machine entière pour mesurer** (fiche 745). Une seule commande à la fois laissait 3,6 cœurs
+# occupés sur 12 et 7,8 Go sur 31, et 15 heures d'attente pour 3,3 heures de travail. Une compilation, une épreuve ou un
+# sabotage partagent donc la machine à deux, la moitié de la mémoire chacun. Tout le reste la prend entière : un banc, le singe,
+# un pilote, la suite, et ce qu'on ne reconnaît pas. Un script se juge à ce qu'il contient.
+ce_qu_elle_lance() {
+    local mot texte=" $* "
+    for mot in "$@"; do
+        case "$mot" in
+        */borne.sh|*/dernier_rang.sh) ;;
+        *.sh) [ -f "$mot" ] && texte="$texte $(grep -v '^[[:space:]]*#' -- "$mot" | tr '\n' ' ') " ;;
+        esac
+    done
+    texte=${texte//glucose-bancs/}
+    printf '%s' "${texte//banc-arbre/}"
+}
+se_partage() {
+    [ -z "${GLUCOSE_SEULE:-}${GLUCOSE_NUIT:-}" ] || return 1
+    case "$1" in
+    *bench*|*banc*|*singe*|*mesure*|*pilote*|*telephone*|*suite.sh*|*adb*) return 1 ;;
+    *" cargo test "*|*" cargo build "*|*" cargo check "*|*" cargo clippy "*|*saboter.py*|*verifier_cibles*) return 0 ;;
+    esac
+    return 1
+}
+lance=$(ce_qu_elle_lance "$@")
+# **Des sabotages un par un ne partent plus** : une compilation chacun, là où `--ensemble` n'en fait qu'une pour tous.
+if [[ $lance =~ saboter\.py[[:space:]]+[^-[:space:]] ]]; then
+    echo "borne.sh : des sabotages un par un recompilent pour chacun ; « saboter.py --ensemble … » les joue tous en une" \
+         "compilation. Rien n'est lancé." >&2
+    exit 2
+fi
+partage=${GLUCOSE_BORNE_PARTAGE:-}
+[ -z "${GLUCOSE_BORNE_TENUE:-}" ] && se_partage "$lance" && partage=1
+export GLUCOSE_BORNE_PARTAGE=$partage
+
 # **La nuit cède la place** (fiche 430) : quand aucune session ne travaille, ce poste joue les fuzz
 # et le singe (`outils/relais/nuit.py`) ; toute commande bornée qui n'est pas la sienne (marquée
 # GLUCOSE_NUIT), c'est-à-dire une compilation ou une suite de l'atelier, l'arrête d'abord. Sa partie
 # en cours ne compte pas ; il le sait (TERM). Le groupe a cinq secondes pour partir, puis il est tué.
-# **Une seule commande bornée à la fois, d'un arbre à l'autre** (fiche 454) : le second atelier compile dans sa
-# copie, avec son `target/`, donc sans le verrou de Cargo. Deux bornes prises ensemble promettraient à elles
-# deux plus de mémoire que la machine n'en a, et un banc de vitesse mesurerait l'autre atelier. Le verrou et
-# la nuit sont ceux du dépôt principal ; le noyau rend le verrou si la commande est tuée.
+# **Un seul verrou pour tous les arbres** (fiche 454) : le second atelier compile dans sa copie, avec son `target/`, donc sans le
+# verrou de Cargo. Le verrou et la nuit sont ceux du dépôt principal ; le noyau rend le verrou si la commande est tuée.
 principal=$(git -C "$racine" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 principal=${principal%/.git}
 [ -d "$principal" ] || principal=$racine
@@ -98,14 +130,10 @@ nuit="$principal/target/nuit/pid"
 # Un numéro dont le processus est parti n'écrit rien (🐞 200, fiche 437) : la redirection qui échoue
 # parle avant `2>/dev/null` si elle le précède — l'ordre compte.
 # **De jour, elle ne cède qu'à une mesure** (fiche 460) : lancée par `nuit.py jouer jour`, elle ne compile
-# rien et ne prend que le temps dont personne ne veut, sur une part des cœurs. Une compilation, une
-# épreuve ou un sabotage la laissent tourner ; tout le reste (un banc, la suite entière, un script qui
-# peut mesurer) l'arrête.
+# rien et ne prend que le temps dont personne ne veut, sur une part des cœurs. Ce qui partage la machine la
+# laisse tourner ; ce qui la prend entière l'arrête.
 cede='nuit\.py jouer'
-case " $* " in
-*bench*|*banc*|*singe*) ;;
-*" cargo build "*|*" cargo check "*|*" cargo clippy "*|*" cargo test "*|*saboter.py*) cede='nuit\.py jouer $' ;;
-esac
+[ -n "$partage" ] && cede='nuit\.py jouer $'
 if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$groupe" ] \
     && tr '\0' ' ' 2>/dev/null < "/proc/$groupe/cmdline" | grep -q "$cede" \
     && kill -TERM -- "-$groupe" 2>/dev/null; then
@@ -122,11 +150,30 @@ demande=$(date +%s)
 a_son_tour() {
     [ -n "${GLUCOSE_VERSION:-}" ] && return 0
     flock -s -n 8 && { flock -u 8; return 0; }
-    flock -u 9
+    flock -u 9; flock -u 5; flock -u 6
     return 1
 }
+# La machine, entière ou à deux. Partagée, il y faut aussi l'une des deux places : le noyau ne sait pas attendre la première de
+# deux qui se libère, on regarde donc chaque seconde, et seul le premier de la file regarde.
+la_machine() {
+    [ -n "$partage" ] || { flock "$@" 9; return; }
+    flock -s "$@" 9 || return 1
+    until flock -n 5 || flock -n 6; do
+        [ "${1:-}" != -n ] || { flock -u 9; return 1; }
+        sleep 1
+    done
+}
+arbre=$(git rev-parse --show-toplevel 2>/dev/null) || arbre=$racine
+cible=${CARGO_TARGET_DIR:-$arbre/target}
 if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une autre : le verrou est déjà le sien
-    mkdir -p "$principal/target"
+    mkdir -p "$principal/target" "$cible"
+    # **Une seule par dossier de compilation**, avant de prendre rang : la seconde croirait la première tuée (la marque
+    # « coupée »), et lui effacerait ses caisses. Elle attend ici sans tenir la file.
+    exec 4> "$cible/.borne-dossier" 5> "$principal/target/.borne-place-1" 6> "$principal/target/.borne-place-2"
+    flock -n 4 || {
+        echo "borne.sh : une autre commande tient déjà le dossier $cible ; celle-ci attend son tour" >&2
+        flock 4
+    }
     exec 7> "$principal/target/.borne-file" 8> "$principal/target/.borne-version" 9> "$principal/target/.borne-verrou"
     rang=7
     [ -n "${GLUCOSE_VERSION:-}" ] && rang=8
@@ -134,7 +181,7 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
     # épreuve sans fin l'a tenue 36 minutes, et rien ne le disait. Tuée, sa note reste, mais elle a rendu le
     # verrou : personne ne la lit.
     tenue="$principal/target/.borne-tenue"
-    if ! { flock -n $rang && flock -n 9 && a_son_tour; }; then
+    if ! { flock -n $rang && la_machine -n && a_son_tour; }; then
         { read -r pid; read -r depuis; read -r qui; } 2>/dev/null < "$tenue"
         if [ -n "${qui:-}" ] && kill -0 "$pid" 2>/dev/null; then
             echo "borne.sh : la machine est tenue depuis $(( ($(date +%s) - depuis) / 60 )) min par $qui" \
@@ -143,13 +190,13 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
             echo "borne.sh : une autre commande bornée tourne (l'autre atelier ?) ; celle-ci attend son tour" >&2
         fi
         flock $rang
-        until flock 9 && a_son_tour; do
+        until la_machine && a_son_tour; do
             flock -s 8
             flock -u 8
         done
     fi
     exec 7>&- 8>&-
-    printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "« $(printf '%s' "$*" | tr '\n' ' ' | cut -c1-160) », dans $racine" > "$tenue"
+    printf '%s\n%s\n%s\n%s\n' "$$" "$(date +%s)" "« $(printf '%s' "$*" | tr '\n' ' ' | cut -c1-160) », dans $racine" "${partage:+à deux}" > "$tenue"
     export GLUCOSE_BORNE_TENUE=1
     premiere=1
     servie=$(date +%s)
@@ -158,8 +205,6 @@ fi
 # et juge leur fraîcheur aux dates : le code d'un arbre passe pour celui de l'autre, sans un mot. Le 22/12, des
 # épreuves ont ainsi jugé un mélange. L'arbre s'écrit avant la commande (tuée, elle l'aura dit) ; la marque ne
 # vaut que tant qu'il reste une de nos caisses compilées : `cargo clean -p` rend le dossier.
-arbre=$(git rev-parse --show-toplevel 2>/dev/null) || arbre=$racine
-cible=${CARGO_TARGET_DIR:-$arbre/target}
 autre=$(cat "$cible/.borne-arbre" 2>/dev/null)
 if [ -n "$autre" ] && [ "$autre" != "$arbre" ] \
     && { compgen -G "$cible/*/.fingerprint/glucose-*" || compgen -G "$cible/*/*/.fingerprint/glucose-*"; } >/dev/null; then
@@ -241,6 +286,9 @@ une_compilation_ko=$(( 2560 * 1024 ))
 borne_ko=$(( total_ko * 6 / 10 ))
 laisse_ko=$(( disponible_ko - 1024 * 1024 ))
 [ "$laisse_ko" -lt "$borne_ko" ] && borne_ko=$laisse_ko
+# La moitié, même seule : la voisine peut arriver. Arrivée la seconde, elle prend la moitié de ce qui reste, et les deux ensemble
+# ne promettent jamais plus que la machine n'a.
+[ -n "${partage:-}" ] && borne_ko=$(( borne_ko / 2 ))
 if [ "$borne_ko" -lt "$une_compilation_ko" ]; then
     echo "borne.sh : la machine ne laisse que $(( disponible_ko / 1024 )) Mo sans faire swapper ce qui" \
          "tourne déjà ; il en faut $(( (une_compilation_ko + 1024 * 1024) / 1024 )). Rien n'est lancé." >&2
@@ -266,10 +314,10 @@ echo 0 > "$memoire"
         [ "${m:-0}" -gt "$(cat "$memoire")" ] && echo "$m" > "$memoire"
         sleep 1
     done
-) 9>&- &
+) 4>&- 5>&- 6>&- 9>&- &
 veilleur=$!
 systemd-run --user --scope --quiet -p MemoryMax="${borne_ko}K" -p MemorySwapMax=0 \
-    nice -n 10 bash -c 'sed -n "s/^0:://p" /proc/self/cgroup > "$0"; exec "$@"' "$part" "$@" 9>&-
+    nice -n 10 bash -c 'sed -n "s/^0:://p" /proc/self/cgroup > "$0"; exec "$@"' "$part" "$@" 4>&- 5>&- 6>&- 9>&-
 code=$?
 [ -n "${premiere:-}" ] && noter "$@"
 [ -n "${premiere:-}" ] && [ "$code" -lt 128 ] && rm -f "$coupee"
