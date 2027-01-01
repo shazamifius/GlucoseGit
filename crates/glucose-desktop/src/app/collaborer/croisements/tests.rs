@@ -151,3 +151,48 @@ fn recouvert_566_la_version_a_cote_se_dit() {
     let deux = ce_qui_est_a_cote(&["t".into(), "a".into()], &p).expect("une phrase");
     assert!(deux.starts_with("2 textes ont été changés"), "{deux}");
 }
+
+/// 🐞 568 : celui qui avait supprimé lit ce qui est revenu, et à cause de qui ; celle dont le changement n'a pas été vu lit ce qui est
+/// parti, et où le retrouver.
+#[test]
+fn a_trois_568_les_deux_phrases() {
+    let p = projet();
+    let de = |nom: &str| Main::Participant {
+        marque: nom.into(),
+        nom: nom.into(),
+    };
+    let remis = |id: &str, par: &str, autres_mots: bool| Remis {
+        id: id.into(),
+        par: de(par),
+        autres_mots,
+    };
+    let revenu = |r: &[Remis]| ce_qui_m_est_revenu(r, &p).unwrap_or_default();
+    assert_eq!(revenu(&[]), "");
+    let debut = "Le texte « Les courses de la semaine proc… » que tu avais supprimé est revenu : « Alice » l'a remis";
+    assert_eq!(
+        revenu(&[remis("t", "Alice", true), remis("t", "Alice", true)]),
+        format!("{debut}, avec d'autres mots que ceux que tu avais supprimés.")
+    );
+    assert_eq!(revenu(&[remis("t", "Alice", false)]), format!("{debut}."));
+    assert_eq!(
+        revenu(&[remis("t", "Alice", false), remis("u", "Bob", true)]),
+        "2 nœuds que tu avais supprimés sont revenus : on les a remis, avec d'autres mots."
+    );
+
+    let parti = |id: &str, par: Main| Supprime {
+        id: id.into(),
+        mots: "du texte « avant »".into(),
+        par,
+    };
+    let dit = |s: &[Supprime]| ce_qui_est_parti_sans_etre_vu(s, &clavier());
+    assert_eq!(dit(&[]), None);
+    let un = dit(&[parti("n", de("Bob")), parti("n", de("Bob"))]).unwrap_or_default();
+    assert!(
+        un.starts_with("« Bob » a supprimé le texte « avant » sans en avoir vu le dernier changement. L'ancienne version reste dans la Time Machine"),
+        "{un}"
+    );
+    let ia = dit(&[parti("n", Main::Agent("x".into()))]).unwrap_or_default();
+    assert!(ia.starts_with("L'IA « x » a supprimé"), "{ia}");
+    let a_deux = dit(&[parti("n", de("Bob")), parti("m", de("Léa"))]).unwrap_or_default();
+    assert!(a_deux.starts_with("On a supprimé 2 nœuds"), "{a_deux}");
+}

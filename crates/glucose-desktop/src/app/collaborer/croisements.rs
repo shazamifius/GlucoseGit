@@ -7,13 +7,13 @@
 //! Avant, une seule phrase pour tout : « le plus récent l'emporte » — sans le nœud, et fausse quand
 //! un geste gardé hors ligne, plus ancien, repartait après.
 
-use crate::commandes::dire::entre_parentheses;
+use crate::commandes::dire::{entre_parentheses, majuscule};
 use crate::commandes::Commande;
 use glucose_core::raccourcis::Clavier;
 use glucose_core::store::journal::par_propriete::{du_noeud, en_mots};
 use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
-use glucose_core::store::{Croisement, OngletPerdu, OngletRendu, PasPerdu};
+use glucose_core::store::{Croisement, OngletPerdu, OngletRendu, PasPerdu, Remis, Supprime};
 use glucose_core::types::Project;
 
 /// Au-delà, les autres se comptent.
@@ -148,6 +148,66 @@ pub(crate) fn rien_a_reprendre(perdu: &PasPerdu, verbe: &str) -> String {
         "{} a supprimé {quoi} : rien à {verbe} ici.",
         qui(&perdu.par)
     )
+}
+
+/// **Ce que j'avais supprimé et qui revient** (🐞 568) : un autre l'a remis, avec des mots que je n'avais pas lus, ou exprès. Supprimé de
+/// nouveau, il part pour de bon.
+pub(super) fn ce_qui_m_est_revenu(remis: &[Remis], projet: &Project) -> Option<String> {
+    let le_dernier = remis.last()?;
+    let noms: std::collections::HashSet<&String> = remis.iter().map(|r| &r.id).collect();
+    let par = match remis.iter().all(|r| r.par == le_dernier.par) {
+        true => qui(&le_dernier.par),
+        false => "on".into(),
+    };
+    let autres_mots = remis.iter().any(|r| r.autres_mots);
+    if noms.len() > 1 {
+        let avec = if autres_mots {
+            ", avec d'autres mots"
+        } else {
+            ""
+        };
+        return Some(format!(
+            "{} nœuds que tu avais supprimés sont revenus : {par} les a remis{avec}.",
+            noms.len()
+        ));
+    }
+    let le = le_noeud(&du_noeud(projet, &le_dernier.id));
+    let (supprime, revenu, remis) = match le.starts_with("la ") {
+        true => ("supprimée", "revenue", "remise"),
+        false => ("supprimé", "revenu", "remis"),
+    };
+    let avec = match autres_mots {
+        true => ", avec d'autres mots que ceux que tu avais supprimés",
+        false => "",
+    };
+    Some(format!(
+        "{} que tu avais {supprime} est {revenu} : {par} l'a {remis}{avec}.",
+        majuscule(&le)
+    ))
+}
+
+/// **Ce qu'un autre a supprimé sans voir ce qui venait d'y changer** (🐞 568), et qui n'est pas revenu.
+pub(super) fn ce_qui_est_parti_sans_etre_vu(
+    supprimes: &[Supprime],
+    clavier: &Clavier,
+) -> Option<String> {
+    let le_dernier = supprimes.last()?;
+    let un_seul = supprimes.iter().all(|s| s.par == le_dernier.par);
+    let par = if un_seul {
+        qui(&le_dernier.par)
+    } else {
+        "on".into()
+    };
+    let noms: std::collections::HashSet<&String> = supprimes.iter().map(|s| &s.id).collect();
+    let (quoi, reste) = match noms.len() {
+        1 => (le_noeud(&le_dernier.mots), "L'ancienne version reste"),
+        n => (format!("{n} nœuds"), "Ils restent"),
+    };
+    Some(format!(
+        "{} a supprimé {quoi} sans en avoir vu le dernier changement. {reste} dans la Time Machine{}.",
+        majuscule(&par),
+        entre_parentheses(clavier, Commande::TimeMachine)
+    ))
 }
 
 /// « du texte » devient « le texte ».

@@ -116,6 +116,10 @@ impl GlucoseApp {
         self.ui.show_toast_a_lire(
             "Le nœud où tu écrivais vient d'être supprimé par quelqu'un d'autre. Ton texte continue ici, dans une carte neuve.",
         );
+        // Cette phrase dit déjà sa suppression.
+        if let Some(p) = self.store.partage.as_mut() {
+            p.supprimes_sans_voir.retain(|parti| parti.id != s.ann_id);
+        }
         if tableau == self.store.project.active_board_id {
             self.store.select_annotation(id.clone(), false);
             self.echanges.la_saisie_change_de_noeud(&s.ann_id, &id);

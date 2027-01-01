@@ -10,6 +10,7 @@
 //! avant elle.
 
 use super::mes_mots::{lus_et_ecrits, sont_neufs};
+use super::partis::Remis;
 use super::portes::portes_de;
 use super::EnAttente;
 use crate::store::journal::difference;
@@ -383,6 +384,17 @@ impl Poses {
     }
 }
 
+/// Les mots avec lesquels ce geste pose ce nœud.
+fn mots_poses(geste: &GestePartage, place: &Place) -> Option<String> {
+    geste.editions.iter().find_map(|e| match e {
+        EditionPartagee::Telle(e) => {
+            let (_, _, apres) = case(e).filter(|(la, ..)| la == place)?;
+            lus_et_ecrits(e).1.filter(|_| apres)
+        }
+        EditionPartagee::Deplacement(_) => None,
+    })
+}
+
 /// Ce que mes lettres ont retiré, dans leur ordre.
 #[derive(Debug, Clone, Default)]
 pub(in crate::store) struct Emportes(Vec<Emporte>);
@@ -418,6 +430,23 @@ impl Emportes {
                 e.recevoir(g);
             }
         }
+    }
+
+    /// **Ce que ma main a supprimé, et que ce geste d'un autre repose** (🐞 568) : là où il était.
+    pub(super) fn remis_par(&self, geste: &GestePartage, par: &Main) -> Vec<Remis> {
+        let poses = Poses::de(geste).noeuds;
+        let remis = poses.iter().filter_map(|place| {
+            let miens = |e: &&Emporte| {
+                e.main == Main::Humain && e.repose.is_none() && e.noeuds.contains(place)
+            };
+            let dernier = self.0.iter().rev().find(miens)?;
+            Some(Remis {
+                id: place.1.clone(),
+                par: par.clone(),
+                autres_mots: mots_poses(geste, place) != mots_poses(&dernier.defait, place),
+            })
+        });
+        remis.collect()
     }
 
     /// Ma lettre repart sous un autre nom.

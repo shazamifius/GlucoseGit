@@ -37,14 +37,13 @@ struct Banc {
 }
 
 impl Banc {
-    /// Un écran déjà peint une fois, et une photo de bruit dont le magasin tient ces niveaux.
+    /// Un écran où rien n'est encore peint, et une photo de bruit dont le magasin tient ces niveaux.
     fn ouvrir(facteurs: &[u32]) -> Option<Self> {
         let carte = carte()?;
         let envoi = Envoi::nouveau(&carte.0, &carte.1);
         let mut scene = SceneGpu::nouvelle(&carte.0, wgpu::TextureFormat::Rgba8Unorm);
         let ecran = (ECRAN as f32, ECRAN as f32);
-        scene.ouvrir();
-        scene.preparer(&carte.0, &carte.1, ecran, &[]);
+        scene.voir_l_ecran(ecran);
         let niveaux = (facteurs.iter())
             .map(|f| (*f, bruit(GRANDE.0 / f, GRANDE.1 / f, u64::from(*f))))
             .collect();

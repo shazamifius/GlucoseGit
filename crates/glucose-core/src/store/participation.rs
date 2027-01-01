@@ -41,7 +41,7 @@ pub(super) mod mes_mots;
 mod onglets_perdus;
 mod partis;
 pub use onglets_perdus::OngletPerdu;
-pub use partis::PasPerdu;
+pub use partis::{PasPerdu, Remis, Supprime};
 mod pile;
 use pile::Pas;
 pub(super) mod portes;
@@ -157,6 +157,10 @@ pub struct Participation {
     mes_mots: mes_mots::MesMots,
     /// Ce qu'il reste à dire : les nœuds revenus avec mes mots, et qui les avait retirés sans les lire (🐞 410).
     pub mots_reposes: Vec<(String, Main)>,
+    /// Ce que j'ai supprimé et qu'un autre vient de remettre (🐞 568). À lire une fois.
+    pub remis_par_un_autre: Vec<Remis>,
+    /// Ce qu'un autre a supprimé sans avoir vu ce qui venait d'y changer (🐞 568). À lire une fois.
+    pub supprimes_sans_voir: Vec<Supprime>,
     /// Et les onglets supprimés avec des mots à moi que l'autre n'avait pas lus (🐞 412).
     pub onglets_perdus: Vec<OngletPerdu>,
     /// Les versions d'un texte récrit des deux côtés, posées à côté par moi ou par un autre (🐞 566). À lire une fois.
@@ -634,6 +638,9 @@ mod temoin;
 #[cfg(test)]
 pub(super) use temoin::Temoin;
 
+#[cfg(test)]
+#[path = "participation_a_trois_tests.rs"]
+mod a_trois;
 #[cfg(test)]
 #[path = "participation_absence_tests.rs"]
 mod absence;

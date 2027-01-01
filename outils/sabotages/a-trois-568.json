@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "🐞 568 — remis exprès passe pour des mots pas lus",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "mots_poses(geste, place) != mots_poses(&dernier.defait, place)",
+  "apres": "mots_poses(geste, place).is_some()",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "a_trois_568"]
+ },
+ {
+  "nom": "🐞 568 — le retour ne se dit plus à celui qui avait supprimé",
+  "fichier": "crates/glucose-core/src/store/participation/emportes.rs",
+  "avant": "        let remis = poses.iter().filter_map(|place| {\n",
+  "apres": "        let remis = poses.iter().take(0).filter_map(|place| {\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "a_trois_568"]
+ },
+ {
+  "nom": "🐞 568 — un changement encore en route ne compte plus",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "        partis::changes_par(gestes)\n",
+  "apres": "        partis::changes_par(gestes.take(0))\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "a_trois_568"]
+ },
+ {
+  "nom": "🐞 568 — un changement déjà dans la salle ne compte plus",
+  "fichier": "crates/glucose-core/src/store/participation/arrivees.rs",
+  "avant": "            Rencontre::Conflit(nom, _) => Some(nom.clone()),\n",
+  "apres": "            Rencontre::Conflit(..) => None,\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "a_trois_568"]
+ },
+ {
+  "nom": "🐞 568 — supprimer des deux côtés se dit",
+  "fichier": "crates/glucose-core/src/store/participation/partis.rs",
+  "avant": "        .filter(|e| !retire(e))\n",
+  "apres": "        .filter(|e| !retire(e) || true)\n",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "a_trois_568"]
+ }
+]

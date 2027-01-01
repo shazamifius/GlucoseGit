@@ -181,8 +181,7 @@ fn textes_13_ce_qui_n_est_pas_demande_a_son_image() {
         return;
     };
     banc.scene.ouvrir();
-    let (peripherique, file) = (&banc.carte.0, &banc.carte.1);
-    banc.scene.preparer(peripherique, file, (8.0, 8.0), &[]);
+    banc.scene.voir_l_ecran((8.0, 8.0));
     let cartes = ["a", "b", "c"].map(|id| banc.une_carte(id, "un texte"));
     banc.laisser(3);
     for faites in 1..=3 {

@@ -28,7 +28,13 @@ pub(in crate::present::scene_gpu) struct Montee {
 }
 
 impl SceneGpu {
-    /// Combien de rangées de cette largeur font un écran, ou toutes tant qu'aucune image n'a paru.
+    /// **La taille de l'écran, dite avant que rien ne monte.** Apprise à la fin de l'image, elle manquait à la première d'une
+    /// présentation : une carte rouverte trouve les photos déjà décodées, et la plus grande y montait d'un bloc (🐞 531).
+    pub fn voir_l_ecran(&mut self, ecran: (f32, f32)) {
+        self.ecran_vu = ecran;
+    }
+
+    /// Combien de rangées de cette largeur font un écran, ou toutes si personne n'a dit l'écran.
     fn rangees_d_un_morceau(&self, largeur: u32) -> u32 {
         let points = f64::from(self.ecran_vu.0) * f64::from(self.ecran_vu.1);
         if points < 1.0 {

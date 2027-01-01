@@ -27,31 +27,33 @@ pub fn en_mots(champ: &str) -> &'static str {
 
 /// Le nœud, tel qu'on le reconnaît — sa sorte et ses premiers mots —, précédé de « de ».
 pub fn du_noeud(projet: &Project, nom: &str) -> String {
+    du_noeud_s_il_y_est(projet, nom).unwrap_or_else(|| "d'un nœud, retiré depuis".into())
+}
+
+/// Le même, ou rien : il n'est plus dans le document.
+pub fn du_noeud_s_il_y_est(projet: &Project, nom: &str) -> Option<String> {
     for b in &projet.boards {
         if let Some(a) = b.annotations.iter().find(|a| a.id() == nom) {
-            return une_note(a);
+            return Some(une_note(a));
         }
         if b.images.iter().any(|i| i.id == nom) {
-            return "d'une photo".into();
+            return Some("d'une photo".into());
         }
         if let Some(d) = b.folders.iter().find(|d| d.id == nom) {
-            return format!("du dossier « {} »", debut(&d.name));
+            return Some(format!("du dossier « {} »", debut(&d.name)));
         }
         if let Some(c) = b.panels.iter().find(|c| c.id == nom) {
-            return format!("de la case « {} »", debut(&c.description));
+            return Some(format!("de la case « {} »", debut(&c.description)));
         }
         if b.storyboards.iter().any(|s| s.id == nom) {
-            return "du storyboard".into();
+            return Some("du storyboard".into());
         }
     }
     if let Some(b) = projet.boards.iter().find(|b| b.id == nom) {
-        return format!("de l'onglet « {} »", debut(&b.name));
+        return Some(format!("de l'onglet « {} »", debut(&b.name)));
     }
     // Un bloc du document, déjà en mots (« le nom du document »).
-    if let Some(reste) = nom.strip_prefix("le ") {
-        return format!("du {reste}");
-    }
-    "d'un nœud, retiré depuis".into()
+    nom.strip_prefix("le ").map(|reste| format!("du {reste}"))
 }
 
 /// Le nœud que cette édition retire, dit de même : il n'est plus dans le document, elle seule le porte encore.

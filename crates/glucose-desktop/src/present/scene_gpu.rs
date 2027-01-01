@@ -124,9 +124,8 @@ pub struct SceneGpu {
     regards: u64,
     /// **Les poses que le tampon garde** (LOT-1) : les premières, écrites par une image complète.
     lot: Option<lot::LotTenu>,
-    /// La taille de l'écran à la dernière pose, en pixels : la cascade fait d'abord ce qui s'y
-    /// voit le plus (fiche 282). Celle de l'image d'avant — un redimensionnement décale l'ordre
-    /// d'une image, rien d'autre ; nulle avant la première, et l'ordre reste celui du dessin.
+    /// La taille de l'écran de cette image, en pixels ([`SceneGpu::voir_l_ecran`]) : la cascade fait d'abord ce qui s'y voit le
+    /// plus (fiche 282), et un morceau de photo en fait un (🐞 395).
     ecran_vu: (f32, f32),
 }
 
@@ -421,7 +420,6 @@ impl SceneGpu {
             file.write_buffer(&self.poses, (du_lot * OCTETS_POSE) as u64, &octets);
         }
         self.ecrire_l_ecran(file, ecran, en_place);
-        self.ecran_vu = ecran;
         retenues
     }
 

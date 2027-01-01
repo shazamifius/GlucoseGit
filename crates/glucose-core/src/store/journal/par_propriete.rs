@@ -25,7 +25,7 @@
 
 mod phrases;
 
-pub use phrases::{du_noeud, du_retire, en_mots};
+pub use phrases::{du_noeud, du_noeud_s_il_y_est, du_retire, en_mots};
 
 use super::reserve::{fondre_la_reserve, tenir_la_reserve};
 use super::rideaux_par_id::{fondre_les_rideaux, fondre_par_nom};

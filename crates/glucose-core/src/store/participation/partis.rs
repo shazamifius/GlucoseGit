@@ -4,7 +4,7 @@ use super::Participation;
 use crate::store::journal::par_propriete::du_retire;
 use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::{Main, Transaction};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Ce que les autres ont retiré ici, par son nom : le nœud, en mots (« du texte « Les courses » »), et qui.
 #[derive(Debug, Clone, Default)]
@@ -45,6 +45,52 @@ impl Partis {
             noeuds: vus.iter().map(|(mots, _)| mots.clone()).collect(),
         })
     }
+}
+
+/// **Un nœud supprimé sans que son dernier changement ait été vu** (🐞 568) : son nom, ses premiers mots, et qui.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Supprime {
+    pub id: String,
+    /// « du texte « … » ».
+    pub mots: String,
+    pub par: Main,
+}
+
+/// **Un nœud que j'avais supprimé, et qu'un autre a remis** (🐞 568) : ses mots que je n'avais pas lus le font revenir, ou il l'a voulu.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Remis {
+    pub id: String,
+    pub par: Main,
+    /// Il revient avec d'autres mots que ceux que j'avais supprimés.
+    pub autres_mots: bool,
+}
+
+/// Les nœuds que ces gestes changent, sans les retirer.
+pub(super) fn changes_par<'a>(gestes: impl Iterator<Item = &'a GestePartage>) -> HashSet<String> {
+    let retire = |e: &EditionPartagee| match e {
+        EditionPartagee::Telle(e) => e.noeud().is_some_and(|(_, la)| !la),
+        EditionPartagee::Deplacement(_) => false,
+    };
+    (gestes.flat_map(|g| &g.editions))
+        .filter(|e| !retire(e))
+        .flat_map(noms_de)
+        .map(str::to_string)
+        .collect()
+}
+
+/// Ce que ce pas d'un autre retire de ces nœuds-là.
+pub(super) fn retires_de<'a>(
+    (pas, par): (&'a Transaction, &'a Main),
+    changes: &'a HashSet<String>,
+) -> impl Iterator<Item = Supprime> + 'a {
+    pas.edits.iter().filter_map(move |e| {
+        let (id, _) = e.noeud().filter(|(id, la)| !la && changes.contains(*id))?;
+        Some(Supprime {
+            id: id.into(),
+            mots: du_retire(e)?,
+            par: par.clone(),
+        })
+    })
 }
 
 fn noms_de(e: &EditionPartagee) -> Vec<&str> {

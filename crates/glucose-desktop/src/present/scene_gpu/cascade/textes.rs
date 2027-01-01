@@ -79,7 +79,7 @@ impl SceneGpu {
                 .map(|c| (c.cle.as_str(), c))
                 .collect();
             let (mut demandes, mut points) = (Vec::new(), 0.0);
-            // Aucun écran connu avant la première image : elle demande tout.
+            // Personne n'a dit l'écran : elle demande tout.
             let ecran = f64::from(self.ecran_vu.0) * f64::from(self.ecran_vu.1);
             let ecran = if ecran > 0.0 { ecran } else { f64::INFINITY };
             for (t, attendu) in manquent {

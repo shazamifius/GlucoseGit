@@ -2,7 +2,7 @@
 
 use super::emportes::{ouverts_par_les_miens, UnInstant};
 use super::file::{ou_elle_ecrit, rebaser};
-use super::{doubles, portes, Arrivee, Croisement, Participation};
+use super::{doubles, partis, portes, Arrivee, Croisement, Participation};
 use crate::store::interdit::DeQui;
 use crate::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
 use crate::store::journal::portes_ouvertes::Porte;
@@ -239,6 +239,35 @@ fn pose_un_de(geste: &GestePartage, tableaux: &HashSet<String>) -> bool {
 }
 
 impl Participation {
+    /// **Ce qui est supprimé ou remis sans que l'un ait vu l'autre** (🐞 568) : ce que ces lettres reposent de ce que ma main avait
+    /// supprimé, et ce qu'elles retirent sans l'avoir vu changer.
+    fn noter_les_suppressions(
+        &mut self,
+        serie: &[Arrivee],
+        poses: &[Transaction],
+        croises: &[Croisement],
+    ) {
+        let changes = self.changes_sans_etre_vus(croises);
+        for (a, pas) in serie.iter().zip(poses) {
+            (self.remis_par_un_autre).extend(self.emportes.remis_par(&a.geste, &a.main));
+            (self.supprimes_sans_voir).extend(partis::retires_de((pas, &a.main), &changes));
+        }
+    }
+
+    /// Ce que la lettre d'un autre a touché sans voir ce qui venait d'y changer : mes gestes en route, et ceux qu'elle a recouverts.
+    fn changes_sans_etre_vus(&self, croises: &[Croisement]) -> HashSet<String> {
+        let gestes = self.en_attente.iter().filter_map(|(_, _, g, _)| g.as_ref());
+        let recouverts = croises.iter().filter(|c| !c.ici_l_emporte);
+        let recouverts = recouverts.filter_map(|c| match &c.rencontre {
+            Rencontre::Conflit(nom, _) => Some(nom.clone()),
+            Rencontre::Absent(_) => None,
+        });
+        partis::changes_par(gestes)
+            .into_iter()
+            .chain(recouverts)
+            .collect()
+    }
+
     /// Les tableaux où mes gestes en attente écrivent.
     fn tableaux_en_attente(&self) -> HashSet<String> {
         let gestes = self.en_attente.iter().filter_map(|(_, _, g, _)| g.as_ref());
@@ -363,6 +392,7 @@ impl Participation {
         if let Some(a) = serie.last() {
             croisements.extend(croiser(&a.main, les_miens, true));
         }
+        self.noter_les_suppressions(serie, &poses, &croisements);
         (poses, croisements, retire)
     }
 

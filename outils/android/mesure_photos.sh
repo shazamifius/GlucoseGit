@@ -29,27 +29,25 @@ temps() {
     printf " libre au pire %d, à la fin %d", r, z[5] }' "$D/memoire.txt"
   [ -n "$(sh_ pidof $A)" ] && echo " | vit" || { echo " | MORT"; sh_ "logcat -d | grep -iE 'lowmemorykiller|$A.*died|Fatal signal' | tail -5"; exit 1; }
 }
-ouvrir() { sh_ am start -n $A/.MainActivity > /dev/null; sleep 12; }
-# L'écran a fini de se remplir : trois captures de suite pareilles, à deux secondes ; sans l'heure du haut.
-fini() {
-  local d a=- b n=0; d=$(date +%s)
-  while [ $n -lt 2 ] && [ $(($(date +%s) - d)) -lt "${PATIENCE:-150}" ]; do
-    b=$(T adb exec-out screencap 2>/dev/null | tail -c +1500000 | md5sum); [ "$a" = "$b" ] && n=$((n + 1)) || n=0; a=$b; sleep 2
-  done; [ $n = 2 ] && printf '%s s : ' $(($(date +%s) - d - 6)) || printf 'pas fini en %s s : ' "${PATIENCE:-150}"
+# Du geste à la dernière image qui change (`quand_nette.py`) : une capture prend un quart de seconde environ, c'est la finesse.
+suivre() {
+  local t R; R=$(mktemp -d); t=$(date +%s%N); "$@" > /dev/null
+  while :; do
+    local m=$((($(date +%s%N) - t) / 1000000)); [ $m -lt $((${SUIVI:-15} * 1000)) ] || break
+    T adb exec-out screencap > "$R/$m.raw" 2>/dev/null
+  done; python3 -I "$ici/quand_nette.py" "$R" ${avant:+"$avant"}; rm -rf "$R"
 }
-cadrer() { palette "Tout%scadrer"; sleep 1; fini; }
+lancer() { sh_ am start -n $A/.MainActivity; }
+ouvrir() { suivre lancer; }
+cadrer() { suivre palette "Tout%scadrer"; }
 # Choisie d'un toucher, puis cadrée (`F`).
-entrer() { sh_ input tap ${VISE:-540 1100}; sleep 1; sh_ input keyevent 34; sleep 1; fini; }
-image() { T adb exec-out screencap 2>/dev/null | tail -c +1500000 | md5sum; }
-derriere() { avant=$(image); sh_ input keyevent 3; sleep "${DERRIERE:-30}"; }
-# Le temps du lancement jusqu'à l'image quittée, au bit près : une capture prend un quart de seconde environ, c'est la finesse.
-retour() {
-  local t; t=$(date +%s%N); sh_ am start -n $A/.MainActivity > /dev/null
-  while [ "$(image)" != "$avant" ]; do [ $((($(date +%s%N) - t) / 1000000)) -lt 30000 ] || { printf 'jamais la même image en 30 s : '; return; }; done
-  printf '%s ms : ' $((($(date +%s%N) - t) / 1000000))
-}
+entrer() { sh_ input tap ${VISE:-540 1100}; sleep 1; suivre sh_ input keyevent 34; }
+# Ce qu'on quitte se garde : le retour doit le rendre.
+derriere() { avant=$D/quittee.raw; T adb exec-out screencap > "$avant" 2>/dev/null; sh_ input keyevent 3; sleep "${DERRIERE:-30}"; }
+retour() { suivre lancer; avant=; rm -f "$D/quittee.raw"; }
+avant=
 echo "document : $(($(stat -c %s "$doc") / 1000000)) Mo ; téléphone : $(sh_ "awk '/^MemTotal/{print int(\$2/1024)}' /proc/meminfo") Mo"
 temps ouvrir ouvrir; temps cadrer cadrer; temps entrer entrer; temps revenir cadrer
-# Quitter Glucose et y revenir, sur une photo puis sur le tableau entier (574) : son poids derrière, et le retour net.
+# Quitter Glucose et y revenir, sur le tableau entier puis sur une photo (574) : son poids derrière, et le retour net.
 [ -n "${DERRIERE:-}" ] && { temps derriere derriere; temps retour retour; temps entrer2 entrer; temps derriere2 derriere; temps retour2 retour; }
 sh_ "logcat -d | grep -iE 'lowmemorykiller' | tail -3" | cut -c1-160

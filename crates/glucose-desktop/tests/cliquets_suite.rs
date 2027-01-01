@@ -279,7 +279,13 @@ fn est_debut_de_fonction(ligne: &str) -> Option<String> {
 /// Une fonction que le lecteur ne voit pas peut grandir sans fin : `pub(in …)` lui échappait, 173 fois.
 #[test]
 fn test_le_lecteur_de_fonctions_voit_toutes_les_portees() {
-    for portee in ["", "pub ", "pub(crate) ", "pub(super) ", "pub(in crate::app) "] {
+    for portee in [
+        "",
+        "pub ",
+        "pub(crate) ",
+        "pub(super) ",
+        "pub(in crate::app) ",
+    ] {
         for sorte in ["", "const ", "unsafe ", "unsafe extern \"C\" "] {
             let ligne = format!("    {portee}{sorte}fn la_mienne<T>(&self) {{");
             assert_eq!(
@@ -289,7 +295,11 @@ fn test_le_lecteur_de_fonctions_voit_toutes_les_portees() {
             );
         }
     }
-    for autre in ["pub(crate) struct S {", "publier(fn_neuve) ;", "pub mod fn_x;"] {
+    for autre in [
+        "pub(crate) struct S {",
+        "publier(fn_neuve) ;",
+        "pub mod fn_x;",
+    ] {
         assert_eq!(est_debut_de_fonction(autre), None, "{autre}");
     }
 }
