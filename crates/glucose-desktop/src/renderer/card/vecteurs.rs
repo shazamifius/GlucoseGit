@@ -119,7 +119,7 @@ fn corps_en_vecteurs<V: Vectoriel>(
 /// vérifie sur les tables de **toutes** les polices embarquées, à toutes les tailles de ligne,
 /// titres compris : la borne n'est pas choisie, elle est prouvée — et une police neuve qui la
 /// violerait la ferait tomber.
-fn bande_d_une_ligne(
+pub(super) fn bande_d_une_ligne(
     lignes: &[VisualLine],
     rang: usize,
     y: f32,

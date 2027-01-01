@@ -56,6 +56,11 @@ impl Atomes {
                 }
             }
         }
+        fausses.sort_unstable();
+        debug_assert!(
+            atomes.is_sorted_by_key(|a| a.start),
+            "dans l'ordre du texte"
+        );
         Self(atomes, fausses)
     }
 
@@ -70,13 +75,16 @@ impl Atomes {
         }
     }
 
+    /// La formule où tombe cet octet. **Par dichotomie** (🐞 585) : chaque lettre le demande, et dix mille formules sur une ligne
+    /// s'y parcouraient une à une, une seconde au collage.
     fn autour(&self, at: usize) -> Option<&Atome> {
-        self.0.iter().find(|a| a.start <= at && at < a.end)
+        let i = self.0.partition_point(|a| a.end <= at);
+        self.0.get(i).filter(|a| a.start <= at)
     }
 
     /// La tranche qui commence à `start` est d'une formule fausse : elle se lit en rouge.
     pub(super) fn fausse(&self, start: usize) -> bool {
-        self.1.contains(&start)
+        self.1.binary_search(&start).is_ok()
     }
 
     /// La largeur, en corps, de la formule dont le corps commence à `start`.

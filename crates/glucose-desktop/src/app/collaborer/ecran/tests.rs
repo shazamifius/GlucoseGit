@@ -293,6 +293,12 @@ fn partager_732_beaucoup_de_monde_laisse_la_place_des_codes() {
     );
     let couche = couche.expect("le panneau");
     assert!(couche.boite.1 >= 0.0, "{:?}", couche.boite);
+    let typo = &app.renderer.typography;
+    let lue = crate::ui::neuve::panneau_dessin::place_de_la_phrase(&couche, typo, 1.0);
+    assert!(
+        lue.is_some_and(|(x, y)| x > 0.0 && y < 44.0),
+        "à côté du titre"
+    );
     let lignes: Vec<_> = couche
         .groupes
         .iter()

@@ -67,7 +67,11 @@ fn temps<T>(geste: impl FnOnce() -> T) -> (f64, T) {
 }
 
 /// Une image entière, texture de la carte comprise.
-fn image(renderer: &mut Renderer, store: &Store, saisie: Option<&TextEditSession>) -> f64 {
+fn image(
+    renderer: &mut Renderer,
+    store: &Store,
+    (saisie, montrer): (Option<&TextEditSession>, Option<std::path::PathBuf>),
+) -> f64 {
     let mut dessous = Pixmap::new(ECRAN.0, ECRAN.1).expect("un pixmap");
     let mut dessus = Pixmap::new(ECRAN.0, ECRAN.1).expect("un pixmap");
     let mut ui = UiState::new();
@@ -90,7 +94,10 @@ fn image(renderer: &mut Renderer, store: &Store, saisie: Option<&TextEditSession
         );
         for tex in confie.textures() {
             if confie.composant(&tex.cle).is_some() {
-                std::hint::black_box(confie.pixels(renderer, &tex.cle).is_some());
+                let pixels = confie.pixels(renderer, &tex.cle);
+                if let (Some(p), Some(ou)) = (pixels, &montrer) {
+                    p.vue().to_owned().save_png(ou).expect("une image");
+                }
             }
         }
     })
@@ -131,8 +138,12 @@ fn mesurer(nom: &str, corps: String) {
         card_text_layout(kit.0, kit.1, &corps, large, TextMode::Rendered)
     });
     drop(plan);
-    let premiere = image(&mut renderer, &store, None);
-    let suivante = image(&mut renderer, &store, None);
+    let premiere = image(&mut renderer, &store, (None, None));
+    let suivante = image(&mut renderer, &store, (None, None));
+    if let Some(d) = std::env::var_os("GLUCOSE_IMAGES") {
+        let ou = std::path::PathBuf::from(d).join(format!("{nom}.png"));
+        image(&mut renderer, &store, (None, Some(ou)));
+    }
     let mut ecrit = corps;
     let mut frappes = Vec::new();
     for _ in 0..3 {
@@ -145,7 +156,7 @@ fn mesurer(nom: &str, corps: String) {
             blink_timer: Instant::now(),
             curseur_visible: true,
         };
-        frappes.push(image(&mut renderer, &store, Some(&saisie)));
+        frappes.push(image(&mut renderer, &store, (Some(&saisie), None)));
     }
     println!(
         "{nom:16} {signes:9} signes, large {large:6.0} | pose {pose:9.1} ms, entrée {entree:7.1}, lecture {lecture:9.1} | \
