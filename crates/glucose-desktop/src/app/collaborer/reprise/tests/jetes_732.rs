@@ -119,3 +119,54 @@ fn jeter_732_ressorti_a_la_main_il_retrouve_son_partage() {
         assert_eq!(son_code(&mut app, &place).as_deref(), Some("deux"));
     }
 }
+
+/// **Jeter un partage dit qu'il continue**, quitté ou non ; qui peut l'arrêter apprend comment, et l'effacer pour de bon le prévient
+/// qu'il ne le pourra plus.
+#[test]
+fn jeter_732_le_partage_qui_continue_se_dit() {
+    use crate::persist::documents::jeter::{LES_JETES, VIDER};
+    use crate::ui::question::Reponse;
+    let d = dossier("partage-laisse-732");
+    let mut app = chez_lui(&d, true);
+    let (moi, ecrire) = (Code::neuf_administre([7; 32]), Code::neuf([8; 32]));
+    let mut a_arreter = 0;
+    for (code, dedans) in [
+        (None, false),
+        (Some(&ecrire), true),
+        (Some(&ecrire), false),
+        (Some(&moi), true),
+        (Some(&moi), false),
+    ] {
+        let texte = code.and_then(|c| c.texte_admin().or_else(|| c.texte_ecrire()));
+        let texte = texte.unwrap_or_default();
+        let chemin = partage_sous_ce_nom(&mut app, "un", &texte);
+        let nom = chemin.display().to_string();
+        let s = lire(&app.disque.canevas, &nom).map(|s| Souvenir { dedans, ..s });
+        retenir(
+            &app.disque.canevas,
+            &nom,
+            s.filter(|_| code.is_some()).as_ref(),
+        )
+        .unwrap();
+        jeter_ferme(&mut app, &chemin).expect("rangé");
+        let dit = app.ui.question.as_ref().map(|(q, _)| q.texte.clone());
+        let dit = dit.unwrap_or_default();
+        let arretable = code == Some(&moi);
+        assert_eq!(dit.contains("continue sans toi"), code.is_some(), "{dit}");
+        assert_eq!(dit.contains("Pour l'arrêter"), arretable, "{dit}");
+
+        a_arreter += usize::from(arretable);
+        app.repondre_a_la_question(Some(LES_JETES));
+        app.repondre_a_la_question(Some(VIDER));
+        let q = app.ui.question.as_ref().map(|(q, _)| q.texte.clone());
+        let q = q.unwrap_or_default();
+        let attendu = [
+            "définitif",
+            "L'un d'eux est encore partagé",
+            "2 d'entre eux",
+        ];
+        assert!(q.contains(attendu[a_arreter]), "{q}");
+        assert_eq!(q.contains("partagé"), a_arreter > 0, "{q}");
+        app.repondre_a_la_question(Some(Reponse::Annuler));
+    }
+}

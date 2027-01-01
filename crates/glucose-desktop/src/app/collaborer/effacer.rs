@@ -124,7 +124,11 @@ impl GlucoseApp {
             return None;
         }
         if cp.lien.etat() != EtatDuLien::Relie {
-            return Some(PAS_RELIE);
+            // Déjà demandé, et sans réponse : la salle est peut-être effacée, « il continue » mentirait.
+            return Some(match cp.effacement {
+                Effacement::Demande | Effacement::SansReponse => SANS_REPONSE,
+                _ => PAS_RELIE,
+            });
         }
         if !cp.qui_entre.sait_effacer {
             return Some(NE_SAIT_PAS);

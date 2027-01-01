@@ -241,7 +241,16 @@ fn effacer_732_sans_reponse_cela_se_dit_et_ne_repart_pas() {
         salle.send(Nouvelle::SansReponse).expect("le fil");
         app.suivre_le_canevas_partage();
         assert!(fenetre(&app).0.starts_with(SANS_REPONSE));
-        assert!(app.lancement.agents.partage.is_some());
+        // Touché de nouveau sans réseau : « le partage continue » serait peut-être faux.
+        let lien = |app: &GlucoseApp, e| {
+            let cp = app.lancement.agents.partage.as_ref();
+            cp.expect("partagé").lien.poser_l_etat(e);
+        };
+        lien(&app, EtatDuLien::Hors(String::new()));
+        app.repondre_a_collaborer(EFFACER_VRAIMENT);
+        assert!(fenetre(&app).0.starts_with(SANS_REPONSE));
+        assert!(partis(&confies).is_empty());
+        lien(&app, EtatDuLien::Relie);
         let retour = match effacee {
             true => Nouvelle::Effacee,
             false => Nouvelle::AJour(1),

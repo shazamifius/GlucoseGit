@@ -636,6 +636,24 @@
   ]
  },
  {
+  "nom": "732 — touché de nouveau sans réseau, il dit que le partage continue",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "Effacement::Demande | Effacement::SansReponse => SANS_REPONSE",
+  "apres": "Effacement::Fait { .. } => SANS_REPONSE",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
   "nom": "732 — la salle répond, et on la croit peut-être arrêtée",
   "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
   "avant": "            self.dire_dans_collaborer(IL_CONTINUE);\n",
@@ -656,8 +674,8 @@
  {
   "nom": "732 — effacée après coup, ce n'est plus d'ici",
   "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
-  "avant": "Effacement::Demande | Effacement::SansReponse",
-  "apres": "Effacement::Demande",
+  "avant": "Effacement::Demande | Effacement::SansReponse);",
+  "apres": "Effacement::Demande);",
   "cmd": [
    "nix",
    "develop",

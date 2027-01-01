@@ -33,6 +33,7 @@ use crate::persist::ecriture::{trace::Trace, Ecriture};
 use glucose_core::persist::histoire::Ouvert;
 use glucose_core::salle::code::Code;
 use glucose_core::store::journal::par_propriete::Lecture;
+pub(crate) use jete::Laisse;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};

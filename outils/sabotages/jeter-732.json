@@ -396,6 +396,60 @@
   ]
  },
  {
+  "nom": "732 — quitté puis jeté, il ne dit pas que le partage continue",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "let partage = sien.as_ref().map(laisse);",
+  "apres": "let partage = sien.as_ref().filter(|s| s.dedans).map(laisse);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — jeté, il ne dit pas d'où l'arrêter",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "is_some_and(|c| c.peut_administrer())",
+  "apres": "is_some_and(|c| c.peut_administrer() && false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
+  "nom": "732 — les jetés s'effacent sans dire ce qu'on n'arrêtera plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "lire(&self.disque.canevas, &de_cote(ou));\n        jetes",
+  "apres": "lire(&self.disque.canevas, &de_cote(ou)).filter(|_| false);\n        jetes",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_732"
+  ]
+ },
+ {
   "nom": "732 — ressorti à la main, il ne la retrouve pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
   "avant": "Some(dou) => *dou == nom && !Path::new(ou).exists(),",

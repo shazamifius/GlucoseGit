@@ -5,6 +5,7 @@
 //! corbeille, une autre fenêtre qui y écrit, des changements que le disque n'a pas encore pris.
 
 use super::{nom_de, MONTRES};
+use crate::app::collaborer::reprise::Laisse;
 use crate::app::GlucoseApp;
 use crate::commandes::palette::PARCOURIR;
 use crate::persist::scribe::{abri, chemin_de_saisie};
@@ -17,12 +18,13 @@ pub(crate) const REPRENDRE: Reponse = Reponse::Choix(1_000_000);
 /// « Jetés… », au téléphone.
 pub(crate) const LES_JETES: Reponse = Reponse::Choix(1_000_001);
 /// « Les effacer pour de bon… », dans leur fenêtre.
-const VIDER: Reponse = Reponse::Choix(1_000_002);
+pub(crate) const VIDER: Reponse = Reponse::Choix(1_000_002);
 
 const DEHORS: &str = "il est ouvert dans une autre fenêtre de Glucose";
 const EN_ATTENTE: &str = "des changements attendent que son disque les prenne";
 const OUVRE_LE: &str = ". Ouvre-le d'abord";
 const LE_PARTAGE_CONTINUE: &str = " Son partage continue sans toi.";
+const POUR_L_ARRETER: &str = " Son partage continue sans toi. Pour l'arrêter, reprends-le.";
 const A_COTE: &str =
     " Tes derniers changements n'ont pas pu s'y écrire : Glucose les rouvrira à son prochain lancement.";
 
@@ -69,7 +71,11 @@ impl GlucoseApp {
         let fait = pret.and_then(|_| self.mettre_a_la_corbeille(chemin, regarde));
         let dit = match fait {
             Ok(partage) => {
-                let suite = if partage { LE_PARTAGE_CONTINUE } else { "" };
+                let suite = match partage {
+                    None => "",
+                    Some(Laisse::Continue) => LE_PARTAGE_CONTINUE,
+                    Some(Laisse::EtJePeuxLArreter) => POUR_L_ARRETER,
+                };
                 format!("« {nom} » est {ou}.{suite}")
             }
             Err(e) => format!("« {nom} » n'est pas jeté : {e}."),
@@ -105,8 +111,12 @@ impl GlucoseApp {
         }
     }
 
-    /// Rend s'il était partagé. Refusé, celui qu'on regardait se rouvre.
-    fn mettre_a_la_corbeille(&mut self, chemin: &Path, regarde: bool) -> Result<bool, String> {
+    /// Rend le partage qu'il laisse. Refusé, celui qu'on regardait se rouvre.
+    fn mettre_a_la_corbeille(
+        &mut self,
+        chemin: &Path,
+        regarde: bool,
+    ) -> Result<Option<Laisse>, String> {
         let attend = chemin_de_saisie(&self.disque.brouillons, chemin);
         let retenu =
             abri::chemin_des_textes(&attend).exists() || !abri::images_a_l_abri(&attend).is_empty();
@@ -256,11 +266,20 @@ impl GlucoseApp {
 
     /// Le seul geste qui efface : il le dit, et Entrée ne le fait pas (POPUP-1).
     fn demander_de_vider(&mut self) {
+        let jetes = corbeille::les_jetes(&self.disque.documents);
+        let partages = match self.partages_a_arreter(jetes.iter().map(|j| &*j.ou)) {
+            0 => String::new(),
+            1 => "\n\nL'un d'eux est encore partagé : tu ne pourras plus l'arrêter.".into(),
+            n => format!(
+                "\n\n{n} d'entre eux sont encore partagés : tu ne pourras plus les arrêter."
+            ),
+        };
         let question = Question {
             titre: "Effacer les documents jetés ?".into(),
-            texte: "C'est définitif : eux, leur histoire et leurs images disparaissent de ce \
-                    téléphone."
-                .into(),
+            texte: format!(
+                "C'est définitif : eux, leur histoire et leurs images disparaissent de ce \
+                 téléphone.{partages}"
+            ),
             choix: vec![
                 ("Effacer".into(), Reponse::Oui),
                 ("Annuler".into(), Reponse::Annuler),
