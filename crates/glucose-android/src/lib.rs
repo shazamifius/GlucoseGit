@@ -49,6 +49,8 @@ fn android_main(app: AndroidApp) {
         .internal_data_path()
         .unwrap_or_else(std::env::temp_dir)
         .join(DOSSIER);
+    // Ses réglages y vivent aussi : sans cela, ils allaient dans le cache (735).
+    glucose_desktop::chemins::habiter(&dossier);
     // Le dossier que le fournisseur de Glucose sert (`fichiers_partages.xml`), comme la feuille
     // de partage : ce que Glucose copie y vit.
     presse_papiers::brancher(&app, dossier.join("partages"));

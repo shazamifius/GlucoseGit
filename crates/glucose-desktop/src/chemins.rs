@@ -6,6 +6,7 @@
 //! partagé) prend son nom ici : il n'est écrit qu'une fois.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// **Le dossier d'une application qui n'est pas le vrai lancement** : un dossier temporaire
 /// qui n'appartient à personne. `main.rs` seul ouvre l'application sur celui de l'utilisateur
@@ -41,8 +42,41 @@ pub fn dossier_depuis(
         .unwrap_or_else(|| temporaire.join("glucose"))
 }
 
+/// Le dossier que le système a donné à l'application, là où l'environnement ne le dit pas ([`habiter`]).
+static DONNE: OnceLock<PathBuf> = OnceLock::new();
+
+/// **Android donne le sien à l'application**, et n'en dit rien dans l'environnement : tous les réglages allaient dans son cache,
+/// qu'il vide quand la place manque (735). Ce qu'une version d'avant y a laissé revient avec eux.
+pub fn habiter(dossier: &Path) {
+    for e in rapatrier(&dossier_d_etat(), dossier) {
+        crate::dire!("[Glucose] un réglage reste dans le cache : {e}");
+    }
+    let _ = DONNE.set(dossier.to_path_buf());
+}
+
+/// Les fichiers d'`avant` viennent `ici`, sans jamais en remplacer un. Les dossiers restent : les verrous, la porte et les vues des IA
+/// se refont à chaque lancement. Rend ce qui n'a pas pu venir, et se retentera.
+fn rapatrier(avant: &Path, ici: &Path) -> Vec<std::io::Error> {
+    let Ok(restes) = std::fs::read_dir(avant) else {
+        return Vec::new();
+    };
+    let venir = |reste: std::fs::DirEntry| {
+        let place = ici.join(reste.file_name());
+        if !reste.file_type()?.is_file() || place.try_exists()? {
+            return Ok(());
+        }
+        std::fs::create_dir_all(ici)?;
+        crate::persist::atomic::copier_d_un_bloc(&reste.path(), &place)?;
+        std::fs::remove_file(reste.path())
+    };
+    (restes.flatten()).filter_map(|r| venir(r).err()).collect()
+}
+
 /// Le dossier de l'application sur cette machine.
 pub fn dossier_d_etat() -> PathBuf {
+    if let Some(donne) = DONNE.get() {
+        return donne.clone();
+    }
     let var = |nom: &str| std::env::var_os(nom).map(PathBuf::from);
     dossier_depuis(
         var("LOCALAPPDATA"),
@@ -182,6 +216,27 @@ pub fn nom_des_lus(document: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **Les réglages quittent le cache d'Android** : ce qui n'a pas encore sa place y vient, ce qui en a une ne bouge pas.
+    #[test]
+    fn reglages_735_rien_ne_se_perd_en_quittant_le_cache() {
+        let d = crate::epreuve::Dossier::nouveau("reglages-735");
+        let (cache, ici) = (d.join("cache"), d.join("files/glucose"));
+        assert!(rapatrier(&cache, &ici).is_empty());
+        assert!(!ici.exists(), "rien à rapporter : rien ne naît");
+        std::fs::create_dir_all(cache.join("verrous")).unwrap();
+        std::fs::create_dir_all(&ici).unwrap();
+        let ecrire = |p: PathBuf, mot: &str| std::fs::write(p, mot).unwrap();
+        let lire = |p: PathBuf| std::fs::read_to_string(p).ok();
+        ecrire(cache.join("interface"), "neuve");
+        ecrire(cache.join("minicarte"), "celle du cache");
+        ecrire(ici.join("minicarte"), "la sienne");
+        assert!(rapatrier(&cache, &ici).is_empty(), "rien ne se plaint");
+        assert_eq!(lire(ici.join("interface")).as_deref(), Some("neuve"));
+        assert_eq!(lire(cache.join("interface")), None, "partie du cache");
+        assert_eq!(lire(ici.join("minicarte")).as_deref(), Some("la sienne"));
+        assert!(!ici.join("verrous").exists(), "un verrou ne voyage pas");
+    }
 
     #[test]
     fn test_le_dossier_suit_la_plateforme_puis_se_replie() {
