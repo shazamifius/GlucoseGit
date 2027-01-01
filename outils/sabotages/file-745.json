@@ -1,0 +1,86 @@
+[
+ {
+  "nom": "745 — personne ne note",
+  "fichier": "outils/borne.sh",
+  "avant": "[ -n \"${premiere:-}\" ] && noter \"$@\"\n",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "chaque_commande_dit",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "745 — l'attente ne se compte pas",
+  "fichier": "outils/borne.sh",
+  "avant": "$((servie - demande))",
+  "apres": "0",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "chaque_commande_dit",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "745 — le processeur lu à travers un tube",
+  "fichier": "outils/borne.sh",
+  "avant": "    times > \"$part\"",
+  "apres": "    times | cat > \"$part\"",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "chaque_commande_dit",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "745 — la mémoire ne se lit pas",
+  "fichier": "outils/borne.sh",
+  "avant": "echo \"$m\" > \"$memoire\"",
+  "apres": ":",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "chaque_commande_dit",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "745 — une commande dans l'autre compte deux fois",
+  "fichier": "outils/borne.sh",
+  "avant": "[ -n \"${premiere:-}\" ] && noter \"$@\"",
+  "apres": "noter \"$@\"",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "chaque_commande_dit",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "745 — la sorte s'oublie",
+  "fichier": "outils/borne.sh",
+  "avant": "*suite.sh*) echo suite ;;",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "chaque_commande_dit",
+   "outils/test_borne.py"
+  ]
+ }
+]
