@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "741 — « Revenir » quitte le message",
+  "fichier": "crates/glucose-desktop/src/commandes/chemins_tests.rs",
+  "avant": "== Some(toast::Bouton::Revenir)",
+  "apres": "== Some(toast::Bouton::Remettre)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ },
+ {
+  "nom": "741 — la neuve ne montre plus « 2 réponses »",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "None => self.non_lus.reponses(),",
+  "apres": "None => 0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ },
+ {
+  "nom": "741 — une scène en moins : la fonction ne se juge plus",
+  "fichier": "crates/glucose-desktop/src/commandes/chemins_tests/scenes_tests.rs",
+  "avant": "(app.ui.script_a_son_fichier, app.ui.ancien_du_script) = (true, true);",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ },
+ {
+  "nom": "741 — les programmes quittent « Collaborer »",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
+  "avant": "choix(\"Les programmes de cette machine…\", LES_PROGRAMMES),",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins_739"
+  ]
+ }
+]

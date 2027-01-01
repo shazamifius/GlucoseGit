@@ -12,6 +12,7 @@ use super::barre::tests::{de_la_fleche, de_la_selection};
 use super::barre::{du_bouton, Barre, Chemin};
 use super::Commande;
 use crate::app::GlucoseApp;
+use crate::dock::domains::DomainIntent;
 use crate::dock::storyboard::StoryboardIntent;
 use crate::dock::{handle_dock_click, panneau_sous, PanelClickResult, TabId};
 use crate::interactions::geste_de_photo::GesteDePhoto;
@@ -20,16 +21,19 @@ use crate::ui::action_bar::layout_action_bar;
 use crate::ui::boutons::layout_topbar;
 use crate::ui::context_menu::{layout_context_menu, MenuAction, MenuRow};
 use crate::ui::couleurs::layout_barre_de_couleur;
-use crate::ui::neuve::panneau;
 use crate::ui::neuve::rangee::{self, Geste};
+use crate::ui::neuve::{coins, panneau};
 use crate::ui::onglets::{Bouton, MenuDesOnglets};
 use crate::ui::options_de_fleche::layout_options_de_fleche;
 use crate::ui::question::{Reponse, Suite};
-use crate::ui::{layout_tabs, rail, UiAction};
+use crate::ui::{layout_tabs, rail, toast, UiAction};
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage, CanvasFolder};
+use scenes_tests::{avec_un_fichier, un_domaine, SCENES};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
+
+mod scenes_tests;
 
 const SANS_BOUTON: &str = include_str!("chemins_sans_bouton.txt");
 
@@ -129,11 +133,17 @@ fn un_tableau(e: Ecran) -> GlucoseApp {
         }
         app.store.add_image(&b, photo);
     }
-    let dossier = CanvasFolder::new("d", "un dossier", "dans-d");
+    let mut dossier = CanvasFolder::new("d", "un dossier", "");
+    // À l'écart : un dossier prend ce qu'il recouvre en naissant, et il avalait « t » et sa flèche.
+    (dossier.x, dossier.y) = (5_000.0, 5_000.0);
     app.store.create_folder(&b, dossier);
     app.store
         .add_annotation(&b, Annotation::text("z", 0.0, 3_000.0, "défait"));
     app.store.undo();
+    for id in ["t", "u", "s", "f", "m", "p"] {
+        let la = app.store.project.annotation(&b, id);
+        assert!(la.is_some(), "« {id} » n'est plus sur le tableau");
+    }
     app.store.clear_selection();
     app.ui.scale_factor = 1.0;
     app.ui.au_doigt = e.doigt;
@@ -307,10 +317,11 @@ fn de_l_entree(action: MenuAction) -> Option<Commande> {
 fn dans_les_fenetres(e: Ecran, t: &mut Trouves) {
     type Ouvrir = fn(&mut GlucoseApp);
     type Lignes = &'static [(&'static str, Commande)];
-    let fenetres: [(Commande, &str, Ouvrir, Lignes); 2] = [
+    let fenetres: [(Commande, &str, usize, Ouvrir, Lignes); 3] = [
         (
             Commande::Reglages,
             "Réglages",
+            1,
             |app| app.montrer_les_reglages(),
             &[
                 ("Minicarte…", Commande::Minicarte),
@@ -321,27 +332,38 @@ fn dans_les_fenetres(e: Ecran, t: &mut Trouves) {
         (
             Commande::Reglages,
             "Réglages, puis Essais",
+            2,
             |app| app.montrer_les_essais(None),
             &[
                 ("Interface neuve", Commande::InterfaceNeuve),
                 ("Texte nu", Commande::TexteNu),
             ],
         ),
+        (
+            Commande::Collaborer,
+            "Collaborer",
+            1,
+            |app| app.montrer_collaborer(),
+            &[(
+                "Les programmes de cette machine…",
+                Commande::OublierLesAgents,
+            )],
+        ),
     ];
-    for (rang, (par, ou, ouvrir, lignes)) in fenetres.into_iter().enumerate() {
+    for (par, ou, gestes, ouvrir, lignes) in fenetres {
         let Some((avant, _)) = t.visibles.get(&par.id()).cloned() else {
             continue;
         };
         let mut app = un_tableau(e);
         ouvrir(&mut app);
         let choix = match app.ui.question {
-            Some((q, Suite::Reglages | Suite::Essais)) => q.choix,
+            Some((q, Suite::Reglages | Suite::Essais | Suite::Collaborer)) => q.choix,
             _ => panic!("« {ou} » n'a pas ouvert sa fenêtre"),
         };
         for (mot, commande) in lignes {
             let la = |(m, r): &(String, Reponse)| m == mot && *r != Reponse::Annuler;
             assert!(choix.iter().any(la), "« {mot} » n'est plus dans {ou}");
-            t.voir(*commande, avant + 1 + rang, ou);
+            t.voir(*commande, avant + gestes, ou);
         }
     }
 }
@@ -357,7 +379,7 @@ fn grille((a, b): ((f32, f32), (f32, f32)), pas: f32) -> impl Iterator<Item = (f
 /// **Dans un tiroir ouvert**, un doigt partout : ce que ses boutons demandent, quand c'est aussi une commande. Ses réglages à lui
 /// (un tri, une densité) n'en sont pas.
 fn dans_les_tiroirs(e: Ecran, t: &mut Trouves) {
-    for tiroir in [TabId::Plugins, TabId::Storyboard] {
+    for tiroir in [TabId::Plugins, TabId::Storyboard, TabId::Domains] {
         let Some((avant, _)) = t
             .visibles
             .get(&Commande::Barre(Barre::Tiroir(tiroir)).id())
@@ -368,6 +390,7 @@ fn dans_les_tiroirs(e: Ecran, t: &mut Trouves) {
         let mut app = un_tableau(e);
         choisir(&mut app, &["i", "j"], e);
         assert!(app.executer(Commande::StoryboardDeLaSelection), "des cases");
+        app.store.domaine_regarde = Some(un_domaine(&mut app.store));
         app.executer(Commande::Barre(Barre::Tiroir(tiroir)));
         if !app.dock_manager.is_open(tiroir) {
             app.executer(Commande::Barre(Barre::Tiroir(tiroir)));
@@ -397,6 +420,10 @@ fn dans_les_tiroirs(e: Ecran, t: &mut Trouves) {
                 }
                 Some(PanelClickResult::Storyboard(StoryboardIntent::Planches)) => {
                     Commande::ExporterLesPlanches
+                }
+                // « voir » l'allume, et l'éteint quand il l'est.
+                Some(PanelClickResult::Domain(DomainIntent::Regarder(_))) => {
+                    Commande::NePlusRegarder
                 }
                 _ => continue,
             };
@@ -428,6 +455,33 @@ fn offertes(app: &GlucoseApp) -> impl Iterator<Item = String> + '_ {
     la.map(Commande::id)
 }
 
+/// La bande d'une membrane où l'on est entré : la toucher, puis « Entrer ».
+fn la_bande(app: &mut GlucoseApp, e: Ecran, t: &mut Trouves) {
+    crate::ui::rideaux::decider(&mut app.ui, &app.store, app.focus.membrane());
+    for b in crate::ui::rideaux::places(&app.ui, e.points) {
+        let milieu = (b.0 + b.2 / 2.0, b.1 + b.3 / 2.0);
+        if let Some(action) = crate::ui::rideaux::clic(milieu, e.points, &app.ui) {
+            t.bouton(&action, 3, "la bande de la membrane");
+        }
+    }
+}
+
+/// Le bouton d'un message. « Annuler » n'y défait qu'une suppression : il ne compte pas pour la commande.
+fn dans_le_message(app: &GlucoseApp, avant: usize, t: &mut Trouves) {
+    let message = app.ui.current_toast.as_ref();
+    if message.and_then(|m| m.bouton) == Some(toast::Bouton::Revenir) {
+        t.voir(Commande::DefaireLeRangement, avant + 1, "le message");
+    }
+}
+
+/// « 2 réponses » : la pastille de l'ancienne, le coin de la neuve.
+fn les_reponses(app: &GlucoseApp, e: Ecran, avant: usize, t: &mut Trouves) {
+    let coins = coins::placer(&app.ui, &app.renderer.typography, e.points.0);
+    if app.pastille_des_reponses().is_some() || coins.is_some_and(|c| c.reponses.is_some()) {
+        t.voir(Commande::ReponseSuivante, avant + 1, "« 2 réponses »");
+    }
+}
+
 fn chemins(e: Ecran) -> Trouves {
     let mut t = Trouves::default();
     for choisis in CHOIX {
@@ -440,24 +494,54 @@ fn chemins(e: Ecran) -> Trouves {
         au_menu(&app, e, &mut t);
         t.jouees.extend(offertes(&app));
     }
+    let dossier = crate::epreuve::Dossier::nouveau("chemins-741");
+    let scenes = SCENES.iter().map(|s| (s.1.len(), s.jouer(e)));
+    for (avant, mut app) in scenes.chain([(0, avec_un_fichier(e, &dossier))]) {
+        en_haut(&mut app, e, avant, &mut t);
+        sous_un_choix(&app, e, avant, &mut t);
+        dans_le_message(&app, avant, &mut t);
+        les_reponses(&app, e, avant, &mut t);
+        la_bande(&mut app, e, &mut t);
+        dans_la_neuve(&mut app, e, avant, &mut t);
+        au_menu(&app, e, &mut t);
+        t.jouees.extend(offertes(&app));
+    }
     // Entré dans la membrane : la toucher, puis « Entrer ».
     let mut app = un_tableau(e);
     choisir(&mut app, &["m"], e);
     app.entrer_dans_la_membrane();
     if app.focus.membrane().is_some() {
-        crate::ui::rideaux::decider(&mut app.ui, &app.store, app.focus.membrane());
-        for b in crate::ui::rideaux::places(&app.ui, e.points) {
-            let milieu = (b.0 + b.2 / 2.0, b.1 + b.3 / 2.0);
-            if let Some(action) = crate::ui::rideaux::clic(milieu, e.points, &app.ui) {
-                t.bouton(&action, 3, "la bande de la membrane");
-            }
-        }
+        la_bande(&mut app, e, &mut t);
         au_menu(&app, e, &mut t);
         t.jouees.extend(offertes(&app));
     }
     dans_les_fenetres(e, &mut t);
     dans_les_tiroirs(e, &mut t);
     t
+}
+
+/// **Ce que ce poste ne peut pas montrer**, et pourquoi : la loi d'une commande le dit par `cfg!`, que l'épreuve ne peut pas
+/// changer. Au téléphone, ce qu'Android n'a pas ; partout, ce que seul Windows a, ou une version publiée.
+fn absente(c: Commande, doigt: bool) -> Option<&'static str> {
+    use Commande as C;
+    match c {
+        C::ModeReference
+        | C::PleinEcran
+        | C::DossierDuDisque
+        | C::RetrouverLeFichier
+        | C::VoirCeQuiPart
+        | C::BarreDuSysteme
+        | C::OublierLesAgents
+            if doigt =>
+        {
+            Some("n'existe pas au téléphone")
+        }
+        C::BarreDuSysteme if !cfg!(windows) => Some("sous Windows seulement"),
+        C::JournalTechnique | C::VoirCeQuiPart if crate::telemetrie::serveur().is_none() => {
+            Some("dans une version publiée seulement")
+        }
+        _ => None,
+    }
 }
 
 /// Celles d'une même famille ne font qu'une ligne : neuf signets, huit couleurs, quatre sens.
@@ -481,23 +565,35 @@ fn famille(id: &str) -> String {
 
 /// Ce que la liste doit dire de cet écran : chaque fonction sans bouton, et s'il reste un menu caché. Une famille ne fait une
 /// ligne que si aucun de ses membres n'a de bouton.
-fn sans_bouton(t: &Trouves) -> BTreeMap<String, &'static str> {
+fn sans_bouton(t: &Trouves, doigt: bool) -> BTreeMap<String, &'static str> {
     let vues: BTreeSet<String> = t.visibles.keys().map(|id| famille(id)).collect();
-    let mut sans = BTreeMap::new();
-    for id in Commande::toutes().into_iter().map(Commande::id) {
-        if t.visibles.contains_key(&id) {
-            continue;
-        }
-        let dit = match (t.au_menu.contains(&id), t.jouees.contains(&id)) {
-            (true, _) => "menu caché",
-            (_, true) => "son nom ou sa touche",
-            _ => "jamais en scène ici",
+    let mut sans: BTreeMap<String, &'static str> = BTreeMap::new();
+    for c in Commande::toutes() {
+        let id = c.id();
+        let dit = match absente(c, doigt) {
+            Some(pourquoi) => pourquoi,
+            None if t.visibles.contains_key(&id) => continue,
+            None if t.au_menu.contains(&id) => MENU,
+            None if t.jouees.contains(&id) => NOM,
+            None => JAMAIS,
         };
         let seule = vues.contains(&famille(&id));
-        sans.insert(if seule { id } else { famille(&id) }, dit);
+        let la = sans.entry(if seule { id } else { famille(&id) });
+        // Une famille se dit par son membre le mieux placé : un post-it ordinaire l'est déjà, les quatre autres sont au menu.
+        let rang = |d: &str| [MENU, NOM, JAMAIS].iter().position(|m| *m == d);
+        la.and_modify(|d| {
+            if rang(dit) < rang(d) {
+                *d = dit;
+            }
+        })
+        .or_insert(dit);
     }
     sans
 }
+
+const MENU: &str = "menu caché";
+const NOM: &str = "son nom ou sa touche";
+const JAMAIS: &str = "jamais en scène ici";
 
 /// La liste écrite : un écran par titre, une fonction par ligne.
 fn liste_ecrite() -> BTreeMap<String, BTreeMap<String, String>> {
@@ -535,7 +631,11 @@ fn chemins_739_ce_qui_n_a_pas_de_bouton_est_nomme() {
         // Le 589 : sans la case « Réglages » de la languette, le téléphone n'y menait plus.
         let reglages = t.visibles.get(&Commande::Reglages.id()).map(|v| v.0);
         assert!(reglages.is_some_and(|g| g <= 2), "{} : {reglages:?}", e.nom);
-        let sans = sans_bouton(&t);
+        let sans = sans_bouton(&t, e.doigt);
+        // Une fonction que rien ne met en scène ne se juge pas : une scène de plus, dans `scenes_tests.rs`.
+        for (id, _) in sans.iter().filter(|(_, dit)| **dit == JAMAIS) {
+            ecarts.push(format!("{} : aucune scène où « {id} » serve", e.nom));
+        }
         let vide = BTreeMap::new();
         let la = ecrite.get(e.nom).unwrap_or(&vide);
         _ = writeln!(neuve, "== {}", e.nom);
@@ -562,7 +662,7 @@ fn chemins_739_ce_qui_n_a_pas_de_bouton_est_nomme() {
             ));
         }
         _ = writeln!(tous, "== {}", e.nom);
-        for (id, (gestes, ou)) in &t.visibles {
+        for (id, (gestes, ou)) in t.visibles.iter().filter(|(id, _)| !sans.contains_key(*id)) {
             _ = writeln!(tous, "{id} : {gestes}, {ou}");
         }
     }
