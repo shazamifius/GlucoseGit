@@ -20,9 +20,13 @@
 //! milliseconde seul. Trois réglages des ouvriers : la priorité du fil qui dessine, un cran
 //! dessous, et un cran dessous sans dopage — ce que fait
 //! [`glucose_desktop::plateforme::priorite::ceder_au_fil_qui_dessine`].
+//!
+//! **Et combien de tâches se finissent** : une tâche est un travail compté, pas une durée. Un ouvrier qui n'aurait plus son tour en
+//! finirait moins, et les photos arriveraient plus tard (fiche 752).
 
 use glucose_desktop::plateforme::priorite::ceder_au_fil_qui_dessine;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -44,8 +48,28 @@ fn tourner(d: Duration) -> u64 {
     x
 }
 
+/// Le même travail, compté : `tours` fois deux cents pas.
+fn travailler(tours: u64) -> u64 {
+    let mut x = 1u64;
+    for _ in 0..tours * 200 {
+        x = x
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        std::hint::black_box(x);
+    }
+    x
+}
+
+/// Combien de tours ce cœur fait en une microseconde, au calme.
+fn tours_par_us() -> f64 {
+    let t = Instant::now();
+    std::hint::black_box(travailler(200_000));
+    200_000.0 / (t.elapsed().as_secs_f64() * 1e6)
+}
+
 #[derive(Default)]
 struct Atelier {
+    faites: AtomicU64,
     file: Mutex<(VecDeque<Duration>, bool)>,
     reveil: Condvar,
 }
@@ -69,7 +93,7 @@ fn un_cran_dessous() {
     }
 }
 
-fn essai(reglage: Reglage) -> Vec<f64> {
+fn essai(reglage: Reglage, tours: f64) -> (Vec<f64>, f64) {
     let n = std::thread::available_parallelism()
         .map(|n| n.get().saturating_sub(1))
         .unwrap_or(1)
@@ -99,7 +123,10 @@ fn essai(reglage: Reglage) -> Vec<f64> {
                         }
                     };
                     match tache {
-                        Some(d) => acc ^= tourner(d),
+                        Some(d) => {
+                            acc ^= travailler((d.as_micros() as f64 * tours) as u64);
+                            a.faites.fetch_add(1, Relaxed);
+                        }
                         None => return acc,
                     }
                 }
@@ -107,6 +134,7 @@ fn essai(reglage: Reglage) -> Vec<f64> {
         })
         .collect();
     let mut durees = Vec::with_capacity(IMAGES);
+    let debut = Instant::now();
     for image in 0..IMAGES {
         let t = Instant::now();
         tourner(Duration::from_micros(500));
@@ -131,13 +159,18 @@ fn essai(reglage: Reglage) -> Vec<f64> {
         durees.push(t.elapsed().as_secs_f64() * 1000.0);
         std::thread::sleep(Duration::from_millis(2));
     }
-    atelier.file.lock().expect("file").1 = true;
+    let faites = atelier.faites.load(Relaxed) as f64 / debut.elapsed().as_secs_f64();
+    {
+        let mut f = atelier.file.lock().expect("file");
+        f.0.clear();
+        f.1 = true;
+    }
     atelier.reveil.notify_all();
     for o in ouvriers {
         let _ = o.join();
     }
     durees.sort_by(f64::total_cmp);
-    durees
+    (durees, faites)
 }
 
 fn main() {
@@ -146,17 +179,18 @@ fn main() {
         "{n} fils logiques, {} ouvriers pleins",
         n.saturating_sub(1).max(1)
     );
+    let tours = tours_par_us();
     for (nom, reglage) in [
         ("comme le fil qui dessine", Reglage::CommeLeFilQuiDessine),
         ("un cran dessous", Reglage::UnCranDessous),
         ("cede (un cran dessous, sans dopage)", Reglage::Cede),
     ] {
-        let d = essai(reglage);
+        let (d, faites) = essai(reglage, tours);
         let q = |p: f64| d[((d.len() - 1) as f64 * p) as usize];
         let lentes = d.iter().filter(|&&x| x > 10.0).count();
         println!(
             "{nom:<38} image de 2 ms : médiane {:>5.2}  p99 {:>5.2}  p99,9 {:>5.2}  pire {:>5.2} ms \
-             | {lentes} au-dessus de 10 ms sur {}",
+             | {lentes} au-dessus de 10 ms sur {} | {faites:.0} décodages finis par seconde",
             q(0.5),
             q(0.99),
             q(0.999),
