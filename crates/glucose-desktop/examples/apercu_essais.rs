@@ -59,7 +59,7 @@ fn vue(ligne: &str) -> Option<Vue<'_>> {
 /// `fenetre+lampe+poudre` : ces essais, et ce grain.
 fn essais_dits(mots: &str) -> Essais {
     let dits: String = (mots.split('+'))
-        .map(|m| format!("{m}\ngrain {m} 1\n"))
+        .map(|m| format!("{m}\ngrain {m} 1\nteinte {m}\n"))
         .collect();
     let mut essais = Essais::lire(&dits);
     let mut grains = mots

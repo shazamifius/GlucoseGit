@@ -1,11 +1,33 @@
 //! **Qui est là** : un signe de vie venu en direct, et lui seul. Ce que la salle rejoue au rattrapage
 //! porte la marque de séances finies, la sienne comprise : ses auteurs ne sont pas là (🐞 46).
 
-use super::{CanevasPartage, Pair, BATTEMENT, CURSEUR, SILENCE};
+use super::{identite, CanevasPartage, Pair, BATTEMENT, CURSEUR, SILENCE};
 use crate::app::GlucoseApp;
 use glucose_core::salle::lettre::Lettre;
 use glucose_core::store::journal::reste_ici::{reste, tableaux_d_ici};
 use std::time::Instant;
+
+/// **Les curseurs qui se montrent** : ceux des autres qui regardent ce tableau-ci, de leur couleur.
+pub(super) fn curseurs_sur(pairs: &[&Pair], tableau: &str) -> Vec<crate::params::CurseurDuPair> {
+    pairs
+        .iter()
+        .filter_map(|p| {
+            let (t, x, y) = p.curseur.as_ref()?;
+            (t == tableau).then(|| crate::params::CurseurDuPair {
+                monde: (*x, *y),
+                couleur: identite::COULEURS[usize::from(p.couleur) % identite::COULEURS.len()],
+                nom: p.nom.clone(),
+            })
+        })
+        .collect()
+}
+
+/// **Ce que l'écran montre des autres** : qui est là, et leurs curseurs sur ce tableau-ci.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Montres {
+    noms: Vec<(String, u8)>,
+    curseurs: Vec<crate::params::CurseurDuPair>,
+}
 
 impl CanevasPartage {
     /// Les autres qu'on a vus récemment, par leur nom.
@@ -24,6 +46,35 @@ impl CanevasPartage {
 }
 
 impl GlucoseApp {
+    /// **Les curseurs des autres**, sur le tableau qu'on regarde, de ceux qu'on a vus récemment.
+    pub(crate) fn curseurs_des_pairs(&self) -> Vec<crate::params::CurseurDuPair> {
+        self.lancement
+            .agents
+            .partage
+            .as_ref()
+            .map(|cp| curseurs_sur(&cp.presents(), &self.store.project.active_board_id))
+            .unwrap_or_default()
+    }
+
+    /// **Une image, seulement si ce qu'on voit des autres a changé** (🐞 572) : un curseur immobile repart toutes les dix secondes,
+    /// et chacun redessinait tout l'écran ; celui d'un autre tableau aussi. Attend le premier qui se taira : son curseur s'en va à
+    /// cet instant, au lieu de rester jusqu'à l'image suivante.
+    pub(in crate::app) fn attente_des_autres(&mut self) -> Option<u64> {
+        let cp = self.lancement.agents.partage.as_mut()?;
+        let la = cp.presents();
+        let montres = Montres {
+            noms: la.iter().map(|p| (p.nom.clone(), p.couleur)).collect(),
+            curseurs: curseurs_sur(&la, &self.store.project.active_board_id),
+        };
+        let reste = la.iter().map(|p| SILENCE.saturating_sub(p.vu.elapsed()));
+        let reste = reste.min().map(|d| d.as_millis() as u64 + 1);
+        if cp.montres != montres {
+            cp.montres = montres;
+            self.sonder();
+        }
+        reste
+    }
+
     pub(super) fn un_pair(&mut self, lettre: &Lettre) {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;

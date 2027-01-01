@@ -363,7 +363,7 @@ impl Renderer {
             self.spatial_version = store.version;
             self.active_board_id = board.id.clone();
         }
-        self.tenir_les_poses(board);
+        self.tenir_les_poses(store, board);
     }
 
     /// **Ce qu'une flèche lit pour contourner** (FLECHE-5) : les itinéraires retenus et le geste
@@ -396,6 +396,8 @@ impl Renderer {
         let taille = (ecran.0 as f32, ecran.1 as f32);
         crate::ui::neuve::decider(ui, &self.typography, store, taille);
         self.theme.feuille_entiere = ui.neuve.is_some();
+        let fenetre = ui.essais.a(crate::essais::Essai::Fenetre);
+        self.defilement.poses.montrer_la_fenetre(fenetre);
         self.remettre_d_accord(store, ecran);
     }
 

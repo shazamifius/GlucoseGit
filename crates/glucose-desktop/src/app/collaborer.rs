@@ -117,6 +117,8 @@ pub struct CanevasPartage {
     /// Les autres, par leur marque.
     pub pairs: BTreeMap<String, Pair>,
     curseur_parti: Option<(Instant, String, f64, f64)>,
+    /// Ce que l'écran montre des autres ([`presence`]).
+    montres: presence::Montres,
     /// Le facteur des photos, et ce qu'il faut demander au prochain tour (B1).
     pub photos: photos::Photos,
     /// Le numéro que le fichier contient à coup sûr (REVENIR-2).
@@ -166,6 +168,7 @@ impl CanevasPartage {
             entree,
             pairs: BTreeMap::new(),
             curseur_parti: None,
+            montres: Default::default(),
             photos,
             borne: reprise::Borne::default(),
             retour: None,
@@ -186,21 +189,6 @@ impl CanevasPartage {
 const PAS_DE_RESEAU: &str = "Ce Glucose n'a pas de réseau ici.";
 const PAS_PARTAGE: &str = "Ce document n'a pas pu se partager : il reste ici, à toi seul.";
 const SALLE_VIDE: &str = "Ce code ne mène encore à aucun document partagé : vérifie qu'il est entier, ou demande-en un autre. Glucose attend qu'il arrive.";
-
-/// **Les curseurs qui se montrent** : ceux des autres qui regardent ce tableau-ci, de leur couleur.
-fn curseurs_sur(pairs: &[&Pair], tableau: &str) -> Vec<crate::params::CurseurDuPair> {
-    pairs
-        .iter()
-        .filter_map(|p| {
-            let (t, x, y) = p.curseur.as_ref()?;
-            (t == tableau).then(|| crate::params::CurseurDuPair {
-                monde: (*x, *y),
-                couleur: identite::COULEURS[usize::from(p.couleur) % identite::COULEURS.len()],
-                nom: p.nom.clone(),
-            })
-        })
-        .collect()
-}
 
 /// **Une marque neuve** (ID-2) : une lettre, puis trois lettres ou chiffres, du hasard du système.
 fn nouvelle_marque() -> Result<String, String> {
@@ -522,7 +510,6 @@ impl GlucoseApp {
             .and_then(|cp| cp.pairs.get_mut(&lettre.marque))
         {
             p.curseur = Some((tableau, x, y));
-            self.sonder();
         }
     }
 
@@ -581,16 +568,6 @@ impl GlucoseApp {
             }
         }
         defaits
-    }
-
-    /// **Les curseurs des autres**, sur le tableau qu'on regarde, de ceux qu'on a vus récemment.
-    pub(crate) fn curseurs_des_pairs(&self) -> Vec<crate::params::CurseurDuPair> {
-        self.lancement
-            .agents
-            .partage
-            .as_ref()
-            .map(|cp| curseurs_sur(&cp.presents(), &self.store.project.active_board_id))
-            .unwrap_or_default()
     }
 }
 

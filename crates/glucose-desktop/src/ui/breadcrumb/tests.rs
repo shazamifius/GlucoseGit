@@ -35,7 +35,7 @@ fn typo() -> Typography {
 fn test_a_la_racine_le_fil_ne_s_affiche_pas() {
     let store = Store::new("Projet");
     assert_eq!(store.folder_path(), vec!["Projet".to_string()]);
-    assert!(layout_breadcrumb(&store, &typo(), 78.0, 1.0).is_empty());
+    assert!(layout_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0).is_empty());
 }
 
 /// Dès le premier dossier, le chemin complet s'affiche, racine comprise.
@@ -46,7 +46,7 @@ fn test_le_chemin_affiche_la_racine_et_les_dossiers_traverses() {
         store.folder_path(),
         vec!["Projet", "Recherches", "Sources", "Brouillons"]
     );
-    let segs = layout_breadcrumb(&store, &typo(), 78.0, 1.0);
+    let segs = layout_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0);
     assert_eq!(segs.len(), 4);
     assert_eq!(
         segs.iter().map(|s| s.label.as_str()).collect::<Vec<_>>(),
@@ -61,7 +61,7 @@ fn test_le_chemin_affiche_la_racine_et_les_dossiers_traverses() {
 /// que le clic lira, donc ils ne peuvent pas se disputer un pixel.
 #[test]
 fn test_les_segments_se_suivent_sans_se_chevaucher() {
-    let segs = layout_breadcrumb(&descendu(4), &typo(), 78.0, 1.0);
+    let segs = layout_breadcrumb(&descendu(4), &typo(), (0.0, 78.0), 1.0);
     assert_eq!(segs.len(), 5);
     for paire in segs.windows(2) {
         let (gauche, droite) = (&paire[0], &paire[1]);
@@ -81,11 +81,11 @@ fn test_les_segments_se_suivent_sans_se_chevaucher() {
 fn test_cliquer_un_segment_remonte_a_sa_profondeur() {
     for cible in 0..3 {
         let mut store = descendu(3);
-        let segs = layout_breadcrumb(&store, &typo(), 78.0, 1.0);
+        let segs = layout_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0);
         let seg = &segs[cible];
         let au_milieu = (seg.rect.0 + seg.rect.2 / 2.0, seg.rect.1 + seg.rect.3 / 2.0);
 
-        let depth = hit_breadcrumb(&store, &typo(), 78.0, 1.0, au_milieu)
+        let depth = hit_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0, au_milieu)
             .unwrap_or_else(|| panic!("le segment {cible} doit être cliquable"));
         assert_eq!(depth, cible);
 
@@ -98,13 +98,16 @@ fn test_cliquer_un_segment_remonte_a_sa_profondeur() {
 #[test]
 fn test_cliquer_la_ou_on_est_ne_fait_rien() {
     let mut store = descendu(2);
-    let segs = layout_breadcrumb(&store, &typo(), 78.0, 1.0);
+    let segs = layout_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0);
     let dernier = segs.last().expect("un dernier");
     let au_milieu = (
         dernier.rect.0 + dernier.rect.2 / 2.0,
         dernier.rect.1 + dernier.rect.3 / 2.0,
     );
-    assert_eq!(hit_breadcrumb(&store, &typo(), 78.0, 1.0, au_milieu), None);
+    assert_eq!(
+        hit_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0, au_milieu),
+        None
+    );
 
     let avant = store.project.active_board_id.clone();
     assert!(
@@ -120,7 +123,7 @@ fn test_un_clic_hors_de_la_bande_ne_remonte_pas() {
     let store = descendu(2);
     for point in [(5.0, 40.0), (5.0, 200.0), (2_000.0, 85.0), (-10.0, 85.0)] {
         assert_eq!(
-            hit_breadcrumb(&store, &typo(), 78.0, 1.0, point),
+            hit_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0, point),
             None,
             "{point:?}"
         );
@@ -144,7 +147,7 @@ fn test_un_nom_trop_long_est_tronque() {
         .expect("le dossier");
     store.try_enter_folder(&id).expect("y entrer");
 
-    let segs = layout_breadcrumb(&store, &typo(), 78.0, 1.0);
+    let segs = layout_breadcrumb(&store, &typo(), (0.0, 78.0), 1.0);
     let dernier = segs.last().expect("un dernier");
     assert!(dernier.label.chars().count() <= SEGMENT_MAX_CHARS);
     assert!(dernier.label.ends_with('…'));
@@ -175,7 +178,14 @@ fn test_le_fil_laisse_des_pixels_des_qu_on_est_entre() {
     let encre = |store: &Store| {
         let mut pixmap = tiny_skia::Pixmap::new(900, 200).expect("pixmap");
         pixmap.fill(Color::from_rgba8(0, 0, 0, 255));
-        let h = draw_breadcrumb(&mut pixmap.as_mut(), store, &typography, &theme, 78.0, 1.0);
+        let h = draw_breadcrumb(
+            &mut pixmap.as_mut(),
+            store,
+            &typography,
+            &theme,
+            (0.0, 78.0),
+            1.0,
+        );
         let encres = pixmap
             .pixels()
             .iter()
@@ -212,7 +222,14 @@ fn test_ariane_1_les_lettres_du_fil_tiennent_dans_sa_bande() {
     for echelle in [1.0_f32, 1.25, 1.5, 2.0] {
         let (haut, hauteur) = (40.0 * echelle, HEIGHT * echelle);
         let mut image = tiny_skia::Pixmap::new(900, (120.0 * echelle) as u32).expect("une image");
-        let pose = draw_breadcrumb(&mut image.as_mut(), &store, &typo(), &theme, haut, echelle);
+        let pose = draw_breadcrumb(
+            &mut image.as_mut(),
+            &store,
+            &typo(),
+            &theme,
+            (0.0, haut),
+            echelle,
+        );
         assert_eq!(pose, hauteur);
         let fond = theme.bg_header.to_color_u8();
         let largeur = image.width() as usize;

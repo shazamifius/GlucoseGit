@@ -5,12 +5,13 @@
 //! pixel.
 
 pub mod grain;
+pub mod teinte;
 pub mod trace;
 
 /// La couche de couleurs du papier clair, posée sur celle de Glucose.
 pub(crate) const PAPIER_CLAIR: &str = include_str!("../assets/themes/papier-clair.txt");
 
-/// Un essai, dans l'ordre où la fenêtre les montre.
+/// Un essai. La fenêtre les range à sa façon (`app/essais_reglage.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Essai {
     /// Une fenêtre éclairée derrière le bloc choisi (fiche 713).
@@ -54,18 +55,24 @@ impl Essai {
         match self {
             Self::Fenetre => (
                 "Fenêtre allumée",
-                "Choisis un texte : il s'éclaire par derrière.",
+                "Choisis un texte : une lumière s'allume derrière lui.",
             ),
-            Self::Franche => ("Couleur franche", "Une couleur choisie se voit vraiment."),
-            Self::Lampe => ("Lampe", "Un texte coloré éclaire ses voisins."),
+            Self::Franche => (
+                "Couleur franche",
+                "La couleur choisie pour un texte brille fort autour de lui.",
+            ),
+            Self::Lampe => ("Lampe", "Un texte que tu as coloré éclaire ceux d'à côté."),
             Self::Feuille => (
                 "La feuille se souvient",
-                "Un texte effacé laisse une lueur, qui pâlit.",
+                "Un texte effacé laisse une tache de couleur, qui pâlit avec les jours.",
             ),
-            Self::Papier => ("Papier clair", "Le fond noir devient du papier."),
+            Self::Papier => (
+                "Papier clair",
+                "Le fond noir devient une feuille claire, et les boutons aussi.",
+            ),
             Self::Couleurs => (
                 "Toutes les couleurs",
-                "Chaque texte prend celles de ses sujets, ou de sa membrane.",
+                "Chaque texte brille de la couleur de son sujet, ou de sa membrane.",
             ),
         }
     }
@@ -75,11 +82,12 @@ impl Essai {
     }
 }
 
-/// **Ceux qui sont allumés**, et le grain de leur lumière.
+/// **Ceux qui sont allumés**, le grain de leur lumière, et la couleur de la fenêtre.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Essais {
     allumes: u32,
     pub grain: grain::Grain,
+    pub teinte: teinte::Teinte,
 }
 
 impl Essais {
@@ -109,7 +117,7 @@ impl Essais {
         .any(|e| self.a(*e))
     }
 
-    /// Tous éteints ; le grain choisi se retrouve au prochain qu'on allume.
+    /// Tous éteints ; le grain et la couleur choisis se retrouvent au prochain qu'on allume.
     #[must_use]
     pub fn eteints(self) -> Self {
         Self { allumes: 0, ..self }
@@ -130,13 +138,14 @@ impl Essais {
         Self {
             allumes: Essai::TOUS.iter().filter(|e| dit(e)).map(|e| e.bit()).sum(),
             grain: grain::Grain::lire(texte),
+            teinte: teinte::Teinte::lire(texte),
         }
     }
 
     pub fn ecrire(self) -> String {
         let allumes = Essai::TOUS.iter().filter(|e| self.a(**e));
         let noms: String = allumes.map(|e| format!("{}\n", e.nom())).collect();
-        noms + &self.grain.ligne()
+        noms + &self.grain.ligne() + &self.teinte.ligne()
     }
 }
 
@@ -154,6 +163,10 @@ mod tests {
             for sorte in grain::Sorte::TOUTES {
                 essais.grain.sorte = sorte;
                 essais.grain.force = essais.grain.force.suivant();
+                assert_eq!(Essais::lire(&essais.ecrire()), essais);
+            }
+            for teinte in teinte::Teinte::TOUTES {
+                essais.teinte = teinte;
                 assert_eq!(Essais::lire(&essais.ecrire()), essais);
             }
         }

@@ -37,6 +37,7 @@ impl Suite {
             | Suite::Minicarte
             | Suite::Essais
             | Suite::Grain
+            | Suite::Teinte
             | Suite::Reglages
             | Suite::PremierContour(_)
             | Suite::CEstMoi { .. }

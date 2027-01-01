@@ -14,11 +14,16 @@ impl GlucoseApp {
             Essai::Franche | Essai::Lampe => {
                 let choisie =
                     (tableau.annotations_avec_rang()).any(|(_, a)| a_une_couleur_choisie(a));
-                (!choisie).then_some("Choisis d'abord une couleur à un texte.")
+                (!choisie).then_some(match essai {
+                    Essai::Lampe => "Un texte coloré éclaire ceux d'à côté. Ici, aucun ne l'est.",
+                    _ => "Un texte coloré brille fort. Ici, aucun ne l'est.",
+                })
             }
             Essai::Couleurs => {
                 let dites = un_texte_a_des_couleurs(tableau, (&r.domain_tints, &r.sens_des_textes));
-                (!dites).then_some("Donne d'abord une couleur à une membrane, ou à un texte.")
+                (!dites).then_some(
+                    "Un texte brille de sa couleur, ou de sa membrane. Ici, rien n'en a.",
+                )
             }
             // On ne le sait qu'une fois l'histoire lue : elle ne se lit qu'allumé.
             Essai::Feuille => {

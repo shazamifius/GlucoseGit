@@ -113,7 +113,7 @@ pub fn parcourir(
     }
     crate::perf::stage("bande");
 
-    let echelle = (w, ui.header_height(), ui.scale_factor);
+    let echelle = (w, breadcrumb::coin(ui), ui.scale_factor);
     breadcrumb::tenir_le_fil(store, (typo, theme), echelle, &mut ui.ariane_cache);
     if let Some(m) = breadcrumb::morceau(store, &ui.ariane_cache) {
         recevoir(m);

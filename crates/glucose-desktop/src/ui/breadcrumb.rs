@@ -47,6 +47,12 @@ pub struct Segment {
     pub current: bool,
 }
 
+/// **Le coin où le fil commence** : sous la bande, après l'encoche et la languette du téléphone, qui couvrait le premier
+/// nom (735). Le dessin et le clic le prennent ici.
+pub fn coin(ui: &super::UiState) -> (f32, f32) {
+    (super::rail::bord_pris(ui), ui.header_height())
+}
+
 /// Les segments du fil d'Ariane, ou une liste vide à la racine du projet.
 ///
 /// Fonction pure : elle ne dessine rien et ne lit que le store et la typographie. C'est ce qui
@@ -54,7 +60,7 @@ pub struct Segment {
 pub fn layout_breadcrumb(
     store: &Store,
     typography: &Typography,
-    top: f32,
+    (gauche, top): (f32, f32),
     scale: f32,
 ) -> Vec<Segment> {
     let chemin = store.folder_path();
@@ -64,7 +70,7 @@ pub fn layout_breadcrumb(
     let s = crate::theme::clamp_ui_scale(scale);
     let font = FONT * s;
     let dernier = chemin.len() - 1;
-    let mut x = MARGIN * s;
+    let mut x = gauche + MARGIN * s;
     let mut segments = Vec::with_capacity(chemin.len());
 
     for (depth, nom) in chemin.iter().enumerate() {
@@ -98,10 +104,10 @@ pub fn draw_breadcrumb(
     store: &Store,
     typography: &Typography,
     theme: &Theme,
-    top: f32,
+    (gauche, top): (f32, f32),
     scale: f32,
 ) -> f32 {
-    let segments = layout_breadcrumb(store, typography, top, scale);
+    let segments = layout_breadcrumb(store, typography, (gauche, top), scale);
     let Some(premier) = segments.first() else {
         return 0.0;
     };
@@ -162,7 +168,7 @@ pub fn draw_breadcrumb(
 
 /// Ce dont le fil dépend : le chemin, la largeur de l'écran, où il se pose, l'échelle, le thème
 /// (THEME-2, fiche 221).
-type CleDuFil = (Vec<String>, u32, u32, u32, u64);
+type CleDuFil = (Vec<String>, u32, [u32; 2], u32, u64);
 
 /// **Le fil déjà dessiné** (CHROME-1) : il ne change qu'en entrant dans un dossier ou en en
 /// sortant, et ses lettres coûtaient leur rendu à chaque image.
@@ -186,7 +192,7 @@ pub struct ArianeCache {
 pub(super) fn tenir_le_fil(
     store: &Store,
     (typography, theme): (&Typography, &Theme),
-    (largeur, top, scale): (f32, f32, f32),
+    (largeur, (gauche, top), scale): (f32, (f32, f32), f32),
     cache: &mut Option<ArianeCache>,
 ) {
     let chemin = store.folder_path();
@@ -196,7 +202,7 @@ pub(super) fn tenir_le_fil(
     let cle = (
         chemin,
         largeur.to_bits(),
-        top.to_bits(),
+        [gauche.to_bits(), top.to_bits()],
         scale.to_bits(),
         theme.empreinte(),
     );
@@ -217,7 +223,7 @@ pub(super) fn tenir_le_fil(
         store,
         typography,
         theme,
-        top - haut,
+        (gauche, top - haut),
         scale,
     );
     let dessins = cache.as_ref().map_or(0, |c| c.dessins) + 1;
@@ -267,11 +273,11 @@ fn separator_color(theme: &Theme) -> Color {
 pub fn hit_breadcrumb(
     store: &Store,
     typography: &Typography,
-    top: f32,
+    coin: (f32, f32),
     scale: f32,
     at: (f32, f32),
 ) -> Option<usize> {
-    layout_breadcrumb(store, typography, top, scale)
+    layout_breadcrumb(store, typography, coin, scale)
         .into_iter()
         .find(|seg| {
             !seg.current

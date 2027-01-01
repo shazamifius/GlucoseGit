@@ -482,7 +482,7 @@ impl Renderer {
             (pass, overlay.designees, edition),
             (ecran, retard),
         );
-        let lumieres = essais::lumieres(overlay, (store, kit), (pass, edition));
+        let lumieres = essais::lumieres(overlay, (store, kit), (pass, edition, ecran));
         let lumiere = lumiere::lumiere_a_poser(
             &self.pavage,
             (store, kit, pass),

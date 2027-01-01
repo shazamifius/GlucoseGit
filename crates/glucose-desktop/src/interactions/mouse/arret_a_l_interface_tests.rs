@@ -181,3 +181,29 @@ fn bug_444_un_tiroir_passe_devant_la_minicarte() {
         "la vue reste"
     );
 }
+
+/// **Le premier nom du chemin se touche au téléphone** : c'est lui qu'on touche, là où il se lit, et la languette garde sa place.
+#[test]
+fn fil_735_toucher_le_premier_nom_remonte() {
+    let (ecran, echelle) = ECRANS[0];
+    let mut app = couvert(ecran, echelle);
+    let racine = app.store.project.active_board_id.clone();
+    let dossier = glucose_core::types::CanvasFolder::new("d", "Recherches", String::new());
+    app.store.create_folder(&racine, dossier);
+    app.store.try_enter_folder("d").expect("y entrer");
+    let languette = layout_rail(&app.ui, &Typography::new(), ecran).languette;
+    let fil = crate::ui::breadcrumb::layout_breadcrumb(
+        &app.store,
+        &app.renderer.typography,
+        crate::ui::breadcrumb::coin(&app.ui),
+        app.ui.scale_factor,
+    );
+    let (x, y, _, h) = fil[0].rect;
+    let bord = languette.0 + languette.2;
+    assert!(x >= bord, "{x} : sous la languette, qui finit à {bord}");
+    toucher(&mut app, (bord - 1.0, y + h / 2.0), ecran);
+    assert_ne!(app.store.project.active_board_id, racine, "pas encore");
+    app.ui.rail.ouvert = false;
+    toucher(&mut app, (x + 1.0, y + h / 2.0), ecran);
+    assert_eq!(app.store.project.active_board_id, racine, "remonté");
+}

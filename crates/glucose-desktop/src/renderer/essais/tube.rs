@@ -75,6 +75,11 @@ fn lampe(ann: &Annotation) -> Option<Lampe<'_>> {
     })
 }
 
+/// La couleur qu'une main a choisie pour ce texte.
+pub(super) fn couleur_choisie(ann: &Annotation) -> Option<(u8, u8, u8)> {
+    lampe(ann).map(|l| l.couleur)
+}
+
 /// A-t-on choisi la couleur de ce texte ?
 pub(crate) fn a_une_couleur_choisie(ann: &Annotation) -> bool {
     lampe(ann).is_some()

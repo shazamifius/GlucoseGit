@@ -27,7 +27,7 @@ pub(super) const AILLEURS: [Ailleurs; 3] = [
         reponse: NEUVE,
         dit: (
             "Interface neuve",
-            "Six mots en bas, le reste derrière le nom du document.",
+            "Six boutons en bas ; tout le reste sous le nom du document.",
         ),
         dessin: Dessin::Neuve,
         la: |_| true,
@@ -38,7 +38,7 @@ pub(super) const AILLEURS: [Ailleurs; 3] = [
         reponse: TEXTE_NU,
         dit: (
             "Texte nu",
-            "Les textes sans leur papier, sauf le temps d'écrire.",
+            "Juste les mots, sans bloc autour, sauf pendant que tu écris.",
         ),
         dessin: Dessin::Nu,
         la: |_| true,
@@ -55,7 +55,7 @@ pub(super) const AILLEURS: [Ailleurs; 3] = [
         reponse: LUMIERE_DE_LOIN,
         dit: (
             "Lumière de loin",
-            "De loin, chaud : quelqu'un ; froid : une IA. Met les textes à nu.",
+            "De loin, une personne luit chaud, une IA froid. Allume aussi « Texte nu ».",
         ),
         dessin: Dessin::DeLoin,
         la: GlucoseApp::sait_eclairer,

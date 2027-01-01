@@ -1,0 +1,47 @@
+[
+  {
+    "nom": "572 : chaque battement redessine l'écran",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+    "avant": "        if cp.montres != montres {",
+    "apres": "        if cp.montres != montres || !montres.noms.is_empty() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_572"
+    ]
+  },
+  {
+    "nom": "572 : un curseur qui bouge ne se voit plus",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+    "avant": "        if cp.montres != montres {",
+    "apres": "        if cp.montres.noms != montres.noms {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_572"
+    ]
+  },
+  {
+    "nom": "572 : on n'attend pas celui qui se tait",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+    "avant": "reste.min().map(|d| d.as_millis() as u64 + 1);",
+    "apres": "reste.min().map(|d| d.as_millis() as u64 + 1).filter(|_| false);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_572"
+    ]
+  }
+]

@@ -23,7 +23,7 @@ impl GlucoseApp {
         let Some(depth) = crate::ui::breadcrumb::hit_breadcrumb(
             self.vu(),
             &self.renderer.typography,
-            screen.header_h,
+            crate::ui::breadcrumb::coin(&self.ui),
             screen.scale,
             (pointer.x, pointer.y),
         ) else {

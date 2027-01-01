@@ -1,4 +1,4 @@
-//! **« Le grain de la lumière… »** (fiche 717), depuis la fenêtre des essais : ses quatre sortes, chacune dans son image, et sa
+//! **« Grain de la lumière… »** (fiche 717), depuis la fenêtre des essais : ses quatre sortes, chacune dans son image, et sa
 //! force. La fenêtre reste ouverte tant qu'on en change.
 
 use crate::app::GlucoseApp;
@@ -22,6 +22,7 @@ impl GlucoseApp {
         for (rang, sorte) in Sorte::TOUTES.into_iter().enumerate() {
             let (mot, phrase) = sorte.dit();
             let montre = crate::essais::grain::Grain { sorte, ..grain };
+            let montre = (montre, self.ui.essais.teinte);
             let image = vignette::de((Essai::Fenetre, montre), cote, &self.renderer.theme);
             let Some(image) = image else { continue };
             choix.push((mot.to_string(), Reponse::Choix(rang)));
@@ -70,7 +71,7 @@ mod tests {
     use super::*;
     use crate::essais::grain::Cran;
 
-    /// Le grain n'a sa ligne que si une lumière est allumée ; ce qu'on choisit se retient, et survit à « l'aspect d'hier ».
+    /// Le grain n'a sa ligne que si une lumière est allumée ; ce qu'on choisit se retient, et survit à « Tout éteindre ».
     #[test]
     fn essais_717_le_grain_se_choisit_et_se_retient() {
         let d = crate::epreuve::Dossier::nouveau("essais-717");
