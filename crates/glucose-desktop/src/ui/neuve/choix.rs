@@ -2,15 +2,18 @@
 //! du texte choisi, et au téléphone le texte entier.
 //!
 //! Large, la ligne se pose au-dessus des six mots, qui ne bougent pas : les gestes à gauche, les couleurs à droite. Étroite, les
-//! gestes prennent les places du milieu, « Supprimer » au bout ; Annuler et Chercher restent où la main les sait. Rien n'est
+//! gestes prennent les trois places du milieu ; Annuler, Entourer et Chercher restent où la main les sait. Rien n'est
 //! décidé ici de ce qui s'offre : c'est la liste de la barre d'action ([`super::super::action_bar`]).
+//!
+//! **« Supprimer » a sa place à lui** (🐞 591), juste au-dessus d'« Annuler », qui le défait : aucun autre geste n'y vient jamais, sur
+//! aucun écran. Le pouce qui cherche « Entourer » de mémoire ne peut pas tomber dessus.
 //!
 //! **Un tiroir s'ouvre au-dessus** : les couleurs en grandes cases, puis les contours d'un texte, chacun dessiné et nommé.
 
 use super::super::action_bar::{boutons_du_choix, ActionBarClick};
 use super::super::couleurs::contours;
 use super::super::UiState;
-use super::rangee::{Case, Forme, Geste, LARGE, MARGE};
+use super::rangee::{Case, Forme, Geste, CASE, LARGE, MARGE};
 use super::Boite;
 use crate::commandes::Commande;
 use crate::icons::IconType;
@@ -79,16 +82,21 @@ pub(super) struct Dite {
     pub eteinte: bool,
 }
 
-/// **Les gestes de ce choix**, dans l'ordre de la barre d'action, « Supprimer » au bout. L'origine d'un groupe reste dans la
-/// palette : un réglage qu'on change une fois n'a pas sa place parmi des gestes.
+/// **Les gestes de ce choix**, dans l'ordre de la barre d'action. L'origine d'un groupe reste dans la palette : un réglage qu'on
+/// change une fois n'a pas sa place parmi des gestes. Deux ont la leur ailleurs : « Entourer » dans la rangée, et « Supprimer »
+/// ([`supprimer`]).
 fn gestes(store: &Store, ui: &UiState) -> Vec<Dite> {
+    let a_part = [
+        ActionBarClick::BasculerLOrigine,
+        ActionBarClick::Faire(Commande::Grouper),
+        ActionBarClick::Delete,
+    ];
     let defs = boutons_du_choix(store, ui.origine_du_groupe).into_iter();
-    let defs = defs.filter(|d| d.0 != ActionBarClick::BasculerLOrigine);
+    let defs = defs.filter(|d| !a_part.contains(&d.0));
     defs.map(|(clic, icone, mot, active)| {
-        let (icone, mot) = match clic {
-            ActionBarClick::Faire(Commande::Grouper) => (IconType::Membrane, "Entourer"),
-            ActionBarClick::Faire(Commande::Repondre) => (IconType::Bulle, mot),
-            _ => (icone, mot),
+        let icone = match clic {
+            ActionBarClick::Faire(Commande::Repondre) => IconType::Bulle,
+            _ => icone,
         };
         Dite {
             icone,
@@ -101,8 +109,15 @@ fn gestes(store: &Store, ui: &UiState) -> Vec<Dite> {
     .collect()
 }
 
-fn entoure(d: &Dite) -> bool {
-    d.geste == Geste::Choix(ActionBarClick::Faire(Commande::Grouper))
+/// Celui qui détruit. Il s'offre pour tout ce qui se choisit.
+pub(super) fn supprimer() -> Dite {
+    Dite {
+        icone: IconType::Trash,
+        mot: "Supprimer",
+        geste: Geste::Choix(ActionBarClick::Delete),
+        active: false,
+        eteinte: false,
+    }
 }
 
 /// « Couleur » : ouvre les couleurs au-dessus de la rangée, ou les referme.
@@ -116,16 +131,9 @@ fn couleur(ui: &UiState) -> Dite {
     }
 }
 
-/// **Étroite : au plus quatre gestes**, « Supprimer » au bout. Plusieurs nœuds : les entourer d'abord. Ce qui n'y tient pas reste au
-/// menu de l'appui long.
+/// **Étroite : au plus trois gestes**, entre « Annuler » et « Entourer ». Ce qui n'y tient pas reste au menu de l'appui long.
 pub(super) fn etroits(store: &Store, ui: &UiState) -> Vec<Dite> {
     let mut dites = gestes(store, ui);
-    let Some(supprimer) = dites.pop() else {
-        return dites;
-    };
-    if store.compte_de_la_selection() > 1 {
-        dites.sort_by_key(|d| !entoure(d));
-    }
     if ui
         .neuve
         .as_ref()
@@ -134,20 +142,12 @@ pub(super) fn etroits(store: &Store, ui: &UiState) -> Vec<Dite> {
         dites.insert(dites.len().min(2), couleur(ui));
     }
     dites.truncate(3);
-    dites.push(supprimer);
     dites
 }
 
 /// Un geste de la ligne large : son icône, son mot, l'air autour.
 fn largeur(typo: &Typography, s: f32, d: &Dite) -> f32 {
     (2.0 * AIR + ICONE + ENTRE) * s + typo.measure_text(d.mot, CORPS * s, Face::Regular).0
-}
-
-/// Les gestes de la ligne large. « Entourer » est déjà dessous, à sa place.
-fn gestes_larges(store: &Store, ui: &UiState) -> Vec<Dite> {
-    let mut dites = gestes(store, ui);
-    dites.retain(|d| !entoure(d));
-    dites
 }
 
 /// Ce que prennent à droite de la ligne les huit teintes, celle d'origine et la roue ; et, pour un texte, la case des contours.
@@ -159,14 +159,14 @@ fn largeur_des_teintes(store: &Store, s: f32) -> f32 {
 /// Les gestes et les teintes tiennent-ils sur la ligne large ?
 fn les_teintes_tiennent(store: &Store, ui: &UiState, typo: &Typography) -> bool {
     let s = ui.scale();
-    let gestes = gestes_larges(store, ui);
-    let des_gestes = gestes.iter().map(|d| largeur(typo, s, d)).sum::<f32>();
+    let gestes = gestes(store, ui);
+    let des_gestes = gestes.iter().map(|d| largeur(typo, s, d)).sum::<f32>() + CASE * s;
     let prises = AVANT_LES_TEINTES * s + largeur_des_teintes(store, s);
     des_gestes + prises <= (LARGE.0 - 2.0 * MARGE) * s
 }
 
-/// **La ligne large**, dans cette boîte : les gestes, puis les teintes à droite. Si tout ne tient pas, les teintes passent derrière
-/// « Couleur », et la ligne garde ce qui tient, « Supprimer » compris.
+/// **La ligne large**, dans cette boîte : « Supprimer » d'abord, toujours de la même largeur, au-dessus d'« Annuler » ; les autres
+/// gestes, puis les teintes à droite. Si tout ne tient pas, les teintes passent derrière « Couleur », et la ligne garde ce qui tient.
 pub(super) fn larges(
     store: &Store,
     ui: &UiState,
@@ -174,25 +174,24 @@ pub(super) fn larges(
     (x, y, l, h): Boite,
 ) -> Vec<Case> {
     let s = ui.scale();
-    let mut dites = gestes_larges(store, ui);
+    let mut dites = gestes(store, ui);
     let large = |d: &Dite| largeur(typo, s, d);
     let somme = |d: &[Dite]| d.iter().map(large).sum::<f32>();
     let colore = !store.couleurs_choisies().is_empty();
     let en_ligne = colore && les_teintes_tiennent(store, ui, typo);
     if colore && !en_ligne {
-        dites.insert(dites.len().saturating_sub(1), couleur(ui));
+        dites.push(couleur(ui));
     }
-    while dites.len() > 1 && somme(&dites) > l {
+    while dites.len() > 1 && somme(&dites) > l - CASE * s {
         dites.remove(dites.len() - 2);
     }
-    let mut ici = x;
-    let mut cases: Vec<Case> = (dites.into_iter())
-        .map(|d| {
-            let w = large(&d);
-            ici += w;
-            Case::dite(d, (ici - w, y, w, h), Forme::Ligne)
-        })
-        .collect();
+    let mut cases = vec![Case::dite(supprimer(), (x, y, CASE * s, h), Forme::Ligne)];
+    let mut ici = x + CASE * s;
+    cases.extend(dites.into_iter().map(|d| {
+        let w = large(&d);
+        ici += w;
+        Case::dite(d, (ici - w, y, w, h), Forme::Ligne)
+    }));
     if en_ligne {
         let premiere = (x + l - largeur_des_teintes(store, s), y, TEINTE * s, h);
         cases.extend(les_teintes(store, premiere, usize::MAX));

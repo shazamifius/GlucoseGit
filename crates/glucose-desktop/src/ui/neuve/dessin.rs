@@ -100,12 +100,18 @@ fn dessiner(
     let r = &cle.rangee;
     let deborde = if r.etroite { 0.0 } else { (OMBRE * s).ceil() };
     let (x, y, w, h) = r.plaque;
-    let origine = (x - deborde, y - deborde);
+    // « Supprimer » dépasse de la rangée étroite : le tampon monte jusqu'à lui.
+    let a_part = r.cases.iter().map(|c| c.boite).find(|b| b.1 < y);
+    let sommet = a_part.map_or(y, |b| b.1.floor());
+    let origine = (x - deborde, sommet - deborde);
     let taille = |c: f32| (c + 2.0 * deborde).ceil() as u32;
-    let mut tampon = Pixmap::new(taille(w), taille(h))?;
+    let mut tampon = Pixmap::new(taille(w), taille(y + h - sommet))?;
     let mut vue = tampon.as_mut();
-    fond(&mut vue, (deborde, deborde, w, h), r.etroite, (theme, s));
     let ici = |(bx, by, bw, bh): Boite| (bx - origine.0, by - origine.1, bw, bh);
+    if let Some(boite) = a_part {
+        fond_a_part(&mut vue, ici(boite), (theme, s));
+    }
+    fond(&mut vue, ici(r.plaque), r.etroite, (theme, s));
     let m = if r.etroite { &ETROITES } else { &LARGES };
     let kit = (typo, theme, s);
     for (i, case) in r.cases.iter().enumerate() {
@@ -122,9 +128,9 @@ fn dessiner(
         }
     }
     let six = &r.cases[r.cases.len() - 6..];
-    if r.cases.len() > 6 {
+    let (_, cy, ..) = ici(six[0].boite);
+    if six[0].boite.1 > y {
         // Ce qui est ouvert ou choisi est au-dessus des six : un filet les sépare.
-        let (_, cy, ..) = ici(six[0].boite);
         let retrait = if r.etroite { 0.0 } else { 18.0 * s };
         let filet = (deborde + retrait, cy.round(), w - 2.0 * retrait, 1.0);
         remplir(&mut vue, filet, 0.0, theme.border_medium);
@@ -143,6 +149,15 @@ fn dessiner(
         origine,
         dessins,
     })
+}
+
+/// Le fond de « Supprimer » quand il dépasse de la rangée : un onglet de la même matière, bordé du même filet.
+fn fond_a_part(pixmap: &mut PixmapMut, (x, y, w, h): Boite, (theme, s): (&Theme, f32)) {
+    // Son bas passe sous la rangée, et son bord gauche sort de l'écran : seul le coin libre s'arrondit.
+    let (d, coin) = (COIN_DE_CASE * s, COIN_DE_CASE * s);
+    remplir(pixmap, (x - d, y, w + d, h + d), coin, theme.border_subtle);
+    let dedans = (x - d, y + 1.0, w + d - 1.0, h + d);
+    remplir(pixmap, dedans, coin - 1.0, theme.bg_canvas);
 }
 
 /// La plaque, de la couleur de la feuille ; large, elle s'y fond par cinq couches de plus en plus étroites, sans un trait.

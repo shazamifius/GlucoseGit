@@ -94,6 +94,17 @@ impl Store {
     }
 }
 
+/// La sorte d'un nœud, telle qu'elle se compte à l'écran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sorte {
+    Photo,
+    Texte,
+    PostIt,
+    Membrane,
+    Fleche,
+    Dossier,
+}
+
 impl Store {
     /// Les flèches que la sélection retient, dans l'ordre du document.
     ///
@@ -155,6 +166,42 @@ impl Store {
                 .filter(|f| self.selected_folder_ids.contains(&f.id))
                 .collect()
         })
+    }
+
+    /// **Ce qui est choisi, et sa sorte**, sur le tableau actif : ce qu'une suppression emportera (🐞 591).
+    pub fn sortes_choisies(&self) -> Vec<(String, Sorte)> {
+        use crate::types::Annotation as A;
+        let photos = self.active_board().into_iter().flat_map(|b| &b.images);
+        let photos = photos
+            .filter(|i| self.selected_image_ids.contains(&i.id))
+            .map(|i| (i.id.clone(), Sorte::Photo));
+        let notes = self.annotations_choisies(|_| true).into_iter().map(|a| {
+            let sorte = match a {
+                A::Text { .. } => Sorte::Texte,
+                A::Sticky { .. } => Sorte::PostIt,
+                A::Membrane { .. } => Sorte::Membrane,
+                A::Arrow { .. } => Sorte::Fleche,
+            };
+            (a.id().to_string(), sorte)
+        });
+        let dossiers = self.dossiers_choisis().into_iter();
+        let dossiers = dossiers.map(|f| (f.id.clone(), Sorte::Dossier));
+        photos.chain(notes).chain(dossiers).collect()
+    }
+
+    /// Les sortes de ceux qui ne sont plus sur ce tableau.
+    pub fn sortes_parties(&self, tableau: &str, avant: &[(String, Sorte)]) -> Vec<Sorte> {
+        let Some(b) = self.board(tableau) else {
+            return Vec::new();
+        };
+        let restent: std::collections::HashSet<&str> = (b.images.iter().map(|i| i.id.as_str()))
+            .chain(b.annotations.iter().map(crate::types::Annotation::id))
+            .chain(b.folders.iter().map(|f| f.id.as_str()))
+            .collect();
+        let partis = avant
+            .iter()
+            .filter(|(id, _)| !restent.contains(id.as_str()));
+        partis.map(|(_, sorte)| *sorte).collect()
     }
 
     /// Les annotations choisies de cette sorte, dans l'ordre du document.

@@ -17,7 +17,7 @@ use glucose_core::types::Contour;
 pub const LARGE: (f32, f32) = (660.0, 90.0);
 const SOUS_ELLE: f32 = 14.0;
 /// Une case large, et où la première commence dans la plaque.
-const CASE: f32 = 104.0;
+pub(super) const CASE: f32 = 104.0;
 pub(super) const MARGE: f32 = 18.0;
 /// La hauteur de la rangée étroite ; chaque case en prend un sixième de la largeur.
 const ETROITE: f32 = 66.0;
@@ -102,6 +102,17 @@ pub fn prise_au_bas(ui: &UiState) -> f32 {
     (points + couleurs) * ui.scale()
 }
 
+/// **Ce que « Supprimer » prend au-dessus de la rangée étroite**, en pixels : les barres qui se posent là montent au-dessus de lui. Un
+/// tiroir ouvert lui laisse sa colonne, et l'englobe.
+pub(in crate::ui) fn supprimer_au_dessus(ui: &UiState) -> f32 {
+    let seul = (ui.neuve.as_ref()).is_some_and(|n| n.etroite && n.choisi && !n.couleurs);
+    if seul && prise_au_bas(ui) > 0.0 {
+        ETROITE * ui.scale()
+    } else {
+        0.0
+    }
+}
+
 /// La plaque, dans une fenêtre de cette taille.
 fn plaque(ui: &UiState, (l, h): (f32, f32)) -> Option<Boite> {
     let etroite = ui.neuve.as_ref()?.etroite;
@@ -147,27 +158,36 @@ pub fn placer(store: &Store, ui: &UiState, typo: &Typography, ecran: (f32, f32))
     } else {
         MARGE * s
     };
+    // Étroite, la première colonne est à « Supprimer », jusque sous le tiroir.
+    let colonne = if neuve.etroite {
+        (ecran.0 - ui.marges.gauche - ui.marges.droite) / 6.0
+    } else {
+        0.0
+    };
     if neuve.couleurs {
-        let l = plaque.2 - 2.0 * bord;
-        cases.extend(choix::ouvert(
-            store,
-            ui,
-            (plaque.0 + bord, plaque.1, l, couleurs),
-        ));
+        let (x, droite) = (
+            plaque.0 + bord + colonne,
+            if neuve.etroite {
+                ui.marges.droite
+            } else {
+                bord
+            },
+        );
+        let l = plaque.0 + plaque.2 - droite - x;
+        cases.extend(choix::ouvert(store, ui, (x, plaque.1, l, couleurs)));
     }
     let (debut, pas, haut, hauteur) = if neuve.etroite {
+        let (gauche, haut, hauteur) = (ui.marges.gauche, plaque.1 + couleurs, ETROITE * s);
         if neuve.choisi {
-            // Les gestes du choix prennent les places du milieu, par la droite.
-            for (place, dite) in (1..5)
-                .rev()
-                .zip(choix::etroits(store, ui).into_iter().rev())
-            {
+            // Les gestes du choix prennent les places du milieu, par la droite ; « Entourer » garde la sienne.
+            let gestes = choix::etroits(store, ui).into_iter().rev();
+            for (place, dite) in (1..4).rev().zip(gestes) {
                 six[place] = dite;
             }
+            let boite = (gauche, haut - hauteur, colonne, hauteur);
+            cases.push(Case::dite(choix::supprimer(), boite, Forme::Haute));
         }
-        let (gauche, droite) = (ui.marges.gauche, ui.marges.droite);
-        let pas = (ecran.0 - gauche - droite) / 6.0;
-        (gauche, pas, plaque.1 + couleurs, ETROITE * s)
+        (gauche, colonne, haut, hauteur)
     } else {
         let (x, y) = (plaque.0 + bord, plaque.1 + couleurs);
         let ligne = if neuve.choisi { LIGNE * s } else { 0.0 };

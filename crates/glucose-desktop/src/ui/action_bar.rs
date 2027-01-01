@@ -247,7 +247,12 @@ impl ActionBar {
     /// barres du dessus se posent.
     fn ailleurs(screen: Visible, s: f32) -> Self {
         Self {
-            rect: (screen.w / 2.0, screen.h - GAP * s, 0.0, 0.0),
+            rect: (
+                screen.w / 2.0,
+                screen.h - screen.supprimer - GAP * s,
+                0.0,
+                0.0,
+            ),
             count_label: String::new(),
             separator_x: 0.0,
             rangee: 0.0,

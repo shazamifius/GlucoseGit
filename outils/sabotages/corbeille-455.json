@@ -282,8 +282,8 @@
  {
   "nom": "455 — le bouton défait un rangement",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "Bouton::Remettre => crate::commandes::Commande::Enregistrer,",
-  "apres": "Bouton::Remettre => crate::commandes::Commande::DefaireLeRangement,",
+  "avant": "Bouton::Remettre => _ = self.executer(C::Enregistrer),",
+  "apres": "Bouton::Remettre => _ = self.executer(C::DefaireLeRangement),",
   "cmd": [
    "bash",
    "outils/borne.sh",
