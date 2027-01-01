@@ -1,0 +1,33 @@
+[
+ {
+  "nom": "708 — un nom composé ne se retrouve que s'il commence",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "            .any(|(i, _)| !t[..i].ends_with(|c: char| c.is_alphanumeric()))",
+  "apres": "            .any(|(i, _)| i == 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chercher_708"
+  ]
+ },
+ {
+  "nom": "708 — un milieu de mot compte pour un début",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "            .any(|(i, _)| !t[..i].ends_with(|c: char| c.is_alphanumeric()))",
+  "apres": "            .next().is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "palette",
+   "chercher"
+  ]
+ }
+]

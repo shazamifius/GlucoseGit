@@ -422,3 +422,48 @@ fn index_704_un_grand_document_se_lit_pendant_qu_on_ecrit() {
     }
     assert!(dit(&app).starts_with("17 résultats."), "{}", dit(&app));
 }
+
+/// **L'interface neuve ne perd aucun bouton de l'ancienne barre** : le mot écrit dessus, tapé dans « Chercher », nomme sa fonction, au
+/// PC et au téléphone, rien de choisi comme quelque chose de choisi. Tous ceux qui manquent se disent d'un coup.
+#[test]
+fn chercher_708_chaque_bouton_de_l_ancienne_barre_se_tape() {
+    use crate::commandes::barre::{du_bouton, Chemin};
+    let ancienne = GlucoseApp::new();
+    let typo = &ancienne.renderer.typography;
+    let barre = crate::ui::boutons::layout_topbar(3000.0, &ancienne.ui, typo, 2);
+    let (mut manquent, mut vus) = (Vec::new(), 0);
+    for (telephone, choisi) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut app = app();
+        app.ui.neuve = Some(Default::default());
+        app.ui.documents_ranges = telephone;
+        app.store.clear_selection();
+        if choisi {
+            app.store.set_selected_annotation_ids(vec!["pres".into()]);
+        }
+        app.executer(Commande::Chercher);
+        for b in &barre.buttons {
+            let Chemin::Commande(voulue) = du_bouton(&b.action) else {
+                assert_eq!(b.nom, "Trans-domaines", "le seul qui n'est pas fait");
+                continue;
+            };
+            if !app.s_applique(voulue) {
+                // Un seul texte choisi : le bouton aussi répond qu'il n'y a rien à ranger.
+                assert_eq!((b.nom, choisi), ("Ranger", true));
+                continue;
+            }
+            ecrire(&mut app, b.nom);
+            let dites = etat(&app).fonctions;
+            let montrees = fonctions(&app).len();
+            vus += 1;
+            if !dites.iter().take(montrees).any(|c| *c == voulue) {
+                let dites: Vec<_> = dites.iter().map(|c| c.nom()).collect();
+                manquent.push(format!(
+                    "« {} » (téléphone {telephone}, choisi {choisi}) : {dites:?}",
+                    b.nom
+                ));
+            }
+        }
+    }
+    assert!(vus > 60, "{vus} boutons tapés");
+    assert!(manquent.is_empty(), "{}", manquent.join("\n"));
+}
