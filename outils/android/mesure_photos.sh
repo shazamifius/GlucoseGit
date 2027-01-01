@@ -6,6 +6,8 @@
 # les durées, les captures, et la mémoire libre du téléphone.
 # `DERRIERE=30` : quitte Glucose trente secondes et y revient, deux fois (574).
 # `VISE="x y"` : la photo où l'on entre, une fois tout cadré (regarder `entrer.png` : un vide ne mesure rien).
+# `RETOURS=6` : seulement le retour sur cette photo, six fois, à l'image près : l'heure de chaque image posée, lue dans SurfaceFlinger.
+# Une capture prend un quart de seconde, une entière quand le processeur travaille : elle ne départage pas deux versions.
 #   bash outils/android/mesure_photos.sh <document.glucose> <dossier des sorties>
 set -u
 doc=$(realpath "$1"); mkdir -p "$2"; D=$(realpath "$2"); ici=$(cd "$(dirname "$0")" && pwd); A=com.glucose.app; F=/data/data/$A/files/glucose
@@ -48,6 +50,16 @@ derriere() { avant=$D/quittee.raw; T adb exec-out screencap > "$avant" 2>/dev/nu
 retour() { suivre lancer; avant=; rm -f "$D/quittee.raw"; }
 avant=
 echo "document : $(($(stat -c %s "$doc") / 1000000)) Mo ; téléphone : $(sh_ "awk '/^MemTotal/{print int(\$2/1024)}' /proc/meminfo") Mo"
+# Combien d'images après le retour, la première et la dernière, en millisecondes depuis l'ordre : sans rien à changer, Glucose ne dessine pas.
+retours() {
+  local i t; for i in $(seq "$RETOURS"); do sh_ input keyevent 3; sleep "${DERRIERE:-30}"
+    t=$(sh_ "dumpsys SurfaceFlinger --latency-clear; cut -d' ' -f1 /proc/uptime; am start -n $A/.MainActivity > /dev/null" | grep -E '^[0-9]+\.[0-9]+$' | head -1); sleep 7
+    sh_ "dumpsys SurfaceFlinger --list | grep '$A' | sed 's/^RequestedLayerState{//; s/}*\$//; s/ [a-zA-Z]*=.*//' | while read -r l; do for n in \"\$l\" \"\${l#* }\"; do echo \"# \$n\"; dumpsys SurfaceFlinger --latency \"\$n\" < /dev/null; done; done" > "$D/images-$i.txt"
+    awk -v t="$t" -v i="$i" 'NF == 3 && $2 > 0 && $2 < 9e18 { m = $2 / 1e6 - t * 1000; if (m < 0) next; n++; if (!a || m < a) a = m; if (m > z) z = m } END { printf "retour %d : %d images, la première à %d ms, la dernière à %d ms\n", i, n, a, z }' "$D/images-$i.txt"
+    grep -qE "^[0-9]+\s[1-9]" "$D/images-$i.txt" || { echo "Pas joué : SurfaceFlinger ne rend aucune image"; break; }
+  done
+}
+[ -n "${RETOURS:-}" ] && { SUIVI=8 ouvrir > /dev/null; SUIVI=8 cadrer > /dev/null; SUIVI=8 entrer > /dev/null; T capture "$D/entrer.png" > /dev/null 2>&1; retours; exit; }
 temps ouvrir ouvrir; temps cadrer cadrer; temps entrer entrer; temps revenir cadrer
 # Quitter Glucose et y revenir, sur le tableau entier puis sur une photo (574) : son poids derrière, et le retour net.
 [ -n "${DERRIERE:-}" ] && { temps derriere derriere; temps retour retour; temps entrer2 entrer; temps derriere2 derriere; temps retour2 retour; }
