@@ -383,7 +383,7 @@ impl Rythme {
     /// connaît, puisque c'est elle qui la pose.
     ///
     /// Et c'est ce qui rend « attendre le systeme » décisif : une attente chez le système **alors
-    /// qu'une image était due** veut dire que Windows tenait le fil de Glucose, et non que
+    /// qu'une image était due** veut dire que le système tenait le fil de Glucose, et non que
     /// personne ne demandait rien.
     ///
     /// À appeler **avant** [`Self::presentee`], qui oublie la présentation précédente. Après
