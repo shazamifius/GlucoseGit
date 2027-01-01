@@ -404,8 +404,8 @@
  {
   "nom": "732 — quitté, il tait l'IA qui peut encore entrer",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "true => qui::UNE_IA_PEUT,\n            false if sien",
-  "apres": "true if sien.is_none() => qui::UNE_IA_PEUT,\n            _ if sien",
+  "avant": "let titre = match une_ia {",
+  "apres": "let titre = match une_ia && sien.is_none() {",
   "cmd": [
    "nix",
    "develop",
