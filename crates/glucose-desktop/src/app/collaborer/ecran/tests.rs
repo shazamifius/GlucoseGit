@@ -210,6 +210,10 @@ fn partager_708_chaque_phrase_se_lit_en_entier() {
     ] {
         groupes.extend(dit.groupes);
     }
+    for g in &groupes {
+        let large = typo.measure_text(g.nom, 12.5, crate::typography::Face::Regular);
+        assert!(large.0 <= 360.0 - 2.0 * 22.0, "« {} » : {}", g.nom, large.0);
+    }
     for l in groupes.iter().flat_map(|g| &g.lignes) {
         let large = typo
             .measure_text(&l.phrase, 12.5, crate::typography::Face::Regular)
@@ -253,6 +257,14 @@ fn partager_737_le_code_qui_peut_tout_le_dit_d_abord() {
     assert!(avant.contains(&mene) && apres.contains(&cree));
     let mut deux_fois = avant.iter().zip(&apres);
     assert!(!deux_fois.any(|(a, b)| *a == mene && *b == cree));
+}
+
+/// Une heure que la salle ne connaît pas ne se dit pas ; ce qu'il peut faire, si.
+#[test]
+fn partager_737_sans_heure_la_ligne_dit_le_reste() {
+    let app = administre(vec![appareil("Mamie", "lit", false, 0)]);
+    let dit = app.dire_le_partage();
+    assert_eq!(dit.groupes[0].lignes[0].phrase, "Regarde");
 }
 
 /// **Le titre dit qui a accès**, présent ou non ; l'appareil d'ici ne se compte pas, et le même nom ne compte qu'une fois.

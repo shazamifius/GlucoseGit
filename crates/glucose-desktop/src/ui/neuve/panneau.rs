@@ -141,11 +141,15 @@ fn du_document(store: &Store, ui: &UiState) -> Vec<Groupe> {
         ),
     ];
     if ui.neuve.as_ref().is_some_and(|n| n.se_jette) {
+        let phrase = match ui.documents_ranges {
+            true => "Il va parmi les jetés ; on peut le reprendre.",
+            false => "À la corbeille de l'ordinateur. Il se reprend.",
+        };
         celui_ci.push(ligne(
             MenuAction::JeterLeDocument,
             IconType::Trash,
             "Jeter ce document",
-            "Il va à la corbeille ; on peut le reprendre.",
+            phrase,
         ));
     }
     vec![

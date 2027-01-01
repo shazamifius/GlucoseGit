@@ -57,7 +57,10 @@ fn jeter_732_le_document_ouvert_part_et_revient() {
     }
     assert!(!chemin.exists() && app.project_path.is_none());
     let (dit, rangees) = liste(&app);
-    assert!(dit.starts_with("« Vacances » est à la corbeille."), "{dit}");
+    assert!(
+        dit.starts_with("« Vacances » est à la corbeille de l'ordinateur."),
+        "{dit}"
+    );
     assert!(!rangees.contains(&"Vacances".to_string()), "{rangees:?}");
     assert!(rangees.contains(&"Reprendre « Vacances »".to_string()));
     app.repondre_a_la_question(Some(REPRENDRE));

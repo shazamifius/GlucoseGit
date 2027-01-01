@@ -352,5 +352,35 @@
    "--",
    "partager_7"
   ]
+ },
+ {
+  "nom": "PARTAGER — une heure inconnue se dit de nouveau « il y a 20819 j »",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+  "avant": "(vu > 0).then(",
+  "apres": "(vu < u64::MAX).then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_7"
+  ]
+ },
+ {
+  "nom": "PARTAGER — hier se compte en jours",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+  "avant": "1440..=2879 =>",
+  "apres": "1440..=1440 if false =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_7"
+  ]
  }
 ]

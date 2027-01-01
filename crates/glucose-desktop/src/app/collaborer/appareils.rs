@@ -62,14 +62,16 @@ pub(super) fn nom(a: &Appareil) -> String {
     })
 }
 
-pub(super) fn depuis(maintenant: u64, vu: u64) -> String {
+/// Quand on l'a vu, en mots ; rien si la salle ne le sait pas : un zéro se lisait « il y a 20819 j ».
+pub(super) fn vu(maintenant: u64, vu: u64) -> Option<String> {
     let minutes = maintenant.saturating_sub(vu) / 60_000;
-    match minutes {
-        0 => "à l'instant".into(),
-        1..=59 => format!("il y a {minutes} min"),
-        60..=1439 => format!("il y a {} h", minutes / 60),
-        _ => format!("il y a {} j", minutes / 1440),
-    }
+    (vu > 0).then(|| match minutes {
+        0 => "vu à l'instant".into(),
+        1..=59 => format!("vu il y a {minutes} min"),
+        60..=1439 => format!("vu il y a {} h", minutes / 60),
+        1440..=2879 => "vu hier".into(),
+        _ => format!("vu il y a {} j", minutes / 1440),
+    })
 }
 
 fn ligne(a: &Appareil, maintenant: u64) -> String {
@@ -78,19 +80,18 @@ fn ligne(a: &Appareil, maintenant: u64) -> String {
         "ecrit" => "travaille",
         _ => "regarde",
     };
-    let la = if a.banni {
-        "accès fermé".into()
-    } else if a.en_ligne {
-        "en ligne".into()
-    } else {
-        format!("vu {}", depuis(maintenant, a.vu))
+    let la = match a.banni {
+        true => Some("accès fermé".into()),
+        false if a.en_ligne => Some("en ligne".into()),
+        false => vu(maintenant, a.vu),
     };
+    let la = la.map_or_else(String::new, |la| format!(", {la}"));
     let ia = match a.ia {
         1 => ", demande à brancher une IA",
         2 => ", IA autorisées",
         _ => "",
     };
-    format!("• {} — {grade}, {la}{ia}", nom(a))
+    format!("• {} — {grade}{la}{ia}", nom(a))
 }
 
 /// **La page** : le texte et les boutons. Pure.

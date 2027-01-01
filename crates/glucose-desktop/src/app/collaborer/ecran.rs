@@ -126,7 +126,7 @@ impl GlucoseApp {
         let mut suite = a_plusieurs;
         suite.push(self.la_ligne_des_ia());
         let mut groupes = vec![
-            groupe("Ils voient la suite, et cela se reprend", suite),
+            groupe("Ils voient ce que tu changes, et tu peux arrêter.", suite),
             une_copie(),
         ];
         if une_ia {
@@ -174,10 +174,7 @@ impl GlucoseApp {
             l.phrase = "Une copie, qui ne se reprend pas.".into();
         }
         une_copie.insert(0, self.la_ligne_des_ia());
-        let mut groupes = vec![groupe(
-            "Qui y a accès. Touche un nom pour le retirer.",
-            gens,
-        )];
+        let mut groupes = vec![groupe("Touche un nom pour changer son accès.", gens)];
         if gere {
             groupes.push(les_codes(cp));
         }
