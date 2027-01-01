@@ -420,6 +420,24 @@
   ]
  },
  {
+  "nom": "732 — quitté, il dit que les autres voient ce qu'on change",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "            Some(_) => \"\",\n",
+  "apres": "            Some(_) => \"Ils voient ce que tu changes, et tu peux arrêter.\",\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
   "nom": "732 — les Glucose sans nom cachent l'IA",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
   "avant": "[] if sans_nom_seuls =>",

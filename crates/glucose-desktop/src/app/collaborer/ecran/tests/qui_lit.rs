@@ -79,6 +79,8 @@ fn partager_732_le_panneau_ne_cache_aucun_lecteur() {
             }
             if etat == Partage::Quitte {
                 assert!(!dit.phrase.contains("ne part plus"), "{cas}");
+                let ils_voient = dit.groupes.iter().any(|g| g.nom.contains("Ils voient"));
+                assert!(!ils_voient, "{cas}");
                 assert!(mots(&dit).contains(&"Y revenir"), "{cas}");
             }
             let large = typo.measure_text(&dit.phrase, 12.5, Face::Regular).0;

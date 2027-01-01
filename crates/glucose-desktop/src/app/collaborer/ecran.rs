@@ -104,6 +104,10 @@ impl GlucoseApp {
             (false, false) if une_ia => "Tu peux lui fermer la porte, plus bas.",
             (false, false) => "Rien ne part avant que tu aies choisi.",
         };
+        let ce_qu_ils_voient = match sien {
+            Some(_) => "",
+            None => "Ils voient ce que tu changes, et tu peux arrêter.",
+        };
         let a_plusieurs = if let Some(code) = sien {
             let phrase = match code.peut_administrer() {
                 true => "De là, tu peux aussi arrêter ce partage.",
@@ -134,10 +138,7 @@ impl GlucoseApp {
         };
         let mut suite = a_plusieurs;
         suite.push(self.la_ligne_des_ia());
-        let mut groupes = vec![
-            groupe("Ils voient ce que tu changes, et tu peux arrêter.", suite),
-            une_copie(),
-        ];
+        let mut groupes = vec![groupe(ce_qu_ils_voient, suite), une_copie()];
         if une_ia {
             let phrase = "Sa porte se ferme ; rien n'est effacé.";
             groupes.push(groupe("", vec![arreter(effacer::FERMER_LA_PORTE, phrase)]));
