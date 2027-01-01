@@ -304,5 +304,23 @@
    "--",
    "effacer_503"
   ]
+ },
+ {
+  "nom": "732 — couché, le panneau sort de l'écran",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "const COLONNES: usize = 3;",
+  "apres": "const COLONNES: usize = 1;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
  }
 ]

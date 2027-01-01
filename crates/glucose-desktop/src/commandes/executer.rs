@@ -41,6 +41,7 @@ impl GlucoseApp {
         match commande {
             // Les documents, puis ses couches, faits à part (le cliquet des 80 lignes).
             C::NouveauDocument | C::OuvrirUnDocument => self.sur_les_documents(commande),
+            C::JeterLeDocument => self.sur_les_documents(commande),
             C::Enregistrer | C::EnregistrerSous | C::Exporter => self.sur_les_documents(commande),
             C::ImporterDesImages | C::ImporterDesFichiers => self.sur_les_documents(commande),
             C::DossierDuDisque | C::NouvelOnglet => self.sur_les_documents(commande),
@@ -236,6 +237,7 @@ impl GlucoseApp {
         match commande {
             Commande::NouveauDocument => self.nouveau_document(),
             Commande::OuvrirUnDocument => self.choisir_un_document(),
+            Commande::JeterLeDocument => self.jeter_ce_document(),
             Commande::Enregistrer => self.enregistrer_depuis_le_menu(),
             Commande::EnregistrerSous => self.enregistrer_sous_depuis_le_menu(),
             Commande::Exporter => self.export_board(),

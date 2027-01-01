@@ -174,7 +174,10 @@ impl GlucoseApp {
             l.phrase = "Une copie, qui ne se reprend pas.".into();
         }
         une_copie.insert(0, self.la_ligne_des_ia());
-        let mut groupes = vec![groupe("Qui y a accès", gens)];
+        let mut groupes = vec![groupe(
+            "Qui y a accès. Touche un nom pour le retirer.",
+            gens,
+        )];
         if gere {
             groupes.push(les_codes(cp));
         }

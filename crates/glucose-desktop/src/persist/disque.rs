@@ -110,6 +110,8 @@ pub struct Disque {
     /// **Les documents du téléphone** (DOCUMENTS-1) : là où un travail sans nom se range
     /// d'office quand on le quitte. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub documents: PathBuf,
+    /// Le dernier document jeté, qui se reprend de la liste (fiche 732).
+    pub jete: Option<super::documents::jeter::DernierJete>,
     /// Ceux qu'une autre application a donnés et qui ne se sont pas encore ouverts : l'original est chez elle (🐞 332).
     pub recus: std::collections::HashSet<PathBuf>,
     /// **Ce qui part par la feuille de partage** (PARTAGE-2) : un export, une image enregistrée
@@ -199,6 +201,7 @@ impl Disque {
             sortie: None,
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
+            jete: None,
             recus: Default::default(),
             partages: PathBuf::new(),
             raccourcis: PathBuf::new(),

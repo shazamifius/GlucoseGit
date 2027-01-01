@@ -161,16 +161,14 @@ fn test_popup_1_rien_ne_passe_sous_le_voile() {
     );
 }
 
-/// **« Supprimer » laisse l'évidence à « Annuler »** : Entrée, frappée par réflexe, ne
+/// **« Effacer » laisse l'évidence à « Annuler »** : Entrée, frappée par réflexe, ne
 /// détruit rien (le motif de dialogue du W3C).
 #[test]
 fn test_popup_1_entree_ne_supprime_rien() {
     let mut app = GlucoseApp::new();
-    let chemin = std::path::PathBuf::from("inexistant.glucose");
-    app.gerer_un_document(chemin.clone());
-    repondre(&mut app, Reponse::Choix(2));
-    let Some((question, Suite::Supprimer(_))) = &app.ui.question else {
-        panic!("la question de la suppression");
+    app.repondre_aux_jetes(&[], Reponse::Choix(1_000_002));
+    let Some((question, Suite::ViderLesJetes)) = &app.ui.question else {
+        panic!("la question qui efface");
     };
     assert_eq!(
         crate::ui::question::reponse_en_evidence(question),

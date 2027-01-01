@@ -562,8 +562,8 @@
  {
   "nom": "708 — couché, le panneau sort de l'écran",
   "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
-  "avant": "let serre = haute(false) > place;",
-  "apres": "let serre = haute(false) > place && ui.zen;",
+  "avant": "let serre = haute(false, 1) > place;",
+  "apres": "let serre = haute(false, 1) > place && ui.zen;",
   "cmd": [
    "bash",
    "outils/borne.sh",

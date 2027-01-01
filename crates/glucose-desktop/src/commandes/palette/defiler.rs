@@ -113,8 +113,11 @@ impl GlucoseApp {
         let places = tiennent(q, titre, &self.renderer.typography, ecran, echelle);
         // La liste des documents finit par « Annuler », une recherche par « Allumer les 25 », puis par les fonctions qu'elle nomme
         // (fiche 666) ; « plus haut » et « plus bas » prennent chacune une place.
-        let finit = avant.but == But::Ouvrir || chercher::a_allumer(avant).is_some();
-        let libres = places.saturating_sub(usize::from(finit) + avant.fonctions.len());
+        let finit = match avant.but {
+            But::Ouvrir => self.au_bas_de_la_liste().len(),
+            _ => usize::from(chercher::a_allumer(avant).is_some()),
+        };
+        let libres = places.saturating_sub(finit + avant.fonctions.len());
         // Dans une recherche, les noms des membranes prennent aussi la leur.
         let (toutes, la_plus_haute) = match avant.but {
             But::Chercher => (

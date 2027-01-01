@@ -501,8 +501,8 @@
  },
  {
   "nom": "RECENTS-3 — Un document supprimé reste épinglé",
-  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
-  "avant": "                    self.disque.recents.oublier(chemin);\n",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "        self.disque.recents.oublier(chemin);\n",
   "apres": "",
   "cmd": [
    "bash",

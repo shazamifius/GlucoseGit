@@ -89,9 +89,9 @@
  },
  {
   "nom": "RECENTS-2 — « Parcourir ce PC… » au téléphone",
-  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
-  "avant": "true => (\"Annuler\".into(), Reponse::Annuler),",
-  "apres": "true => (\"Parcourir ce PC…\".into(), ouvrir::PARCOURIR),",
+  "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+  "avant": "rangees.push((\"Annuler\".into(), Reponse::Annuler));\n            return",
+  "apres": "rangees.push((\"Parcourir ce PC…\".into(), PARCOURIR));\n            return",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -110,9 +110,9 @@
   ]
  },
  {
-  "nom": "RECENTS-2 — l'appui long gère au bureau",
+  "nom": "RECENTS-2 — un document introuvable se gère",
   "fichier": "crates/glucose-desktop/src/commandes/palette/ouvrir.rs",
-  "avant": ".filter(|_| self.ui.documents_ranges)?;",
+  "avant": ".filter(|d| d.sorte != Sorte::Introuvable)?;",
   "apres": ".filter(|_| true)?;",
   "cmd": [
    "bash",

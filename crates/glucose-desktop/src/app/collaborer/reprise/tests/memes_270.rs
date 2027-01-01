@@ -155,7 +155,7 @@ fn rejoint_272_un_autre_document_ouvert_pendant_le_retour_n_y_entre_pas() {
         match quoi {
             "ouvert" => app.open_from(prive),
             "vierge" => app.adopter_un_document_vierge(),
-            "supprimé" => app.supprimer_le_document(&chemin),
+            "supprimé" => app.jeter_le_document(&chemin),
             _ => {
                 let e = app.disque.ecriture.as_ref().unwrap();
                 e.faire_tomber(crate::persist::scribe::chute::Lieu::Tour, usize::MAX);

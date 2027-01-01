@@ -326,7 +326,7 @@ impl GlucoseApp {
             Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
             Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
-            Suite::Supprimer(chemin) => self.repondre_a_la_suppression(&chemin, oui),
+            Suite::Jetes(_) | Suite::ViderLesJetes => self.suivre_les_jetes(suite, reponse),
             Suite::Fermer(apres) => self.repondre_a_la_fermeture(reponse, apres),
             Suite::Laisser(ensuite) => self.repondre_au_depart(reponse, ensuite),
             Suite::MiseAJour(proposition) if oui => self.preparer_la_mise_a_jour(proposition),
@@ -395,14 +395,6 @@ impl GlucoseApp {
     fn ajouter_le_choisi(&mut self, chemins: &[std::path::PathBuf], reponse: Reponse) {
         if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {
             self.ajouter_un_document(chemin);
-        }
-    }
-
-    /// Supprimer un document ; y renoncer rend la liste.
-    fn repondre_a_la_suppression(&mut self, chemin: &std::path::Path, oui: bool) {
-        match oui {
-            true => self.supprimer_le_document(chemin),
-            false => self.choisir_un_document(),
         }
     }
 

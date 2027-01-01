@@ -39,6 +39,8 @@ pub struct Neuve {
     /// Où il est rangé, en une phrase.
     pub lieu: String,
     pub defaire: bool,
+    /// Il y a un document à jeter.
+    pub se_jette: bool,
     /// Combien de réponses l'attendent (`app/non_lus.rs`).
     pub reponses: usize,
     /// Quelque chose est choisi : ses gestes ont leur ligne ([`choix`]).

@@ -50,9 +50,9 @@ fn sont_la(noms: &[String]) -> String {
 
 fn ligne_de((rang, a): (usize, &Appareil), moi: &str, maintenant: u64) -> Ligne {
     let (fait, icone) = match a.grade.as_str() {
-        "admin" => ("peut tout", IconType::Lock),
-        "ecrit" => ("écrit", IconType::Crayon),
-        _ => ("regarde", IconType::Oeil),
+        "admin" => ("Peut tout", IconType::Lock),
+        "ecrit" => ("Écrit", IconType::Crayon),
+        _ => ("Regarde", IconType::Oeil),
     };
     let quand = match a.en_ligne {
         true => "là, maintenant".to_string(),

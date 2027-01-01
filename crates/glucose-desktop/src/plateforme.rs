@@ -34,6 +34,7 @@ pub mod clavier;
     all(unix, not(any(target_os = "macos", target_os = "android")))
 ))]
 pub mod copies;
+pub mod corbeille;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub mod dbus;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]

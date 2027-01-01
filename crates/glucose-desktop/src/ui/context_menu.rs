@@ -105,6 +105,8 @@ pub enum MenuAction {
     NouveauDocument,
     /// Un autre document : le sélecteur de fichiers, ou la liste du téléphone (fiche 56).
     OuvrirUnDocument,
+    /// Dans le menu du nom, s'il y a quelque chose à jeter (fiche 732).
+    JeterLeDocument,
     /// Entrer dans le mode référence, ou en sortir (fiche 51 § 5).
     ModeReference,
     /// Passer en plein écran, ou en sortir (FENETRE-1, fiche 120).

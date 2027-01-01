@@ -250,7 +250,7 @@ fn partager_732_toucher_quelqu_un_vise_le_bon() {
     let gens = &dit.groupes[0].lignes;
     let noms: Vec<_> = gens.iter().map(|l| l.mot.as_str()).collect();
     assert_eq!(noms, ["Léa", "Mamie"]);
-    assert_eq!(gens[0].phrase, "écrit · là, maintenant");
+    assert_eq!(gens[0].phrase, "Écrit · là, maintenant");
     let MenuAction::Partage(vers_lea) = gens[0].action else {
         panic!("une réponse");
     };
@@ -281,6 +281,37 @@ fn partager_732_beaucoup_de_monde_laisse_la_place_des_codes() {
     );
     let p = p.expect("le panneau");
     assert!(!p.serre && p.boite.1 >= 0.0, "{:?}", p.boite);
+    // Couché, il manque de hauteur : ses lignes passent côte à côte, et rien ne sort de l'écran.
+    if let Some(n) = &mut app.ui.neuve {
+        n.etroite = true;
+    }
+    let couche = placer(
+        &app.store,
+        &app.ui,
+        app.ui.onglets.menu.as_ref(),
+        (850.0, 393.0),
+    );
+    let couche = couche.expect("le panneau");
+    assert!(couche.boite.1 >= 0.0, "{:?}", couche.boite);
+    let lignes: Vec<_> = couche
+        .groupes
+        .iter()
+        .flat_map(|g| &g.lignes)
+        .map(|l| l.boite)
+        .collect();
+    for (i, a) in lignes.iter().enumerate() {
+        assert!(
+            a.0 + a.2 <= 850.0 && a.1 + a.3 <= 393.0 && a.2 >= 200.0,
+            "{a:?}"
+        );
+        let croise = |b: &(f32, f32, f32, f32)| {
+            a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+        };
+        assert!(
+            !lignes[..i].iter().any(croise),
+            "{a:?} en recouvre une autre"
+        );
+    }
 }
 
 /// **Un code qu'on donnerait pour rien ne s'offre pas** : la porte fermée aux nouveaux, la ligne qui la rouvre prend sa place.
@@ -415,10 +446,11 @@ fn images_732() {
     let Some(dossier) = std::env::var_os("GLUCOSE_IMAGES").map(std::path::PathBuf::from) else {
         return;
     };
+    let hier = crate::app::agents::a_present() * 1_000 - 86_400_000;
     let gens = || {
         vec![
             appareil("Léa", "ecrit", true, 5),
-            appareil("Mamie", "lit", false, 3),
+            appareil("Mamie", "lit", false, hier),
         ]
     };
     let foule = || {
@@ -452,7 +484,11 @@ fn images_732() {
         ),
     ];
     for (nom, mut app, menu) in scenes {
-        for (ou, l, h, etroite) in [("pc", 1_100u32, 860u32, false), ("tel", 400, 860, true)] {
+        for (ou, l, h, etroite) in [
+            ("pc", 1_100u32, 860u32, false),
+            ("tel", 400, 860, true),
+            ("couche", 850, 393, true),
+        ] {
             if let Some(n) = &mut app.ui.neuve {
                 n.etroite = etroite;
             }

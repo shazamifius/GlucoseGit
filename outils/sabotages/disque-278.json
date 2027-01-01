@@ -590,9 +590,9 @@
   },
   {
     "nom": "Un document supprimé lègue ses photos",
-    "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
-    "avant": "                    crate::persist::scribe::abri::oublier(&frappe);\n",
-    "apres": "                    let _ = frappe;\n",
+    "fichier": "crates/glucose-desktop/src/persist/documents/jeter.rs",
+    "avant": "let fait = match retenu {",
+    "apres": "let fait = match false && retenu {",
     "cmd": [
       "bash",
       "outils/borne.sh",

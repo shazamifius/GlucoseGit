@@ -258,8 +258,10 @@ fn neuve_708_le_panneau_tient_et_se_touche() {
         let mut bas = y;
         for ligne in lignes {
             let b = ligne.boite;
+            // Couché, deux lignes peuvent être côte à côte.
+            let apres = b.1 >= bas || (b.0 > x && b.1 + b.3 >= bas);
             assert!(
-                b.3 >= 48.0 && b.1 >= bas && b.1 + b.3 <= y + haut,
+                b.3 >= 48.0 && b.2 >= 200.0 && apres && b.1 + b.3 <= y + haut,
                 "{} à {l}",
                 ligne.mot
             );
