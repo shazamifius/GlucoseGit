@@ -22,7 +22,8 @@ fn neuve_741_recadrer_est_au_milieu() {
         }
         decider(&mut ui, &typo, &store, ecran);
         let r = placer(&store, &ui, &typo, ecran).expect("la rangée");
-        let milieu = r.cases[2..5].iter();
+        let six = &r.cases[r.cases.len() - 6..];
+        let milieu = six[1..4].iter();
         milieu.map(|c| (c.mot, c.active)).collect::<Vec<_>>()
     };
     let eteints = |mots: [&'static str; 3]| mots.map(|m| (m, false)).to_vec();

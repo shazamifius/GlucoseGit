@@ -118,14 +118,17 @@ impl GlucoseApp {
             .placement_aimante((wx, wy))
             .map_or((wx, wy), |f| (f.rect.left, f.rect.top));
         self.ui.placement.fantome = None;
-        if matches!(self.ui.active_tool, ActiveTool::Select | ActiveTool::Pan) {
+        if matches!(
+            self.ui.active_tool,
+            ActiveTool::Select | ActiveTool::Pan | ActiveTool::Plusieurs
+        ) {
             return false;
         }
         // Poser valide ce qu'on tapait, comme cliquer ailleurs, et avant la pose : `Ctrl+Z` les défait dans l'ordre (🐞 364).
         self.commit_editing();
         let (w, h) = NEW_CONTAINER_SIZE;
         match self.ui.active_tool {
-            ActiveTool::Select | ActiveTool::Pan => return false,
+            ActiveTool::Select | ActiveTool::Pan | ActiveTool::Plusieurs => return false,
             ActiveTool::Text => self.place_text_card(wx, wy),
             ActiveTool::Sticky => self.place_sticky(wx, wy),
             ActiveTool::Arrow => self.place_arrow(wx, wy),
@@ -488,7 +491,7 @@ mod tests {
     /// Les outils qui ne créent rien ne consomment pas le clic.
     #[test]
     fn test_select_and_pan_create_nothing() {
-        for tool in [ActiveTool::Select, ActiveTool::Pan] {
+        for tool in [ActiveTool::Select, ActiveTool::Pan, ActiveTool::Plusieurs] {
             let mut app = app_with_tool(tool);
             let before = app
                 .store

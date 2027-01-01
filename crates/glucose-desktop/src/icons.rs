@@ -76,6 +76,8 @@ pub enum IconType {
     Etincelle,
     Changer,
     Personnes,
+    /// Deux blocs l'un derrière l'autre, celui de devant coché : en choisir plusieurs (🐞 594).
+    Plusieurs,
 }
 
 pub fn draw_icon_scaled(

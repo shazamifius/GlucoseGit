@@ -253,7 +253,9 @@ impl GlucoseApp {
     /// **Le clic relâché touche-t-il une commande de vidéo ?** Rend `true` s'il en a actionné une. Tirer une poignée n'est pas un
     /// clic : elle mord parfois le bouton du son, et le suit jusqu'au lâcher. Touchée sans bouger, elle laisse le son répondre.
     pub(crate) fn toucher_une_video(&mut self) -> bool {
-        if self.resize_session.as_ref().is_some_and(|s| s.moved) {
+        // Sous « Plusieurs », la toucher la choisit : elle ne se lance pas (🐞 594).
+        let choisit = self.ui.active_tool == crate::ui::ActiveTool::Plusieurs;
+        if choisit || self.resize_session.as_ref().is_some_and(|s| s.moved) {
             return false;
         }
         let vp = self.store.viewport();

@@ -4,6 +4,7 @@
 use super::*;
 use crate::ui::action_bar::ActionBarClick;
 use crate::ui::couleurs::sommet_des_barres;
+use std::collections::BTreeSet;
 
 /// Ce qu'on peut avoir choisi : rien, un de chaque, plusieurs, des mélanges.
 const ETATS: [&[&str]; 10] = [
@@ -34,6 +35,7 @@ fn dans_chaque_etat(
             ui.scale_factor = s;
             ui.neuve = Some(Neuve {
                 couleurs: ouvert,
+                // Tout ce qui peut se montrer se montre.
                 ..Default::default()
             });
             decider(&mut ui, typo, &store, ecran);
@@ -113,6 +115,74 @@ fn neuve_591_entourer_ne_bouge_jamais() {
         let sans_choix = la(&vues[0].1);
         for (etat, r, ..) in &vues {
             assert_eq!(la(r), sans_choix, "{etat}");
+        }
+    }
+}
+
+/// **Chaque place du dessus a un seul sens** (🐞 594) : sous elle, le même mot, ou rien. Celle de « Texte » reste vide, pour toujours : une
+/// suppression ou un geste de plus s'y toucherait de mémoire.
+#[test]
+fn neuve_594_chaque_place_du_dessus_a_un_seul_sens() {
+    let typo = Typography::new();
+    for (points, etroite) in ECRANS {
+        for s in ECHELLES {
+            let mut la: [BTreeSet<&str>; 6] = Default::default();
+            for (etat, r, ..) in dans_chaque_etat(points, s, &typo) {
+                let premiere = r.cases[r.cases.len() - 6].boite;
+                let ouvert =
+                    etat.ends_with("true") && r.cases.iter().any(|c| c.mot == "Par défaut");
+                for (i, mots) in la.iter_mut().enumerate() {
+                    let milieu = (
+                        premiere.0 + (i as f32 + 0.5) * premiere.2,
+                        premiere.1 - premiere.3 / 2.0,
+                    );
+                    let case = sous(&r, milieu).flatten().map(|i| &r.cases[i]);
+                    // Le tiroir qu'on ouvre se pose par-dessus : ses couleurs, et rien d'autre.
+                    if let Some(c) = case.filter(|_| !ouvert || i == 0) {
+                        mots.insert(c.mot);
+                        let doigt = crate::theme::CIBLE_DU_DOIGT * s;
+                        let tient = c.boite.2 >= doigt && c.boite.3 >= doigt;
+                        assert!(tient || !etroite, "{etat} : « {} »", c.mot);
+                    }
+                }
+            }
+            if etroite {
+                let attendu = [
+                    &["Supprimer"][..],
+                    &[],
+                    &[],
+                    &[],
+                    &["Plusieurs"],
+                    &[],
+                ];
+                let attendu = attendu.map(|m| m.iter().copied().collect::<BTreeSet<_>>());
+                assert_eq!(la, attendu, "{points:?} à {s}");
+            }
+        }
+    }
+}
+
+/// **Rien de choisi et « Plusieurs » allumé** : le message et la minicarte se posent au-dessus de lui, comme des autres.
+#[test]
+fn neuve_594_rien_ne_couvre_plusieurs() {
+    for (points, etroite) in ECRANS {
+        for s in ECHELLES {
+            let (mut ui, store, typo, ecran) = allumee(points, s);
+            ui.active_tool = crate::ui::ActiveTool::Plusieurs;
+            decider(&mut ui, &typo, &store, ecran);
+            ui.show_toast("Geste annulé");
+            let r = la_rangee(&ui, &store, ecran);
+            let Some(c) = r.cases.iter().find(|c| c.mot == "Plusieurs") else {
+                assert!(!etroite, "{points:?} : il ne se montre pas");
+                continue;
+            };
+            assert!(c.active && etroite);
+            let pilule = ui
+                .pose_du_message(ecran, &store, &typo)
+                .expect("un message");
+            assert!(!se_touchent(pilule.pilule, c.boite), "{points:?} à {s}");
+            let carte = crate::ui::minimap::place(ui.ecran_visible(ecran), s).expect("la carte");
+            assert!(!se_touchent(carte, c.boite), "{points:?} à {s}");
         }
     }
 }

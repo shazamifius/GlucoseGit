@@ -69,6 +69,7 @@ impl GlucoseApp {
                 return;
             }
         }
+        self.finir_de_choisir();
         let selection = selection.clamped(&initial_text);
         // **Le passe d'une saisie ne se prolonge pas dans une autre** (TEXTE-UNDO-1). Sans
         // cet oubli, annuler dans une carte y reposerait le texte d'une carte precedente --

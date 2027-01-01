@@ -120,6 +120,7 @@ impl GlucoseApp {
                 pris.suite = Suite::Cadre;
                 let depart = pris.depart;
                 self.start_selection_box(depart.0, depart.1);
+                self.ajouter_si_plusieurs();
                 self.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
             }
             Suite::Cadre => {

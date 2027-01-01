@@ -428,7 +428,7 @@ pub(crate) fn bas_du_toast(
     let s = crate::theme::clamp_ui_scale(scale);
     match sous.and_then(|store| super::couleurs::sommet_des_barres(store, typo, (visible, scale))) {
         Some(sommet) => sommet - super::bas::AU_DESSUS * s,
-        None => visible.h - 28.0 * s,
+        None => visible.h - visible.au_dessus - 28.0 * s,
     }
 }
 

@@ -61,6 +61,7 @@ noeud.suivant : son nom ou sa touche
 normaliser.* : son nom ou sa touche
 nouveau-document : menu caché
 operateur.* : menu caché
+outil.plusieurs : son nom ou sa touche
 ouvrir : menu caché
 palette : menu caché
 plein-ecran : menu caché
@@ -159,6 +160,7 @@ noeud.suivant : son nom ou sa touche
 normaliser.* : son nom ou sa touche
 nouveau-document : menu caché
 operateur.* : menu caché
+outil.plusieurs : son nom ou sa touche
 ouvrir : menu caché
 palette : menu caché
 plein-ecran : n'existe pas au téléphone
@@ -259,6 +261,7 @@ normaliser.* : son nom ou sa touche
 operateur.* : menu caché
 outil.dossier : son nom ou sa touche
 outil.main : son nom ou sa touche
+outil.plusieurs : son nom ou sa touche
 outil.post-it : son nom ou sa touche
 outil.selection : son nom ou sa touche
 plein-ecran : menu caché

@@ -2,8 +2,8 @@
  {
   "nom": "567 — la consigne ne se dit pas",
   "fichier": "crates/glucose-desktop/src/ui/outil.rs",
-  "avant": "(self == Self::Arrow).then_some",
-  "apres": "(self == Self::Folder).then_some",
+  "avant": "Self::Arrow => Some(\"Glisse d'un texte à l'autre\"),",
+  "apres": "Self::Arrow => None,",
   "cmd": [
    "cargo",
    "test",

@@ -17,7 +17,7 @@
  {
   "nom": "DOIGT 654 — glisser choisit la membrane",
   "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
-  "avant": "// Ni un toucher : la membrane dont il a pressé le vide ne se choisit pas.\n                    self.cadre.vise = None;",
+  "avant": "// Ni un toucher : la membrane dont il a pressé le vide ne se choisit pas.\n                    self.cadre.oublier_le_toucher();",
   "apres": "",
   "cmd": [
    "cargo",
@@ -32,7 +32,7 @@
  {
   "nom": "DOIGT 654 — pincer choisit la membrane",
   "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
-  "avant": "self.toucher.appui = None;\n                self.cadre.vise = None;",
+  "avant": "self.toucher.appui = None;\n                self.cadre.oublier_le_toucher();",
   "apres": "self.toucher.appui = None;",
   "cmd": [
    "cargo",

@@ -27,8 +27,9 @@ pub struct Visible {
     pub minicarte_dessous: Option<f32>,
     /// Les gestes d'un choix et ses couleurs sont dans la rangée de l'interface neuve : leurs barres s'effacent.
     pub en_ligne: bool,
-    /// Ce que « Supprimer » y prend, au-dessus de la rangée étroite, en pixels : ce qui se pose là monte au-dessus de lui (🐞 591).
-    pub supprimer: f32,
+    /// Ce que « Supprimer » et ses voisins y prennent, au-dessus de la rangée étroite, en pixels : ce qui se pose là monte au-dessus
+    /// d'eux (🐞 591).
+    pub au_dessus: f32,
     /// Ce que la minicarte redescend : son coin est resté libre à côté de la rangée du bas (fiche 708).
     pub coin_libre: f32,
     /// Le clavier du téléphone est sorti : ni barre de sélection, ni minicarte.
@@ -54,7 +55,7 @@ impl Visible {
             minicarte_opacite: 1.0,
             minicarte_dessous: Some(0.0),
             en_ligne: false,
-            supprimer: 0.0,
+            au_dessus: 0.0,
             coin_libre: 0.0,
             clavier: false,
             au_doigt: false,
@@ -72,6 +73,7 @@ impl UiState {
     pub fn ecran_visible(&self, (w, h): (f32, f32)) -> Visible {
         let choisi = self.neuve.as_ref().filter(|n| n.choisi);
         // Au téléphone, ce qu'on a choisi compte plus que la carte.
+        let au_dessus = super::neuve::rangee::au_dessus(self);
         let elle_s_efface = choisi.is_some_and(|n| n.etroite);
         let visible = Visible {
             w: w - self.marges.droite,
@@ -85,7 +87,7 @@ impl UiState {
             minicarte_dessous: self.minicarte.presence.dessous(),
             coin_libre: 0.0,
             en_ligne: choisi.is_some(),
-            supprimer: super::neuve::rangee::supprimer_au_dessus(self),
+            au_dessus,
             clavier: self.marges.clavier > 0.0,
             au_doigt: self.au_doigt,
         };

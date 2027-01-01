@@ -8,11 +8,15 @@
 //! **« Supprimer » a sa place à lui** (🐞 591), juste au-dessus d'« Annuler », qui le défait : aucun autre geste n'y vient jamais, sur
 //! aucun écran. Le pouce qui cherche « Entourer » de mémoire ne peut pas tomber dessus.
 //!
+//! **Étroite, une seconde rangée au-dessus de la première** ([`du_dessus`]) : chaque place y a un seul sens, pour toujours, et ce
+//! qui ne sert pas laisse un trou. Rien ne vient jamais au-dessus de « Texte » : on y toucherait « Supprimer » en
+//! visant autre chose. « Plusieurs » est au-dessus d'« Entourer » : on choisit plusieurs choses pour les entourer (🐞 594).
+//!
 //! **Un tiroir s'ouvre au-dessus** : les couleurs en grandes cases, puis les contours d'un texte, chacun dessiné et nommé.
 
 use super::super::action_bar::{boutons_du_choix, ActionBarClick, RECADRAGE, RECADRER};
 use super::super::couleurs::contours;
-use super::super::UiState;
+use super::super::{ActiveTool, UiAction, UiState};
 use super::rangee::{Case, Forme, Geste, CASE, LARGE, MARGE};
 use super::Boite;
 use crate::commandes::Commande;
@@ -119,6 +123,36 @@ pub(super) fn supprimer() -> Dite {
         mot: "Supprimer",
         geste: Geste::Choix(ActionBarClick::Delete),
         active: false,
+        eteinte: false,
+    }
+}
+
+/// **Les places du dessus**, étroite : leur colonne, et ce qui s'y montre. Un tiroir ouvert les prend toutes, sauf la première. « Plusieurs »
+/// reste tant qu'il est allumé, même quand on a tout retiré : sans lui, rien ne dirait pourquoi un toucher ajoute.
+pub(super) fn du_dessus(ui: &UiState) -> Vec<(usize, Dite)> {
+    let Some(n) = ui.neuve.as_ref().filter(|n| n.etroite) else {
+        return Vec::new();
+    };
+    let plusieurs = ui.active_tool == ActiveTool::Plusieurs && !ui.au_passe;
+    let ferme = !n.couleurs;
+    let places = [
+        (n.choisi, 0, supprimer()),
+        (
+            ferme && (n.choisi || plusieurs),
+            4,
+            outil_plusieurs(plusieurs),
+        ),
+    ];
+    let la = places.into_iter().filter(|p| p.0);
+    la.map(|(_, place, dite)| (place, dite)).collect()
+}
+
+fn outil_plusieurs(active: bool) -> Dite {
+    Dite {
+        icone: ActiveTool::Plusieurs.icone(),
+        mot: ActiveTool::Plusieurs.nom(),
+        geste: Geste::Barre(UiAction::SelectTool(ActiveTool::Plusieurs)),
+        active,
         eteinte: false,
     }
 }
