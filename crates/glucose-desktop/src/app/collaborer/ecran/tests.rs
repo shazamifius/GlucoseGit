@@ -543,6 +543,19 @@ fn partager_732_quitte_il_ne_dit_pas_que_personne_ne_voit() {
         assert_eq!(revenir.mot, "Y revenir");
         assert_eq!(revenir.phrase.contains("arrêter"), d_ou_l_arreter);
 
+        // La porte des IA, elle, reste ouverte : c'est elle que le titre dit.
+        app.lancement.agents.publique = Some(crate::agents::publique::lien::lancer(
+            "http://127.0.0.1:9",
+            crate::agents::publique::accords::Etat::neuf().expect("un secret"),
+            d.join("porte.json"),
+            crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
+        ));
+        let dit = app.dire_le_partage();
+        assert_eq!(dit.titre, "Une IA d'internet peut y entrer");
+        assert!(dit.phrase.contains("autres"), "{}", dit.phrase);
+        assert_eq!(dit.groupes[0].lignes[0].mot, "Y revenir");
+        app.lancement.agents.publique = None;
+
         let (canevas, nom) = (app.disque.canevas.clone(), chemin.display().to_string());
         let s = lire(&canevas, &nom).expect("son partage");
         retenir(&canevas, &format!("{nom} (mis de côté)"), Some(&s)).expect("retenu");

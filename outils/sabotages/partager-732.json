@@ -386,8 +386,26 @@
  {
   "nom": "732 — quitté, il dit que personne ne voit",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "_ if sien.is_some() => \"Partagé",
-  "apres": "_ if false => \"Partagé",
+  "avant": "false if sien.is_some() => \"Partagé",
+  "apres": "false if false => \"Partagé",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — quitté, il tait l'IA qui peut encore entrer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "true => \"Une IA d'internet peut y entrer\",\n            false if sien",
+  "apres": "true if sien.is_none() => \"Une IA d'internet peut y entrer\",\n            _ if sien",
   "cmd": [
    "nix",
    "develop",

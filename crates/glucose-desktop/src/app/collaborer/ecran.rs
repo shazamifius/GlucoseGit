@@ -92,13 +92,13 @@ impl GlucoseApp {
         // Le sien : celui d'un autre, qui portait son nom, ne montre ce document à personne. Il se rejoint par « J'ai reçu un code ».
         let sien = (self.salle_du_document()).and_then(|s| Code::lire_le_texte(&s.code));
         let titre = match une_ia {
-            _ if sien.is_some() => "Partagé, mais tu n'y es plus",
             true => "Une IA d'internet peut y entrer",
+            false if sien.is_some() => "Partagé, mais tu n'y es plus",
             false => "Personne d'autre ne le voit",
         };
         // Claude Code, sur cette machine, le lit déjà : le taire serait mentir.
         let phrase = match !cfg!(target_os = "android") && !self.qui_a_ton_accord().is_empty() {
-            _ if sien.is_some() => "Ce que tu écris ne part plus.",
+            _ if sien.is_some() => "Les autres n'ont plus ce que tu écris.",
             true => "Sauf les programmes à qui tu as dit oui.",
             false => "Rien ne part avant que tu aies choisi.",
         };
