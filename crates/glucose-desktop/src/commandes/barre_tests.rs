@@ -10,7 +10,7 @@ use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage};
 
 /// La barre d'un nœud choisi.
-fn de_la_selection(clic: ActionBarClick) -> Commande {
+pub(in crate::commandes) fn de_la_selection(clic: ActionBarClick) -> Commande {
     match clic {
         ActionBarClick::ToggleLock => Commande::Verrouiller,
         ActionBarClick::Delete => Commande::Supprimer,
@@ -20,7 +20,7 @@ fn de_la_selection(clic: ActionBarClick) -> Commande {
 }
 
 /// La barre des flèches choisies.
-fn de_la_fleche(action: Action) -> Commande {
+pub(in crate::commandes) fn de_la_fleche(action: Action) -> Commande {
     use glucose_core::store::Reglage as R;
     Commande::Barre(Barre::Fleche(match action {
         Action::Regler(R::Courbe(false)) => Trait::Droite,
