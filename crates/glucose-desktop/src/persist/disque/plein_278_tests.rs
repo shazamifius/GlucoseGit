@@ -406,7 +406,7 @@ fn plein_278_l_etat_ajuste_attend_avec_ses_gestes() {
     app.consigner();
     let affiche = app.store.project.clone();
     let ecriture = app.disque.ecriture.as_mut().unwrap();
-    ecriture.partir_de(&lu, &affiche);
+    ecriture.partir_de(lu != affiche, &affiche);
     ecriture.laisser_la_place(Some(3000));
     noter(&mut app, "petit", "petit");
     app.consigner();

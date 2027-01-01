@@ -335,7 +335,8 @@ fn poser_le_bas(membrane: &mut Annotation, bas: f64) {
 }
 
 /// **TEXT-FIT-2, hors du journal** : ce que fait un document qu'on lit, avant qu'il ne devienne un
-/// geste — le nœud `id` de ce tableau a descendu son bas à `bas`, ses membranes le suivent.
+/// geste — le nœud `id` de ce tableau a descendu son bas à `bas`, ses membranes le suivent. Le texte qui les pousse a grandi : qui
+/// l'appelle sait déjà que le tableau a changé.
 pub fn pousser_dans_le_tableau(board: &mut Board, id: &str, bas: f64) {
     for (rang, bas) in membranes_poussees(&board.annotations, id, bas) {
         poser_le_bas(&mut board.annotations[rang], bas);

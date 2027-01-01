@@ -403,8 +403,8 @@ impl GlucoseApp {
         }
         self.rendre_ce_qui_attendait(path);
         let f = std::fs::File::open(path).map_err(ouvrir_err)?;
-        let ouvert = self.lire_et_accorder(path, f)?;
-        let adoption = self.adopter_un_ouvert(&ouvert, path.to_path_buf());
+        let mut ouvert = self.lire_et_accorder(path, f)?;
+        let adoption = self.adopter_un_ouvert(&mut ouvert, path.to_path_buf());
         Ok(Ouverture::Glucose(OpenReport {
             repaired: adoption.repares,
             fin_ignoree: ouvert.fin_ignoree,

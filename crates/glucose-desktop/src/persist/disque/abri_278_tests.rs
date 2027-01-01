@@ -507,7 +507,7 @@ fn abri_278_l_etat_ajuste_y_garde_son_rang() {
     app.consigner();
     let affiche = app.store.project.clone();
     let ecriture = app.disque.ecriture.as_mut().unwrap();
-    ecriture.partir_de(&lu, &affiche);
+    ecriture.partir_de(lu != affiche, &affiche);
     ecriture.laisser_la_place(Some(0));
     noter(&mut app, "petit", "petit");
     app.consigner();

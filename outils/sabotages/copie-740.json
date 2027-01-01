@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "740 — un rideau raccroché se tait",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": "            poser(&mut self.project, None, note);\n            change = true;\n",
+  "apres": "            poser(&mut self.project, None, note);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ },
+ {
+  "nom": "740 — un tableau actif remplacé se tait",
+  "fichier": "crates/glucose-core/src/store/entree_du_rideau.rs",
+  "avant": "                change = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ },
+ {
+  "nom": "740 — un sujet disparu se tait",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "raccroche || repaired > 0 || ramene",
+  "apres": "raccroche || ramene",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ },
+ {
+  "nom": "740 — un nœud ramené se tait",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "!ici.is_empty() || vues(self) != avant",
+  "apres": "vues(self) != avant",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ },
+ {
+  "nom": "740 — une caméra ramenée se tait",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "!ici.is_empty() || vues(self) != avant",
+  "apres": "!ici.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ },
+ {
+  "nom": "740 — une largeur posée se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/ajuster.rs",
+  "avant": "            change |= width.is_none();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ },
+ {
+  "nom": "740 — une hauteur posée se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/ajuster.rs",
+  "avant": "            change |= ecrite != Some(montree);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_740"
+  ]
+ }
+]

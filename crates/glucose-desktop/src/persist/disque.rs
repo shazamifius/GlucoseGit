@@ -474,9 +474,12 @@ impl GlucoseApp {
 
     /// Fait d'un fichier ouvert le document courant : ses images, son état, son écriture —
     /// et le texte qu'un arrêt y avait laissé en cours de frappe.
+    ///
+    /// **Son état se prend**, il ne se copie pas (fiche 740) : deux documents à la fois, c'était le plus haut de l'ouverture, là où
+    /// un téléphone ferme une application. Il n'en reste ensuite qu'un vide dans `ouvert`, que personne ne relit.
     pub(crate) fn adopter_un_ouvert(
         &mut self,
-        ouvert: &histoire::Ouvert,
+        ouvert: &mut histoire::Ouvert,
         chemin: PathBuf,
     ) -> Adoption {
         self.quitter_le_document();
@@ -488,7 +491,10 @@ impl GlucoseApp {
             des_agents: ouvert.des_agents.clone(),
             provenances: ouvert.provenances.clone(),
         };
-        let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);
+        #[cfg(test)]
+        let lu = ouvert.projet.clone();
+        let projet = std::mem::replace(&mut ouvert.projet, Project::new(""));
+        let super::adopter::Remis { repares, change } = self.adopter_le_projet(projet, memoire);
         (self.store.largeurs_des_rideaux).clone_from(&ouvert.largeurs);
         (self.disque.objets).reprendre_les_noms(ouvert.noms.clone());
         self.disque.depart = None;
@@ -504,7 +510,10 @@ impl GlucoseApp {
         match reprise {
             Ok((mut e, saisie)) => {
                 e.reprendre_ses_images(ouvert, &saisies, &self.disque.objets);
-                e.partir_de(&ouvert.projet, &self.store.project);
+                // Chaque document que les épreuves ouvrent le vérifie : en oublier un perdrait une membrane (🐞 239).
+                #[cfg(test)]
+                assert_eq!(change, lu != self.store.project, "l'ouverture a changé");
+                e.partir_de(change, &self.store.project);
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
                 let repare = e.repare().map(std::path::Path::to_path_buf);
                 self.disque.ecriture = Some(e);

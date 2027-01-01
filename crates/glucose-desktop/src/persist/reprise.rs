@@ -225,8 +225,8 @@ impl GlucoseApp {
     fn ouvrir_un_brouillon(&mut self, chemin: &Path) -> Result<String, String> {
         self.rendre_ce_qui_attendait(chemin);
         let f = std::fs::File::open(chemin).map_err(|e| e.to_string())?;
-        let ouvert = (self.lire_et_accorder(chemin, f)).map_err(|e| e.to_string())?;
-        let adoption = self.adopter_un_ouvert(&ouvert, chemin.to_path_buf());
+        let mut ouvert = (self.lire_et_accorder(chemin, f)).map_err(|e| e.to_string())?;
+        let adoption = self.adopter_un_ouvert(&mut ouvert, chemin.to_path_buf());
         // Le même brouillon, rouvert : la même identité (fiche 80).
         self.store.identite = chemin.display().to_string();
         self.disque.recenseur.connaitre(chemin);
