@@ -24,8 +24,8 @@ pub enum GesteDePhoto {
 /// Un geste armé, et les photos qu'il vise.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Arme {
-    geste: GesteDePhoto,
-    photos: Vec<String>,
+    pub(crate) geste: GesteDePhoto,
+    pub(crate) photos: Vec<String>,
 }
 
 /// **Le geste armé**, s'il vaut encore.

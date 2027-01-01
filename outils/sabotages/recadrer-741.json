@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "741 — une photo fermée perd « Déverrouiller »",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "} else if !ferme {",
+  "apres": "} else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "741"
+  ]
+ },
+ {
+  "nom": "741 — plusieurs photos perdent leur verrou",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "if verrou == 0 {",
+  "apres": "if verrou == 9 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "741"
+  ]
+ },
+ {
+  "nom": "741 — armé, « Recadrer » ne le dit plus",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "RECADRER if recadre =>",
+  "apres": "RECADRER if false && recadre =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "741"
+  ]
+ },
+ {
+  "nom": "741 — un texte avec : la couleur perd sa place",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "    if tiroir.is_some_and(|t| t != Tiroir::default()) {",
+  "apres": "    recadrer_au_milieu(&mut dites);\n    if tiroir.is_some_and(|t| t != Tiroir::default()) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "neuve_708"
+  ]
+ }
+]

@@ -503,8 +503,10 @@ fn neuve_708_au_telephone_un_choix_prend_le_milieu() {
         (&["m"][..], ["Entrer", "Nommer", "Couleur"]),
         (&["f"][..], ["Texte", "Photo", "Flèche"]),
         (&["t", "u"][..], ["Texte", "Photo", "Couleur"]),
-        (&["i"][..], ["Répondre", "Verrouiller", "Tourner"]),
-        (&["i", "j"][..], ["Verrouiller", "Tourner", "Recadrer"]),
+        (&["i"][..], ["Répondre", "Recadrer", "Tourner"]),
+        (&["i", "j"][..], ["Verrouiller", "Recadrer", "Tourner"]),
+        // Un texte avec : la couleur prend la droite, rien ne change.
+        (&["i", "t"][..], ["Verrouiller", "Tourner", "Couleur"]),
     ] {
         let (mots, r, visible) = mots_du_choix((360.0, 780.0), choisis);
         let a_part: &[&str] = if choisis.is_empty() {
@@ -558,4 +560,5 @@ fn neuve_708_les_reponses_suivent_le_nom() {
     }
 }
 
+mod photos;
 mod places;
