@@ -9,6 +9,7 @@
 * **« Non » ne se perd plus dans « annonce ».** Deux personnes récrivent le même texte sans se voir : les deux versions restent d'habitude, sauf si elles sont identiques.
 * **`Ctrl+Z` juste après un retour ne défait plus tout ce que vous aviez fait sans réseau**, chez les autres aussi : ces gestes-là se retrouvent dans la Time Machine (`Ctrl+H`).
 * **Un document partagé garde toujours un onglet**, même si chacun supprime le sien pendant que l'autre est parti.
+* **Coller un fichier copié sur un autre ordinateur de votre réseau vous le demande d'abord** : « Coller depuis « … » ? ».
 
 **Installer sur Mac, toujours à l'essai**
 
