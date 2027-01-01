@@ -238,6 +238,20 @@ impl GlucoseApp {
 
     /// Le fil vers la salle de ce code, depuis ce numéro.
     pub(super) fn relier(&self, code: Code, depuis: u64) -> Result<Lien, String> {
+        self.relier_dans(code, depuis, None)
+    }
+
+    /// Le même, pour un canevas jamais ouvert ici : il n'entre que s'il tient en mémoire (🐞 540).
+    pub(super) fn relier_pour_entrer(&self, code: Code) -> Result<Lien, String> {
+        self.relier_dans(code, 0, Some(self.disque.machine))
+    }
+
+    fn relier_dans(
+        &self,
+        code: Code,
+        depuis: u64,
+        machine: Option<crate::memoire::Machine>,
+    ) -> Result<Lien, String> {
         let boite = self.lancement.agents.boite.clone();
         let boite = boite.ok_or(super::PAS_DE_RESEAU)?;
         let racine = (self.le_relais()).map_err(|raison| format!("Pas de partage : {raison}."))?;
@@ -250,6 +264,7 @@ impl GlucoseApp {
             lien::Dossiers {
                 lettres: Some(self.disque.lettres.clone()),
                 registres: Some(self.disque.registres.clone()),
+                machine,
             },
         ))
     }

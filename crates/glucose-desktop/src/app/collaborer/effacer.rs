@@ -177,7 +177,7 @@ impl GlucoseApp {
     }
 
     /// Dit cela là où l'on regarde le partage — son panneau, la fenêtre de Collaborer —, sinon en bas de l'écran.
-    fn dire_dans_collaborer(&mut self, phrase: &str) {
+    pub(super) fn dire_dans_collaborer(&mut self, phrase: &str) {
         let panneau = matches!(self.ui.onglets.menu, Some(MenuDesOnglets::Partager));
         match self.ui.question {
             Some((_, Suite::Collaborer)) => self.montrer_collaborer_avec(Some(phrase.into())),

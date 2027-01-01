@@ -103,7 +103,7 @@ impl Reste {
     /// Pourquoi, une fois dépassé.
     pub(crate) fn refus(self) -> CoreError {
         match self.place {
-            None => pas_la_place(),
+            None => CoreError::PasLaPlace,
             Some(_) => trop_grand(),
         }
     }
@@ -127,14 +127,6 @@ impl Reste {
     pub fn occupe(self) -> usize {
         self.accordee - self.place.expect("il tient")
     }
-}
-
-fn pas_la_place() -> CoreError {
-    CoreError::DeserializationError(
-        "il prendrait plus de mémoire que cet appareil n'en a de libre. Le fichier est intact. Ferme d'autres applications et \
-         rouvre-le, ou ouvre-le sur un appareil qui a plus de mémoire."
-            .to_string(),
-    )
 }
 
 fn trop_grand() -> CoreError {
@@ -182,7 +174,7 @@ impl<'a> Reader<'a> {
     /// **Prend la place de `n` octets en mémoire**, avant de la réserver (🐞 540).
     pub(crate) fn occuper(&mut self, n: usize) -> CoreResult<()> {
         self.reste.place = self.reste.place.and_then(|r| r.checked_sub(n));
-        self.reste.place.map(drop).ok_or_else(pas_la_place)
+        self.reste.place.map(drop).ok_or(CoreError::PasLaPlace)
     }
 
     /// Refuse tout de suite ce qui coûtera au moins `n`, sans le payer.

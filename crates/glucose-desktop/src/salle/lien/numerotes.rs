@@ -2,8 +2,10 @@
 
 use super::mots::depuis;
 use super::{Fil, Nouvelle};
+use crate::memoire::Memoire;
 use crate::plateforme::websocket::Canal;
-use glucose_core::salle::lettre::Lettre;
+use glucose_core::error::CoreError;
+use glucose_core::salle::lettre::{Corps, Lettre};
 
 impl Fil {
     /// **Un morceau numéroté** : dans l'ordre, sans trou, gardé dans la copie.
@@ -44,13 +46,21 @@ impl Fil {
             Ok(None) => {}
             Ok(Some((id, clair))) => {
                 let id = self.nommer(id, n);
-                match Lettre::lire(&clair) {
-                    Ok(lettre) => self.dire(Nouvelle::Lettre {
-                        n,
-                        id,
-                        lettre: Box::new(lettre),
-                        vive,
-                    }),
+                let machine = self.attend_une_base;
+                let place = machine.map_or(usize::MAX, |m| Memoire::place_d_un_document(m()));
+                match Lettre::lire_dans(&clair, place) {
+                    Ok(lettre) => {
+                        if matches!(lettre.corps, Corps::Base(_)) {
+                            self.attend_une_base = None;
+                        }
+                        self.dire(Nouvelle::Lettre {
+                            n,
+                            id,
+                            lettre: Box::new(lettre),
+                            vive,
+                        });
+                    }
+                    Err(CoreError::PasLaPlace) => self.dire(Nouvelle::PasLaPlace),
                     Err(e) => {
                         self.dire(Nouvelle::Trou(n));
                         self.dire(lecture_ratee(&clair, e.to_string()));

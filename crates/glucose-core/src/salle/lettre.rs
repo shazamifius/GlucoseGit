@@ -7,9 +7,9 @@
 //! Un schéma plus récent que le sien se refuse en le disant — l'autre a une version plus neuve.
 
 use crate::error::{CoreError, CoreResult};
-use crate::persist::bytes::{Reader, Writer};
+use crate::persist::bytes::{Reader, Reste, Writer};
 use crate::persist::histoire::geste::{ecrire_partage, lire_partage};
-use crate::persist::{decode_document_v, DOCUMENT_VERSION};
+use crate::persist::{decode_document_dans, DOCUMENT_VERSION};
 use crate::salle::morceaux;
 use crate::store::interdit::ecarter;
 use crate::store::journal::partage::GestePartage;
@@ -173,6 +173,11 @@ impl Lettre {
     /// **Relit une lettre** écrite par n'importe quelle version jusqu'à celle-ci. Un geste qui touche au rideau qu'un autre
     /// appareil a ouvert n'y dit plus rien : en direct comme au retour, tous l'écartent au même numéro.
     pub fn lire(octets: &[u8]) -> CoreResult<Self> {
+        Self::lire_dans(octets, usize::MAX)
+    }
+
+    /// La même, si le document qu'elle porte tient dans `place` octets de mémoire (🐞 540) : sinon [`CoreError::PasLaPlace`].
+    pub fn lire_dans(octets: &[u8], place: usize) -> CoreResult<Self> {
         let mut r = Reader::new(octets);
         let schema = r.u16()?;
         if schema > DOCUMENT_VERSION {
@@ -195,7 +200,7 @@ impl Lettre {
                 )))
             }
         };
-        let corps = match lire_corps(&mut r, schema)? {
+        let corps = match lire_corps(&mut r, schema, place)? {
             Corps::Geste(g) => Corps::Geste(ecarter(g, (&appareil, Some(&nom)))),
             Corps::Base(mut p) => {
                 sans_une_porte_sur_elle_meme(&mut p);
@@ -251,11 +256,12 @@ impl Lettre {
 }
 
 /// **Relit ce que dit la lettre** : son code, puis ses champs, au schéma de son expéditeur.
-fn lire_corps(r: &mut Reader<'_>, schema: u16) -> CoreResult<Corps> {
+fn lire_corps(r: &mut Reader<'_>, schema: u16, place: usize) -> CoreResult<Corps> {
     Ok(match r.u8()? {
         BASE => {
             let reste = r.take(r.remaining())?;
-            Corps::Base(Box::new(decode_document_v(reste, schema)?))
+            let projet = decode_document_dans(reste, schema, &mut Reste::dans(place))?;
+            Corps::Base(Box::new(projet))
         }
         GESTE => Corps::Geste(lire_partage(r, schema)?),
         CURSEUR => Corps::Curseur {

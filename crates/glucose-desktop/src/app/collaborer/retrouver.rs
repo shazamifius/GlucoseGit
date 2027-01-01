@@ -270,7 +270,7 @@ impl GlucoseApp {
     }
 
     fn attendre_avec(&mut self, code: Code) {
-        if let (Ok(marque), Ok(lien)) = (nouvelle_marque(), self.relier(code.clone(), 0)) {
+        if let (Ok(marque), Ok(lien)) = (nouvelle_marque(), self.relier_pour_entrer(code.clone())) {
             self.attendre_la_base(lien, code, marque);
         }
     }

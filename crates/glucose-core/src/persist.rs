@@ -334,8 +334,13 @@ pub fn encode_avec(
 /// ([`histoire::ouvrir`] sur le fichier). Elle sert à relire d'un bloc — les épreuves, les
 /// outils.
 pub fn decode(file: &[u8]) -> CoreResult<GlucoseFile> {
+    decode_dans(file, usize::MAX)
+}
+
+/// Le même, si ses nœuds tiennent dans `place` octets de mémoire (🐞 540) : sinon [`CoreError::PasLaPlace`].
+pub fn decode_dans(file: &[u8], place: usize) -> CoreResult<GlucoseFile> {
     container::parse(file)?;
-    let ouvert = histoire::ouvrir(&mut std::io::Cursor::new(file))?;
+    let ouvert = histoire::ouvrir_dans(&mut std::io::Cursor::new(file), place)?;
     let assets = rebuild_assets(file, &ouvert)?;
     Ok(GlucoseFile {
         origines: ouvert.provenances.origines_de(&ouvert.projet),

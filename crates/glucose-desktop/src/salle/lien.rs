@@ -22,6 +22,7 @@ pub mod registre;
 use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::agents::Boite;
+use crate::memoire::Machine;
 use crate::plateforme::hasard;
 use crate::plateforme::politique::Sortie;
 use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
@@ -95,6 +96,8 @@ pub enum Nouvelle {
     /// Une lettre d'un schéma plus récent que le nôtre : l'autre appareil a une version de Glucose
     /// plus neuve que celle-ci (BETA6-2). Ce n'est pas un défaut : il faut mettre celui-ci à jour.
     TropRecent(u16),
+    /// Le canevas qu'on attendait prendrait plus de mémoire que cet appareil n'en a de libre (🐞 540).
+    PasLaPlace,
     /// **Une lettre numérotée qui ne s'appliquera pas** : refusée (plus neuve)
     /// ou illisible — son numéro, avant l'explication. Le document ne la contient pas.
     Trou(u64),
@@ -185,6 +188,8 @@ struct Fil {
     /// Le numéro du dernier morceau reçu : tous ceux d'avant sont arrivés, dans l'ordre.
     dernier: u64,
     reassemblage: Reassemblage,
+    /// **Un canevas jamais ouvert ici n'entre que dans la place libre** (🐞 540) ; lu, il n'a plus de borne.
+    attend_une_base: Option<Machine>,
     /// Ce qui passe se réassemble à part : ses morceaux ne sont pas numérotés.
     passes: Reassemblage,
     /// Le numéro depuis lequel on a redemandé après un trou : une fois par position, pas à chaque
@@ -213,6 +218,8 @@ pub struct Dossiers {
     pub lettres: Option<PathBuf>,
     /// Les accès donnés à ses IA.
     pub registres: Option<PathBuf>,
+    /// La mémoire de cet appareil, s'il entre dans ce canevas pour la première fois.
+    pub machine: Option<Machine>,
 }
 
 /// **Relie ce Glucose à la salle de ce code**, depuis le numéro `depuis` (zéro : depuis la base, ou depuis la copie
@@ -227,6 +234,7 @@ pub fn lancer(
 ) -> Lien {
     let (mut lien, mut fil) = relier(racine, code, depuis, boite);
     (fil.moi, fil.copies) = (moi, dossiers.lettres);
+    fil.attend_une_base = dossiers.machine;
     fil.tenir_le_registre(&mut lien, dossiers.registres.as_deref());
     let etat = Arc::clone(&lien.etat);
     let _ = std::thread::Builder::new()
@@ -262,6 +270,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         moi: Moi::default(),
         dernier: depuis,
         reassemblage: Reassemblage::default(),
+        attend_une_base: None,
         passes: Reassemblage::default(),
         redemande: None,
         envoyes: VecDeque::new(),

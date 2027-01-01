@@ -16,10 +16,12 @@ use crate::app::GlucoseApp;
 use crate::interactions::endroit::Endroit;
 use crate::interactions::presse_papiers::{self, Acces, Lu};
 use crate::interactions::question::frappe::OuEcrire;
+use crate::memoire::{Machine, Memoire};
 use crate::plateforme::disque_d_ici::CheminDAutrui;
 use crate::plateforme::presse_papiers::LotALire;
 use crate::plateforme::selection::{Image, RENONCE};
-use glucose_core::persist::GlucoseFile;
+use glucose_core::error::CoreError;
+use glucose_core::persist::{decode_dans, GlucoseFile};
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
@@ -29,6 +31,10 @@ use place::Vise;
 
 /// Au-delà, un collage qui n'est pas venu se voit au curseur : on sait que `Ctrl+V` a été pris.
 const SE_VOIT: Duration = Duration::from_secs(1);
+
+/// Ce qu'on dit de blocs trop nombreux pour la mémoire libre d'ici.
+const PAS_LA_PLACE: &str = "ces blocs prendraient plus de mémoire que cet appareil n'en a de libre. Ferme d'autres applications, \
+    ou copies-en moins.";
 
 /// Ce qu'une lecture a trouvé.
 #[derive(Debug, PartialEq)]
@@ -68,18 +74,22 @@ impl Collage {
 }
 
 /// Lit un lot, et le relit.
-fn lire_le_lot(lire: LotALire) -> Lu<Forme> {
-    lire()
-        .and_then(|octets| glucose_core::persist::decode(&octets).ok())
-        .map(|f| Some(Forme::Lot(Box::new(f))))
-        .ok_or_else(|| "ces blocs sont illisibles".into())
+fn lire_le_lot(lire: LotALire, machine: Machine) -> Lu<Forme> {
+    let illisibles = || "ces blocs sont illisibles".to_string();
+    let octets = lire().ok_or_else(illisibles)?;
+    // Ils viennent peut-être d'ailleurs : ils n'entrent que dans la place libre (🐞 540).
+    match decode_dans(&octets, Memoire::place_d_un_document(machine())) {
+        Ok(f) => Ok(Some(Forme::Lot(Box::new(f)))),
+        Err(CoreError::PasLaPlace) => Err(PAS_LA_PLACE.into()),
+        Err(_) => Err(illisibles()),
+    }
 }
 
 /// Tout ce qu'un `Ctrl+V` sur le tableau sait coller : un lot d'abord, puis la première autre forme. Un lot
 /// illisible arrête là (🐞 151).
-fn lire_tout(acces: &mut Acces) -> Lu<Forme> {
+fn lire_tout(acces: &mut Acces, machine: Machine) -> Lu<Forme> {
     match acces.lot()? {
-        Some(lot) => lire_le_lot(lot),
+        Some(lot) => lire_le_lot(lot, machine),
         None => lire_une_forme(acces),
     }
 }
@@ -146,7 +156,8 @@ impl GlucoseApp {
                 return;
             }
         }
-        self.lire_pour(Cible::Tableau(endroit), lire_tout);
+        let machine = self.disque.machine;
+        self.lire_pour(Cible::Tableau(endroit), move |a| lire_tout(a, machine));
     }
 
     /// **Coller un texte** là où l'on écrit.
@@ -155,7 +166,11 @@ impl GlucoseApp {
     }
 
     /// Lit pour cette cible : ailleurs, si c'est une autre application qui sert ; sur place, sinon.
-    fn lire_pour(&mut self, cible: Cible, lire: fn(&mut Acces) -> Lu<Forme>) {
+    fn lire_pour(
+        &mut self,
+        cible: Cible,
+        lire: impl FnOnce(&mut Acces) -> Lu<Forme> + Send + 'static,
+    ) {
         let lu = match presse_papiers::ouvrir() {
             Ok(mut acces) if acces.se_fait_attendre() => {
                 return self.lire_ailleurs(cible, move || lire(&mut acces));
@@ -188,7 +203,8 @@ impl GlucoseApp {
 
     /// **Colle un lot** — du presse-papiers, ou d'un glisser. Il se lit et se relit sur un fil à part.
     pub(super) fn coller_ce_lot(&mut self, endroit: Endroit, lot: LotALire) {
-        self.lire_ailleurs(Cible::Tableau(endroit), move || lire_le_lot(lot));
+        let machine = self.disque.machine;
+        self.lire_ailleurs(Cible::Tableau(endroit), move || lire_le_lot(lot, machine));
     }
 
     /// **Pose ce qui est revenu.** Une lecture qui tarde ne retient pas les suivantes. `attendre` : les

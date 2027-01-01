@@ -280,7 +280,7 @@ impl GlucoseApp {
             Ok(m) => m,
             Err(e) => return self.montrer_collaborer_avec(Some(format!("Rejoindre : {e}."))),
         };
-        let lien = match self.relier(code.clone(), 0) {
+        let lien = match self.relier_pour_entrer(code.clone()) {
             Ok(lien) => lien,
             Err(raison) => return self.montrer_collaborer_avec(Some(raison)),
         };
@@ -390,6 +390,7 @@ impl GlucoseApp {
             Nouvelle::Illisible(e) => crate::dire_erreur!("[Glucose] canevas partagé : {e}"),
             // 🐞 133 : ce document ne contiendra pas cette lettre ; sa borne s'arrête avant.
             Nouvelle::Trou(n) => self.store.un_trou(n),
+            Nouvelle::PasLaPlace => self.renoncer_a_entrer(),
             // BETA6-2 : un appareil plus neuf a écrit ce que celui-ci ne sait pas lire. Le dire,
             // jamais se taire : sans cela, un texte posé ailleurs « disparaît » sans un mot.
             Nouvelle::TropRecent(schema) => {

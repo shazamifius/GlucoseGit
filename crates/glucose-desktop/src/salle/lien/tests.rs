@@ -248,6 +248,52 @@ fn bug_133_une_lettre_refusee_dit_son_numero() {
     );
 }
 
+/// 🐞 540 — un canevas jamais ouvert ici n'entre que dans la place libre ; entré, il n'a plus de borne.
+#[test]
+fn place_540_un_canevas_trop_grand_n_entre_pas() {
+    use crate::memoire::Memoire;
+    use glucose_core::salle::lettre::{Corps, Lettre};
+    let mut base = glucose_core::types::Project::new("la salle");
+    for i in 0..10 {
+        let t = glucose_core::types::Annotation::text(&format!("t{i}"), 0.0, 0.0, "une idée");
+        base.boards[0].annotations.push(t);
+    }
+    let octets = Lettre {
+        marque: "b0b".into(),
+        appareil: String::new(),
+        nom: "Bob".into(),
+        couleur: 0,
+        main: glucose_core::store::journal::Main::Humain,
+        corps: Corps::Base(Box::new(base)),
+    }
+    .ecrire();
+    let etroite: Machine = || {
+        Some(Memoire {
+            totale: 1 << 30,
+            disponible: 1000,
+        })
+    };
+    let large: Machine = || {
+        Some(Memoire {
+            totale: 1 << 30,
+            disponible: 1 << 30,
+        })
+    };
+    for (machine, entre) in [(Some(etroite), false), (Some(large), true), (None, true)] {
+        let (lien, mut fil) = un_fil();
+        fil.attend_une_base = machine;
+        for (n, (l, o)) in (1..).zip(fil.sceller("b0b-1", &octets).expect("scellée")) {
+            fil.lire_le_morceau(n, &l, &o, false);
+        }
+        let dites: Vec<Nouvelle> = std::iter::from_fn(|| lien.nouvelles.try_recv().ok()).collect();
+        match dites.as_slice() {
+            [Nouvelle::Lettre { .. }] => assert!(entre && fil.attend_une_base.is_none()),
+            [Nouvelle::PasLaPlace] => assert!(!entre),
+            _ => panic!("{} nouvelles", dites.len()),
+        }
+    }
+}
+
 /// **🐞 46 — le fil dit ce qui est venu en direct** : un geste d'avant le « à jour » est rejoué, un
 /// geste d'après est vivant. La boucle ne compte présents que les auteurs des seconds.
 #[test]

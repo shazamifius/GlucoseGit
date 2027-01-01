@@ -173,7 +173,7 @@ pub struct Disque {
     pub fouille: crate::persist::recents::fouille::Fouille,
     pub recents: crate::persist::recents::epingles::Recents,
     /// La mémoire de cet appareil, qu'une épreuve remplace (🐞 540).
-    pub(crate) machine: fn() -> Option<crate::memoire::Memoire>,
+    pub(crate) machine: crate::memoire::Machine,
 }
 
 impl Disque {

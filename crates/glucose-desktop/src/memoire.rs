@@ -21,6 +21,9 @@
 //! Il rend `None`, et ne devine pas. Un appelant qui ne sait pas combien il y a de mémoire doit
 //! se comporter prudemment — pas se fier à un chiffre inventé ici.
 
+/// Comment se lit la mémoire de cet appareil : celle du système, ou celle qu'une épreuve choisit.
+pub type Machine = fn() -> Option<Memoire>;
+
 /// Ce que le système dit de sa mémoire, en octets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Memoire {

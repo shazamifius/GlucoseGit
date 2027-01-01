@@ -39,6 +39,8 @@ pub enum CoreError {
     IoError(String),
     SerializationError(String),
     DeserializationError(String),
+    /// Ce qui se lit prendrait plus de mémoire qu'on ne lui en accorde (🐞 540) : rien n'est abîmé, et chaque porte dit quoi faire.
+    PasLaPlace,
 }
 
 impl fmt::Display for CoreError {
@@ -86,6 +88,11 @@ impl fmt::Display for CoreError {
             Self::IoError(msg) => write!(f, "Erreur E/S noyau : {}", msg),
             Self::SerializationError(msg) => write!(f, "Erreur de sérialisation : {}", msg),
             Self::DeserializationError(msg) => write!(f, "Erreur de désérialisation : {}", msg),
+            Self::PasLaPlace => write!(
+                f,
+                "il prendrait plus de mémoire que cet appareil n'en a de libre. Le fichier est intact. Ferme d'autres \
+                 applications et rouvre-le, ou ouvre-le sur un appareil qui a plus de mémoire."
+            ),
         }
     }
 }

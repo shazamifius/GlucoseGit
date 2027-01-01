@@ -268,5 +268,125 @@
       "--",
       "place_540_un_voisin"
     ]
+  },
+  {
+    "nom": "540 : des blocs se collent sans borne",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "Memoire::place_d_un_document(machine())",
+    "apres": "Memoire::place_d_un_document(machine().and(None))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_des_blocs"
+    ]
+  },
+  {
+    "nom": "540 : trop de blocs passent pour illisibles",
+    "fichier": "crates/glucose-desktop/src/interactions/clipboard/collage.rs",
+    "avant": "        Err(CoreError::PasLaPlace) => Err(PAS_LA_PLACE.into()),\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_des_blocs"
+    ]
+  },
+  {
+    "nom": "540 : un canevas partagé entre sans borne",
+    "fichier": "crates/glucose-desktop/src/salle/lien/numerotes.rs",
+    "avant": "let machine = self.attend_une_base;",
+    "apres": "let machine = self.attend_une_base.and(None::<crate::memoire::Machine>);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_canevas"
+    ]
+  },
+  {
+    "nom": "540 : entré, il garde sa borne",
+    "fichier": "crates/glucose-desktop/src/salle/lien/numerotes.rs",
+    "avant": "                            self.attend_une_base = None;\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_un_canevas"
+    ]
+  },
+  {
+    "nom": "540 : trop grand, on attend encore",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/rejoindre.rs",
+    "avant": "            self.quitter_le_canevas_partage();\n            self.dire_dans_collaborer(PAS_LA_PLACE);",
+    "apres": "            self.dire_dans_collaborer(PAS_LA_PLACE);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_trop_grand"
+    ]
+  },
+  {
+    "nom": "540 : trop grand, rien ne se dit",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/rejoindre.rs",
+    "avant": "            self.dire_dans_collaborer(PAS_LA_PLACE);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_trop_grand"
+    ]
+  },
+  {
+    "nom": "540 : trop grand, on sort de celui où l'on est",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/rejoindre.rs",
+    "avant": "cp.entree == Entree::AttendLaBase)",
+    "apres": "cp.entree == Entree::AttendLaBase || true)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_trop_grand"
+    ]
+  },
+  {
+    "nom": "540 : entrer ne demande pas la place",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/appareils.rs",
+    "avant": "self.relier_dans(code, 0, Some(self.disque.machine))",
+    "apres": "self.relier_dans(code, 0, None)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "place_540_trop_grand"
+    ]
   }
 ]

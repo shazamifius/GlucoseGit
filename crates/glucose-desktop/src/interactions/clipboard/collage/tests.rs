@@ -189,19 +189,53 @@ fn bug_305_celui_du_systeme_ne_s_attend_pas_ici() {
 fn bug_305_le_fil_lit_le_lot_puis_le_reste() {
     let mut acces = Acces::ASoi;
     acces.ecrire("un texte".into()).expect("écrit");
-    assert_eq!(lire_tout(&mut acces), texte("un texte"));
+    assert_eq!(lire_tout(&mut acces, || None), texte("un texte"));
     let octets = glucose_core::persist::encode(
         &glucose_core::types::Project::new("lot"),
         &Default::default(),
         0,
     );
     let lot = crate::plateforme::presse_papiers::lot_deja_la;
-    assert!(matches!(lire_le_lot(lot(octets)), Ok(Some(Forme::Lot(_)))));
+    assert!(matches!(
+        lire_le_lot(lot(octets), || None),
+        Ok(Some(Forme::Lot(_)))
+    ));
     assert!(
-        lire_le_lot(lot(vec![1, 2, 3])).is_err(),
+        lire_le_lot(lot(vec![1, 2, 3]), || None).is_err(),
         "illisible : il le dit"
     );
     presse_papiers::oublier_le_sien();
+}
+
+/// 🐞 540 — des blocs venus d'ailleurs n'entrent que dans la place libre : rien ne se pose, et la phrase dit quoi faire.
+#[test]
+fn place_540_des_blocs_trop_grands_ne_se_collent_pas() {
+    let mut blocs = glucose_core::types::Project::new("lot");
+    for i in 0..10 {
+        let t = Annotation::text(&format!("t{i}"), 0.0, 0.0, "copié");
+        blocs.boards[0].annotations.push(t);
+    }
+    let octets = glucose_core::persist::encode(&blocs, &Default::default(), 0);
+    let etroite: Machine = || {
+        Some(Memoire {
+            totale: 1 << 30,
+            disponible: 1000,
+        })
+    };
+    for (machine, colles) in [(etroite, 0), ((|| None) as Machine, 10)] {
+        let mut app = app();
+        app.disque.machine = machine;
+        let Cible::Tableau(endroit) = tableau(&app) else {
+            panic!("un tableau");
+        };
+        let lot = crate::plateforme::presse_papiers::lot_deja_la(octets.clone());
+        app.coller_ce_lot(endroit, lot);
+        app.suivre_les_echanges(true);
+        let b = app.store.board(&app.store.project.active_board_id);
+        assert_eq!(b.map_or(0, |b| b.annotations.len()), colles);
+        let dit = app.ui.toast_message().unwrap_or_default();
+        assert_eq!(dit.contains(PAS_LA_PLACE), colles == 0, "{dit}");
+    }
 }
 
 /// **Un collage lent se pose sur le tableau de son `Ctrl+V`**, quelle que soit sa forme ; ce tableau parti, rien

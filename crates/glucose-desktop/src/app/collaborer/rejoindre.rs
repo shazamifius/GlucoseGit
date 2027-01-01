@@ -9,6 +9,7 @@
 //! presse-papiers passe par la saisie, pas par Glucose) ; **déjà rempli du code copié** quand le
 //! presse-papiers en porte un : au bureau, rien n'est perdu.
 
+use super::Entree;
 use crate::app::GlucoseApp;
 use crate::interactions::clipboard::collage::Cible;
 use crate::persist::close::Ensuite;
@@ -22,8 +23,22 @@ pub(crate) const DEJA_COPIE: &str = "Le code copié est déjà là.";
 pub(super) const CODE_GARDE: &str = "Le code du document qui portait ce nom est déjà là.";
 /// Ce qu'elle dit d'un texte qui n'est pas un code — gardé dans le champ, pour le corriger.
 pub(crate) const PAS_UN_CODE: &str = "Ce n'est pas un code de Glucose.";
+/// Ce qu'elle dit d'un canevas trop grand pour la mémoire libre d'ici (🐞 540).
+pub(super) const PAS_LA_PLACE: &str =
+    "Ce document prendrait plus de mémoire que cet appareil n'en a de libre. Ferme d'autres \
+    applications et recommence, ou rejoins-le sur un appareil qui a plus de mémoire.";
 
 impl GlucoseApp {
+    /// **Le canevas qu'on attendait n'entre pas** : on n'y est pas, et le document vierge d'ici reste à soi.
+    pub(super) fn renoncer_a_entrer(&mut self) {
+        let partage = self.lancement.agents.partage.as_ref();
+        if partage.is_some_and(|cp| cp.entree == Entree::AttendLaBase) {
+            self.quitter_le_canevas_partage();
+            self.dire_dans_collaborer(PAS_LA_PLACE);
+            self.sonder();
+        }
+    }
+
     /// **La question du code** : un champ, déjà rempli du code copié s'il y en a un — et seulement
     /// d'un code : ce que le presse-papiers porte d'autre ne s'affiche pas.
     ///

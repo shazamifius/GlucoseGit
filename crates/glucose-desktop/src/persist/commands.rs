@@ -456,6 +456,9 @@ fn dire_l_echec(nom: String, err: DesktopError) -> String {
         DesktopError::Core(CoreError::DeserializationError(raison)) => {
             format!("« {nom} » ne s'ouvre pas : {raison}")
         }
+        DesktopError::Core(pourquoi @ CoreError::PasLaPlace) => {
+            format!("« {nom} » ne s'ouvre pas : {pourquoi}")
+        }
         autre => autre.to_string(),
     }
 }
