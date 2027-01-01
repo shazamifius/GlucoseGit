@@ -25,6 +25,10 @@ vous travailliez, là où vous l'aviez laissé — même après un plantage.
 En haut, la **barre d'outils** ; juste en dessous, les **onglets** des tableaux. En bas à
 droite, la **minicarte**.
 
+**Vous avez allumé l'interface neuve** ? Ce guide nomme les boutons de l'interface d'origine, et chacun se retrouve :
+*Chercher*, en bas, puis le mot écrit sur le bouton (« Storyboard », « Trier », « Exporter »…). *Réglages* est sous le nom du document ;
+*Collaborer*, sous *Partager*, puis *Tous les réglages*.
+
 Une règle vaut pour tout le logiciel : **ce qui modifie le document s'annule par `Ctrl+Z`**,
 un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 
@@ -100,15 +104,15 @@ posé, Glucose revient tout seul à l'outil de sélection.
 |---|---|---|
 | **Sélection** | `V` | rien : c'est l'outil pour prendre et déplacer |
 | **Main** | `H` ou `Espace` | rien : c'est l'outil pour se déplacer |
-| **Texte** | `T` | une carte de texte, prête à écrire |
-| **Note** | `N` | une note adhésive jaune, prête à écrire |
+| **Texte** | `T` | un texte, prêt à écrire |
+| **Post-it** | `N` | un post-it jaune, prêt à écrire |
 | **Flèche** | `A` | une flèche : **un glisser la trace**, d'un texte à l'autre ou là où vous voulez ; Glucose dit ce qu'elle relie. **Ou touchez un texte, puis l'autre** : le premier brille en attendant, et toucher le vide y renonce |
 | **Membrane** | `M` | un cadre en pointillés, nommé « Groupe » |
 | **Dossier** | bouton de la barre | un dossier, qui contient un tableau à lui |
 
-Avec un outil qui crée une boîte (texte, note, membrane, dossier), un **fantôme** suit le curseur et s'aimante à ses
-voisins : le clic le pose exactement là. Une carte et une note naissent avec un texte provisoire
-déjà sélectionné : tapez pour le remplacer.
+Avec un outil qui crée une boîte (texte, post-it, membrane, dossier), un **fantôme** suit le curseur et s'aimante à ses
+voisins : le clic le pose exactement là. Un texte et un post-it naissent avec des mots provisoires
+déjà sélectionnés : tapez pour le remplacer.
 
 ### Les images
 
@@ -119,7 +123,7 @@ déjà sélectionné : tapez pour le remplacer.
 | **Déposer depuis l'explorateur** | glissez un ou plusieurs fichiers sur la feuille |
 | **Déposer depuis un navigateur** *(Windows, Linux)* | glissez l'image depuis la page : Glucose la **télécharge** lui-même. Une épingle Pinterest arrive dans sa pleine résolution d'origine |
 | **Un tableau Pinterest entier** | collez son adresse, ou glissez-la depuis la barre du navigateur ; l'adresse courte de l'application, `pin.it/…`, marche aussi : ses épingles les plus récentes (Pinterest n'en publie qu'environ 25) arrivent rangées dans une membrane à son nom, chacune ouvrant sa page. Le tableau doit être public |
-| **Coller** | `Ctrl+V` : une image copiée, une capture d'écran, ou du texte (qui devient une carte) |
+| **Coller** | `Ctrl+V` : une image copiée, une capture d'écran, ou du texte (qui devient un bloc) |
 | **Une adresse web** | collez-la, ou partagez-la vers Glucose depuis le téléphone : l'aperçu de sa page se pose. Sous lui, une petite barre laisse choisir : **Aperçu**, **Photo**, **Toutes les photos**, **Lien**. Elle revient quand vous rechoisissez la page ; le dernier choix vaut pour la suivante |
 
 **Quand Glucose va chercher une image ou une page**, le site voit votre adresse IP, comme si vous le visitiez. Glucose s'y
@@ -132,14 +136,14 @@ Formats lus : PNG, JPEG, WebP, GIF, BMP, et HEIC, celui des photos d'iPhone.
 
 Déposer autre chose qu'une image marche aussi :
 
-- un **fichier texte ou de code** devient une carte, son contenu mis en forme ;
+- un **fichier texte ou de code** devient un texte, son contenu mis en forme ;
 - un **dossier** devient un dossier de Glucose qui montre ce qu'il contient — ses photos, ses textes, ses
   sous-dossiers —, relu à chaque entrée. Ses photos restent sur le disque : le document ne grossit pas.
   Pour les emporter avec lui, clic droit sur le dossier, ou dedans, dans le vide : **Garder ses photos dans
   le document** ;
 - **tout autre fichier** devient une **tuile** à son nom. Un double-clic sur
   la tuile ouvre l'explorateur **sur** ce fichier, sans le lancer ;
-- un **lien** glissé depuis la barre d'adresse *(Windows)* devient une carte qui porte
+- un **lien** glissé depuis la barre d'adresse *(Windows)* devient un texte qui porte
   l'adresse, cliquable ;
 - **au téléphone** *(Android)*, **Partager → Glucose** depuis une autre application pose l'image, la vidéo,
   le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page. Des
@@ -181,7 +185,7 @@ Déposer autre chose qu'une image marche aussi :
 | **Copier, couper** | `Ctrl+C`, `Ctrl+X` : le texte de la sélection part dans le presse-papiers |
 | **Passer devant, derrière** | `Ctrl+]` et `Ctrl+[`, ou le menu du clic droit |
 | **Annuler, rétablir** | `Ctrl+Z` ; `Ctrl+Y` ou `Ctrl+Maj+Z`. Une sélection perdue revient au premier `Ctrl+Z` ; le suivant défait un geste. Au téléphone, deux doigts touchés, trois pour rétablir |
-| **Revenir (téléphone)** | le geste retour d'Android referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie, l'outil en main. Dans un dossier, il remonte. Rien d'ouvert : il quitte Glucose |
+| **Revenir (téléphone)** | le geste retour d'Android referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie, l'outil en main, un mot allumé. Dans un dossier, il remonte. Rien d'ouvert : il quitte Glucose |
 
 **Le menu du clic droit.** Un clic droit *sans glisser* ouvre un menu sur place. Sur une
 sélection : copier, couper, dupliquer, la cadrer, la dater, y répondre, montrer ses liens, la grouper
@@ -221,11 +225,11 @@ n'avaient pas de bordure.
 
 ## 6. Écrire
 
-### Ouvrir et fermer une carte
+### Ouvrir et fermer un texte
 
 | Pour… | Faites… |
 |---|---|
-| **Éditer une carte ou une note** | double-clic : le mot visé est déjà sélectionné ; ou `Entrée`, une fois choisie |
+| **Écrire dans un texte ou un post-it** | double-clic : le mot visé est déjà sélectionné ; ou `Entrée`, une fois choisie |
 | **Aller à la ligne** | `Entrée` |
 | **Valider et sortir** | `Ctrl+Entrée` ou `Échap`, ou cliquer ailleurs ; le titre d'une membrane, aussi par `Entrée` (un texte, lui, va à la ligne) |
 | **Annuler pendant la saisie** | `Ctrl+Z`, mot par mot ; au début de la saisie, il remonte au geste d'avant ; `Ctrl+Y` pour rétablir |
@@ -249,7 +253,7 @@ votre disposition sait taper, Glucose le reçoit.
 
 ### La mise en forme
 
-Les cartes comprennent le Markdown. Au repos, les signes disparaissent ; pendant l'édition,
+Les textes comprennent le Markdown. Au repos, les signes disparaissent ; pendant l'édition,
 ils réapparaissent en gris.
 
 | Écrivez… | Pour obtenir… |
@@ -269,7 +273,7 @@ ils réapparaissent en gris.
 Les formules sont rendues par Glucose lui-même, sans navigateur : elles restent nettes à
 n'importe quel zoom. Pour une formule **seule sur sa ligne** : pendant la saisie, ses
 délimiteurs sont **verts** si elle est juste, **rouges** sinon, et un aperçu s'affiche à côté
-de la carte. Fausse, seule ou dans une phrase, elle montre sa source en rouge. Au double-clic, une formule dans une
+du texte. Fausse, seule ou dans une phrase, elle montre sa source en rouge. Au double-clic, une formule dans une
 phrase se sélectionne d'un bloc. Plus large que son bloc, elle rapetisse pour y
 tenir ; élargir le bloc la regrandit.
 
@@ -497,7 +501,7 @@ que si vous les posez vous-même. **Lancé par Nix, c'est pareil** : une version
 GitHub, obéit aux mêmes réglages, et vous dit quoi taper ; elle n'installe rien elle-même. Le code du jour, compilé
 par Nix, ne demande rien.
 
-Sans terminal : cliquez sur le mot **GLUCOSE**, en haut à gauche — la fenêtre **« Réglages »** dit l'état
+Sans terminal : cliquez sur le mot **GLUCOSE**, en haut à gauche (dans l'interface neuve : le nom du document, puis *Réglages*) — la fenêtre **« Réglages »** dit l'état
 de chaque réglage et ouvre sa fenêtre — ou, dans la palette (Ctrl+Maj+P), **« Version et mises à jour… »** : elle
 dit la version de votre Glucose, et coupe ou rétablit cette recherche ; le choix est retenu d'un lancement à l'autre.
 
@@ -505,7 +509,7 @@ dit la version de votre Glucose, et coupe ou rétablit cette recherche ; le choi
 
 ## 10. Pas encore là
 
-Ces boutons existent déjà dans la barre, et **disent eux-mêmes** qu'ils ne font rien
+Ces boutons existent déjà dans la barre d'origine, et **disent eux-mêmes** qu'ils ne font rien
 encore. Aucun ne fait semblant.
 
 | Bouton | Où il en est |
@@ -523,7 +527,7 @@ encore. Aucun ne fait semblant.
 | `V` | sélection | | `Ctrl+Z` | annuler |
 | `H` / `Espace` | main | | `Ctrl+Y` | rétablir |
 | `T` | texte | | `Ctrl+A` | tout sélectionner |
-| `N` | note | | `Ctrl+C` / `X` / `V` | copier, couper, coller |
+| `N` | post-it | | `Ctrl+C` / `X` / `V` | copier, couper, coller |
 | `A` | flèche | | `Ctrl+D` | dupliquer |
 | `M` | membrane | | `Suppr` | supprimer |
 | `F` | voir la sélection (ou tout) | | `Ctrl+B` | retirer les bordures |
