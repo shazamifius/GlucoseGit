@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "596 — supprimé puis remis, les mots remplacés se taisent",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": " && champs == [\"le tout\"]",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mots_596"
+  ]
+ },
+ {
+  "nom": "596 — supprimé puis remis, la suppression passe pour un remplacement",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": " || remis.contains(nom) && champs == [\"le tout\"]",
+  "apres": " || remis.contains(nom) && champs.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mots_596"
+  ]
+ }
+]
