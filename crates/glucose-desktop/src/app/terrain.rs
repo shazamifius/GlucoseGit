@@ -71,7 +71,9 @@ impl GlucoseApp {
             + crate::perf::duree_du_compteur("textes_attente_us")
             + crate::perf::duree_du_poste("present");
         let travail = ecoule.saturating_sub(attendu);
-        crate::plateforme::effort::dire(travail, self.cadence.periode());
+        // Jamais plus que la charte : un écran passé à 60 battements laisserait 16,7 ms, et ralentir y serait permis.
+        let vise = self.cadence.periode().min(crate::cadence::BUDGET_TOTAL);
+        crate::plateforme::effort::dire(travail, vise);
     }
 
     /// Ce qui suit la présentation : la latence vécue, le travail de fond, et la trace.

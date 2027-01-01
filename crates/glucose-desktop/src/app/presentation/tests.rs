@@ -265,7 +265,7 @@ fn test_en_mouvement_les_textures_se_font_avant_l_attente() {
 fn effort_60_seul_le_travail_d_une_image_en_mouvement_se_dit() {
     let dits = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let la = dits.clone();
-    crate::plateforme::effort::installer(Box::new(move |t, p| la.borrow_mut().push((t, p))));
+    crate::plateforme::effort::installer(Box::new(move |t, v| la.borrow_mut().push((t, v))));
     let une_image = |app: &mut GlucoseApp| {
         crate::perf::frame_begin();
         crate::perf::compteur("tempo_attente_us", 8_000.0);
@@ -280,13 +280,32 @@ fn effort_60_seul_le_travail_d_une_image_en_mouvement_se_dit() {
     une_image(&mut app);
     let dits = dits.borrow();
     assert_eq!(dits.len(), 1, "en mouvement, une fois par image");
-    let (travail, periode) = dits[0];
+    let travail = dits[0].0;
     let trois = Duration::from_millis(3);
     assert!(
         travail >= trois && travail < trois + Duration::from_millis(3),
         "{travail:?}"
     );
-    assert_eq!(periode, app.cadence.periode());
+}
+
+/// **Un écran plus lent ne permet pas au téléphone de ralentir** (60) : à 60 battements, 16,7 ms « tiendraient » sous la charte de dix. La
+/// visée suit l'écran quand il change en route, et n'en dépasse jamais dix.
+#[test]
+fn effort_60_on_vise_la_charte_ou_l_ecran_s_il_est_plus_vif() {
+    let vises = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let la = vises.clone();
+    crate::plateforme::effort::installer(Box::new(move |_, v| la.borrow_mut().push(v)));
+    let mut app = GlucoseApp::new();
+    let ecran = |hz: f64| Duration::from_secs_f64(1.0 / hz);
+    for hz in [120.0, 60.0, 90.0, 120.0] {
+        app.cadence = crate::cadence::Cadence::de_la_periode(ecran(hz));
+        app.elan.pousser_pan(10_000.0, 0.0, Instant::now());
+        crate::perf::frame_begin();
+        let debut = Instant::now() - Duration::from_millis(20);
+        app.clore_l_image(debut, Duration::ZERO, (800, 600));
+    }
+    let dix = Duration::from_millis(10);
+    assert_eq!(*vises.borrow(), [ecran(120.0), dix, dix, ecran(120.0)]);
 }
 
 /// **L'écran qui fait attendre n'est pas du travail** (60) : sinon le téléphone accélérerait pour une image déjà finie.

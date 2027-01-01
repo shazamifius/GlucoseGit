@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 use std::time::Duration;
 
-/// Qui écoute : le travail de l'image, et la période de l'écran où elle devait tenir.
+/// Qui écoute : le travail de l'image, et le temps où elle devait tenir.
 pub type Ecoute = Box<dyn FnMut(Duration, Duration)>;
 
 // Le fil de Glucose dessine et lui seul : ce qu'on y installe ne change jamais de fil.
@@ -19,13 +19,13 @@ pub fn installer(ecoute: Ecoute) {
 }
 
 /// Une image où la vue bougeait a demandé ce travail, attentes déduites.
-pub fn dire(travail: Duration, periode: Duration) {
+pub fn dire(travail: Duration, vise: Duration) {
     if travail.is_zero() {
         return;
     }
     ECOUTE.with_borrow_mut(|e| {
         if let Some(ecoute) = e {
-            ecoute(travail, periode);
+            ecoute(travail, vise);
         }
     });
 }

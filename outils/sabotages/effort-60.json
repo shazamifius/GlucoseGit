@@ -73,5 +73,35 @@
    "--",
    "effort_60"
   ]
+ },
+ {
+  "nom": "60 — un écran à 60 laisse le téléphone ralentir",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "self.cadence.periode().min(crate::cadence::BUDGET_TOTAL)",
+  "apres": "self.cadence.periode()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
+ },
+ {
+  "nom": "60 — un écran plus vif que la charte n'est plus suivi",
+  "fichier": "crates/glucose-desktop/src/app/terrain.rs",
+  "avant": "self.cadence.periode().min(crate::cadence::BUDGET_TOTAL)",
+  "apres": "crate::cadence::BUDGET_TOTAL",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effort_60"
+  ]
  }
 ]
