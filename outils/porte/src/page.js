@@ -1,7 +1,7 @@
 // **La page d'accord** (fiche 116) : celle qu'une IA publique ouvre dans le navigateur quand on
 // ajoute l'adresse d'un Glucose. Elle ne demande rien — ni mot de passe, ni compte : elle montre
-// un code, et dit d'aller dans Glucose, où il se tape (🐞 530) ; un Glucose d'avant le montre, à comparer.
-// La phrase vaut pour les deux. Seule la personne devant ce Glucose et cette page peut dire oui.
+// un code, et dit d'aller dans Glucose, où la même question attend avec le même code. Le clic
+// dans Glucose est la preuve : seule la personne devant ce Glucose peut le donner.
 //
 // Elle est **fixe**, servie par le relais lui-même : rien de ce qu'un Glucose répond ne s'y écrit
 // autrement que par `textContent`, et elle ne quitte la page que vers l'adresse de retour que
@@ -30,7 +30,7 @@ export const PAGE = `<!doctype html>
   <h1>Glucose · la porte</h1>
   <p id="qui">Une IA demande l'accès à ton Glucose…</p>
   <p id="code" aria-live="polite">· · ·</p>
-  <p id="dire">Va dans ton Glucose avec ce code : une question t'y attend.</p>
+  <p id="dire">Va dans ton Glucose : la même question t'y attend, avec ce code.</p>
 </main>
 <script src="/porte.js"></script>
 </html>
