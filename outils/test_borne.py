@@ -96,6 +96,36 @@ class Borne(unittest.TestCase):
         self.assertEqual(sortie.returncode, 0, sortie.stderr)
         self.assertTrue(os.path.exists(temoin))
 
+    def test_un_disque_plein_nomme_le_plus_gros_travail_fusionne(self):
+        """Ni celui qui porte un travail à lui, ni celui qui n'est pas commité, même plus gros."""
+        def git(*a, ou=self.racine):
+            subprocess.run(["git", "-c", "user.name=e", "-c", "user.email=e@e", "-C", ou, *a],
+                           check=True, capture_output=True)
+        git("init", "-b", "main")
+        git("commit", "--allow-empty", "-m", "un")
+        arbres = tempfile.mkdtemp(prefix="arbres-")
+        self.addCleanup(shutil.rmtree, arbres, True)
+        for nom, ko in (("a-petit", 64), ("gros", 256), ("moyen", 128), ("seul", 1024), ("en-cours", 1024)):
+            ou = os.path.join(arbres, nom)
+            git("worktree", "add", "-b", nom, ou)
+            if nom == "seul":
+                git("commit", "--allow-empty", "-m", "à lui", ou=ou)
+            if nom == "en-cours":
+                with open(os.path.join(ou, "note"), "w") as f:
+                    f.write("pas commité")
+            os.makedirs(os.path.join(ou, "target"))
+            with open(os.path.join(ou, "target", ".gitignore"), "w") as f:
+                f.write("*")
+            with open(os.path.join(ou, "target", "poids"), "wb") as f:
+                f.write(os.urandom(ko * 1024))
+        with open(self.chemin("target/.borne-disque"), "w") as f:
+            f.write(str(2 * 10**9))
+        r = self.borner("true")
+        self.assertEqual(r.returncode, 75, r.stderr)
+        self.assertIn(os.path.join(arbres, "gros", "target"), r.stderr)
+        for autre in ("a-petit", "moyen", "seul", "en-cours"):
+            self.assertNotIn(os.path.join(arbres, autre), r.stderr)
+
     def test_son_glucose_compte_dans_le_besoin(self):
         with open(self.chemin("target/.borne-disque"), "w") as f:
             f.write("5000000")

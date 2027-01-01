@@ -205,6 +205,24 @@ fi
 # commandes bornées a déjà pris au disque (sa pointe, retenue dans `target/.borne-disque`), plus
 # de quoi récrire tout le dossier de Glucose — le Glucose installé écrit sur ce disque. Aucun nombre choisi :
 # ce que nos commandes ont pris, et ce qu'il a.
+# Pour dire quoi vider, pas seulement refuser : le plus gros `target` parmi les arbres dont tout le travail est déjà sur une
+# autre branche, et sa dernière commande — un atelier vivant qu'on vient de fusionner s'y reconnaît.
+le_plus_gros_fini() {
+    local arbre tete branche ko gros=0 dit=
+    while read -r arbre tete branche; do
+        branche=${branche#[} branche=${branche%]}
+        [ -d "$arbre/target" ] && [ "$arbre" != "$principal" ] && [ "$arbre" != "$racine" ] || continue
+        [ -z "$(git -C "$arbre" status --porcelain 2>/dev/null)" ] || continue
+        git -C "$racine" for-each-ref --contains "$tete" --format='%(refname:short)' refs/heads \
+            | grep -qvxF -- "$branche" || continue
+        ko=$(du -sk "$arbre/target" 2>/dev/null | cut -f1)
+        [ "${ko:-0}" -gt "$gros" ] || continue
+        gros=$ko
+        dit="$arbre/target ($(( ko / 1048576 )) Go, $branche, dernière commande le $(
+            date -r "$arbre/target/.borne-arbre" '+%d/%m à %H:%M' 2>/dev/null || echo '?'))"
+    done < <(git -C "$racine" worktree list 2>/dev/null)
+    [ -z "$dit" ] || echo "Le plus gros d'un travail déjà fusionné : $dit."
+}
 libre_ko() { df -Pk "$racine" | awk 'NR == 2 { print $4 }'; }
 pointe="$racine/target/.borne-disque"
 besoin_ko=$(cat "$pointe" 2>/dev/null || echo 0)
@@ -214,7 +232,7 @@ if [ "$libre_avant" -lt $(( besoin_ko + ${sien_ko:-0} )) ]; then
     echo "borne.sh : le disque n'a plus que $(( libre_avant / 1048576 )) Go libres ; il en faut" \
          "$(( (besoin_ko + ${sien_ko:-0}) / 1048576 + 1 )) (la plus gourmande des commandes bornées" \
          "en a pris $(( besoin_ko / 1048576 )), le Glucose installé en garde $(( ${sien_ko:-0} / 1024 )) Mo)." \
-         "Rien n'est lancé : libérer target/ (fiche 426)." >&2
+         "Rien n'est lancé : libérer target/ (fiche 426). $(le_plus_gros_fini)" >&2
     exit 75
 fi
 total_ko=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
