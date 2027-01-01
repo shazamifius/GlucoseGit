@@ -5,7 +5,8 @@
 //! retenait 60 Hz pour toujours. À 165 Hz, la vue avançait par pas de 16,67 ms sur un écran qui bat toutes les 6,06 ms, et
 //! tremblait de plusieurs pixels autour de sa trajectoire.
 //!
-//! Le compositeur la dit avec chaque image montrée, là où il sait le faire ; ailleurs, l'écran courant se relit quand la fenêtre
+//! Le compositeur la dit avec chaque image montrée, là où il sait le faire ; Android la dit au lancement et à chaque changement
+//! ([`crate::plateforme::battement`]) ; ailleurs, l'écran courant se relit quand la fenêtre
 //! bouge, et tant qu'aucun écran n'a rien annoncé.
 
 use super::GlucoseApp;
@@ -38,10 +39,22 @@ impl GlucoseApp {
         if self.chronique.ecran.periode().is_some() {
             return;
         }
+        if self.le_systeme_dit_la_cadence() {
+            return;
+        }
         let annonce = (fenetre.current_monitor()).and_then(|m| m.refresh_rate_millihertz());
         if let Some(mhz) = annonce {
             self.accorder_a_l_ecran(Cadence::depuis_millihertz(mhz));
         }
+    }
+
+    /// Le système la dit-il lui-même ? Alors tout s'y accorde.
+    fn le_systeme_dit_la_cadence(&mut self) -> bool {
+        let dite = crate::plateforme::battement::dite();
+        if let Some(periode) = dite {
+            self.accorder_a_l_ecran(Cadence::de_la_periode(periode));
+        }
+        dite.is_some()
     }
 
     /// Déplacée, ou d'une autre échelle : sur un autre écran, peut-être.
@@ -55,7 +68,7 @@ impl GlucoseApp {
     pub(super) fn suivre_l_ecran(&mut self) {
         if let Some(periode) = self.chronique.ecran.periode() {
             self.accorder_a_l_ecran(Cadence::de_la_periode(periode));
-        } else if !self.cadence.annoncee() {
+        } else if !self.le_systeme_dit_la_cadence() && !self.cadence.annoncee() {
             self.l_ecran_a_pu_changer();
         }
         self.tempo.caler(self.chronique.ecran.heure_d_envoi());
@@ -112,6 +125,33 @@ mod tests {
             app.horloge.periode(),
             app.chronique.rythme.periode(),
         ]
+    }
+
+    /// 🐞 573 — **ce que le système dit de l'écran règle tout, et ses changements aussi** ; une période qu'aucun écran ne tient ne compte
+    /// pas, et sans lui rien ne change.
+    #[test]
+    fn bug_573_l_ecran_d_un_telephone_dit_sa_cadence() {
+        use crate::plateforme::battement;
+        let mut app = GlucoseApp::new();
+        une_image(&mut app);
+        assert!(!app.cadence.annoncee(), "personne n'a rien dit");
+        for ns in [8_333_333, 16_666_666, 11_111_111] {
+            battement::dire(ns);
+            une_image(&mut app);
+            let p = Duration::from_nanos(ns as u64);
+            assert_eq!(periodes(&app), [Some(p); 3]);
+            assert_eq!(
+                app.tempo.intervalle(),
+                p,
+                "autant d'images que l'écran en montre"
+            );
+        }
+        let avant = periodes(&app);
+        for faux in [0, -1, 4_000_000_000] {
+            battement::dire(faux);
+            une_image(&mut app);
+            assert_eq!(periodes(&app), avant, "{faux}");
+        }
     }
 
     /// **L'écran arrive après la fenêtre, puis change** : la vue, le rythme et la chronique le suivent.

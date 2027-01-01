@@ -9,7 +9,11 @@
 //! * **le rouge, le vert et le bleu** n'arrivent pas au même endroit : de là viennent le bord orange et le bord bleu.
 
 use super::grain::Reglage;
-use super::{Loi, Lumiere, Passe};
+use super::{sujets, Loi, Lumiere, Passe};
+use crate::essais::teinte::Teinte;
+use glucose_core::couleur::Oklch;
+use glucose_core::geometry::Rect;
+use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board};
 use std::f32::consts::PI;
 
@@ -37,7 +41,26 @@ const COUCHES: [[f32; 6]; 3] = [
 /// La part de la source qui est loin du point.
 const LOIN: f32 = 0.42;
 /// Où la pellicule sature : un lavande, jamais le blanc.
-const BLANC: [f32; 3] = [0.835, 0.775, 0.945];
+const BLANC: [u8; 3] = [213, 198, 241];
+/// La couleur d'une fenêtre dont le texte n'en a aucune ; et de toutes, elle dit combien elles sont claires et vives.
+const VIOLET: (u8, u8, u8) = (0xa7, 0x8b, 0xfa);
+/// Ce qu'une lumière d'une seule couleur garde des autres : un jaune sans aucun bleu resterait moutarde jusqu'au cœur, au lieu de pâlir.
+const AU_MOINS: f32 = 0.15;
+
+/// **Jusqu'où sa lumière est vive**, en unités du tableau : la source, et le plus large de ses flous. Au-delà, ce n'est qu'un voile.
+const VIVE: f64 = (DEBORD + COUCHES[0][2]) as f64;
+
+/// **Ce que la fenêtre éclairera vivement** : le nœud choisi, et la région autour de lui ; rien, si aucun texte ne l'est seul.
+pub(crate) fn eclaire(store: &Store, board: &Board) -> Option<(String, Rect)> {
+    let [choisi] = &store.selected_annotation_ids[..] else {
+        return None;
+    };
+    let ann = (board.annotation(choisi))
+        .filter(|a| matches!(a, Annotation::Text { .. }) && store.selected_image_ids.is_empty())?;
+    let b = ann.rect()?;
+    let (l, h) = (b.width + 2.0 * VIVE, b.height + 2.0 * VIVE);
+    Some((choisi.clone(), Rect::new(b.left - VIVE, b.top - VIVE, l, h)))
+}
 
 /// **La source d'un bloc**, en unités du tableau, depuis le coin de sa carte.
 #[derive(Debug, Clone, PartialEq)]
@@ -49,6 +72,10 @@ pub(crate) struct Fenetre {
     colonnes: [f32; 4],
     rangees: [f32; 3],
     morceaux: [[f32; 3]; 6],
+    /// Ce que chaque couleur garde de la lumière quand elle n'en a qu'une ; sans cela, le prisme.
+    teinte: Option<[f32; 3]>,
+    /// Où la pellicule sature.
+    blanc: [f32; 3],
 }
 
 /// **La lumière du bloc choisi**, s'il n'y en a qu'un : une seule lampe à la fois. Le texte qu'on écrit l'est aussi.
@@ -63,7 +90,11 @@ pub(super) fn autour_du_choisi(passe: &Passe<'_>, board: &Board) -> Option<Lumie
     let ann = (passe.pass.visibles_de(board).annotations())
         .filter(|_| seul)
         .find(|a| matches!(a, Annotation::Text { .. }) && choisi(a))?;
-    passe.autour(ann, |cote| Loi::Fenetre(Box::new(Fenetre::derriere(cote))))
+    let sa_couleur = || sujets::une_seule(passe, board, ann);
+    passe.autour(ann, |cote| {
+        let fenetre = Fenetre::derriere(cote).de_teinte(passe.essais.teinte, sa_couleur);
+        Loi::Fenetre(Box::new(fenetre))
+    })
 }
 
 impl Fenetre {
@@ -90,9 +121,54 @@ impl Fenetre {
             colonnes,
             rangees,
             morceaux: [[0.0; 3]; 6],
+            teinte: None,
+            blanc: BLANC.map(|o| f32::from(o) / 255.0),
         };
         fenetre.morceaux = std::array::from_fn(|k| fenetre.moyenne(k / 2, k % 2));
         fenetre
+    }
+
+    /// La même, de la couleur choisie ; `la_sienne`, celle de son texte s'il en a une.
+    #[must_use]
+    pub(crate) fn de_teinte(
+        self,
+        teinte: Teinte,
+        la_sienne: impl FnOnce() -> Option<(u8, u8, u8)>,
+    ) -> Self {
+        match teinte {
+            Teinte::Prisme => self,
+            // La pellicule sature déjà en lavande : elle seule colore ce blanc.
+            Teinte::Blanche => Self {
+                teinte: Some([1.0; 3]),
+                ..self
+            },
+            Teinte::Une => self.d_une_couleur(la_sienne().unwrap_or(VIOLET)),
+        }
+    }
+
+    /// **Une seule couleur** : sa nuance vient d'ici, sa clarté du violet. Un rouge sombre et un jaune vif éclairent donc autant. Le
+    /// cœur pâlit vers elle, comme il pâlit du violet au lavande ; un gris donne une lumière sans couleur.
+    fn d_une_couleur(self, couleur: (u8, u8, u8)) -> Self {
+        let (voulue, violet) = (Oklch::des_octets(couleur), Oklch::des_octets(VIOLET));
+        let [r, v, b] = BLANC;
+        let lavande = Oklch::des_octets((r, v, b));
+        let vive = (voulue.c / violet.c).min(1.0);
+        let de = |modele: Oklch| {
+            let (r, v, b) = Oklch {
+                l: modele.l,
+                c: modele.c * vive,
+                h: modele.h + voulue.h - violet.h,
+            }
+            .octets();
+            [r, v, b].map(|o| f32::from(o) / 255.0)
+        };
+        let recue = de(violet).map(lineaire);
+        let moyenne = recue.iter().sum::<f32>() / 3.0;
+        Self {
+            teinte: Some(recue.map(|c| (c / moyenne).max(AU_MOINS))),
+            blanc: de(lavande),
+            ..self
+        }
     }
 
     /// La lumière moyenne d'un morceau de source, sur quinze points.
@@ -161,7 +237,7 @@ impl Fenetre {
     ) -> [f32; 4] {
         let voile = self.voile(q);
         let ici = self.source(q);
-        let recue = std::array::from_fn(|c| {
+        let recue: [f32; 3] = std::array::from_fn(|c| {
             let [ecart, pres, loin, du_voile, du_halo, large] = COUCHES[c];
             let la = (q.0 - PRISME.0 * ecart, q.1 - PRISME.1 * ecart);
             let (pres, loin) = (pres.max(pixel), loin.max(pixel));
@@ -172,21 +248,30 @@ impl Fenetre {
                 + du_voile * voile[c]
                 + du_halo * halo * ici[c]
         });
+        let recue = match self.teinte {
+            Some(teinte) => {
+                let moyenne = recue.iter().sum::<f32>() / 3.0;
+                teinte.map(|t| moyenne * t)
+            }
+            None => recue,
+        };
         let hors = |v: f32, cote: f32| (-v).max(v - cote).max(0.0);
         let r = hors(q.0, self.cote.0).hypot(hors(q.1, self.cote.1)) / PORTEE;
         let reste = (1.0 - r * r).max(0.0);
-        pellicule(recue.map(|e: f32| e * reste * reste), grain, fond)
+        pellicule(recue.map(|e| e * reste * reste), grain, (fond, self.blanc))
     }
 
-    /// Ce que le nuanceur lit : les bords, les morceaux, les colonnes, les rangées.
+    /// Ce que le nuanceur lit : les bords, les morceaux, les colonnes, les rangées ; et, à la place vide de chacun des sept premiers,
+    /// la teinte, si elle est seule, et le blanc.
     pub(super) fn ecrire(&self, v: &mut [[f32; 4]]) {
         let quatre = |t: [f32; 3]| [t[0], t[1], t[2], 0.0];
-        for (i, bord) in self.bords.iter().enumerate() {
-            v[i] = quatre(*bord);
+        for (i, trois) in self.bords.iter().chain(&self.morceaux).enumerate() {
+            v[i] = quatre(*trois);
         }
-        for (i, morceau) in self.morceaux.iter().enumerate() {
-            v[4 + i] = quatre(*morceau);
+        for (i, t) in self.teinte.into_iter().flatten().enumerate() {
+            (v[i][3], v[3][3]) = (t, 1.0);
         }
+        (0..3).for_each(|i| v[4 + i][3] = self.blanc[i]);
         v[10] = self.colonnes;
         v[11] = quatre(self.rangees);
     }
@@ -226,7 +311,11 @@ fn ecran(c: f32) -> f32 {
 
 /// **La lumière reçue devient une image.** Chaque grain a sa sensibilité, la même pour les trois couleurs ; au cœur, tous sont
 /// pleins.
-fn pellicule(recue: [f32; 3], (clarte, grain): (f32, &Reglage), fond: [f32; 3]) -> [f32; 4] {
+fn pellicule(
+    recue: [f32; 3],
+    (clarte, grain): (f32, &Reglage),
+    (fond, blanc): ([f32; 3], [f32; 3]),
+) -> [f32; 4] {
     let pleine = |e: f32| 1.0 - (-e).exp();
     let moyenne = recue.map(pleine).iter().sum::<f32>() / 3.0;
     let k = grain.force * (1.0 - moyenne).max(0.0).powf(grain.perte);
@@ -234,7 +323,7 @@ fn pellicule(recue: [f32; 3], (clarte, grain): (f32, &Reglage), fond: [f32; 3]) 
     let prise = recue.map(|e| pleine(e * sensible));
     let vue: [f32; 3] = std::array::from_fn(|c| {
         let noir = lineaire(fond[c]);
-        ecran(noir + (lineaire(BLANC[c]) - noir) * prise[c].powf(1.12))
+        ecran(noir + (lineaire(blanc[c]) - noir) * prise[c].powf(1.12))
     });
     // Sur le fond du canevas, le résultat est exactement `vue`. La moindre opacité qui le permet : plus faible, elle couperait les
     // couleurs vives, et le halo virerait au gris.

@@ -226,7 +226,14 @@ fn recents_2_au_telephone_les_documents_ranges() {
     assert!(app.ui.question.is_none() && app.project_path.is_none());
 
     app.ui.documents_ranges = false;
-    assert_eq!(app.document_a_gerer(&etat, 1), None, "au bureau, rien");
+    assert_eq!(
+        app.document_a_gerer(&etat, 1),
+        Some(vieux.clone()),
+        "au bureau aussi"
+    );
+    let mut etat = etat;
+    etat.documents[1].sorte = crate::persist::recents::Sorte::Introuvable;
+    assert_eq!(app.document_a_gerer(&etat, 1), None, "il n'est plus là");
 }
 
 /// **Vingt documents au téléphone** : ce qu'on voit et ce que la liste annonce font vingt, « Annuler » compté dans la place.

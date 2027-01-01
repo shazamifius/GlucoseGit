@@ -537,7 +537,7 @@ fn test_clicking_the_breadcrumb_goes_back_up() {
     let segs = crate::ui::breadcrumb::layout_breadcrumb(
         &app.store,
         &app.renderer.typography,
-        app.ui.header_height(),
+        crate::ui::breadcrumb::coin(&app.ui),
         app.ui.scale_factor,
     );
     let seg = segs.first().expect("le fil est affiché");

@@ -1,0 +1,47 @@
+[
+  {
+    "nom": "573 : ce que le système dit ne règle rien",
+    "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+    "avant": "            self.accorder_a_l_ecran(Cadence::de_la_periode(periode));\n        }\n        dite.is_some()",
+    "apres": "            let _ = periode;\n        }\n        dite.is_some()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_573"
+    ]
+  },
+  {
+    "nom": "573 : un changement de cadence se perd",
+    "fichier": "crates/glucose-desktop/src/app/ecran.rs",
+    "avant": "} else if !self.le_systeme_dit_la_cadence() && !self.cadence.annoncee() {",
+    "apres": "} else if !self.cadence.annoncee() && !self.le_systeme_dit_la_cadence() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_573"
+    ]
+  },
+  {
+    "nom": "573 : une période impossible compte",
+    "fichier": "crates/glucose-desktop/src/plateforme/battement.rs",
+    "avant": "Some(Duration::from_nanos(ns)).filter(|p| crate::cadence::croyable(*p))",
+    "apres": "Some(Duration::from_nanos(ns))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_573"
+    ]
+  }
+]

@@ -20,6 +20,7 @@
 pub mod accueil;
 #[cfg(target_os = "linux")]
 pub mod administrateur;
+pub mod battement;
 pub mod batterie;
 pub mod bornes;
 pub mod cadre;
@@ -33,6 +34,7 @@ pub mod clavier;
     all(unix, not(any(target_os = "macos", target_os = "android")))
 ))]
 pub mod copies;
+pub mod corbeille;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub mod dbus;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]

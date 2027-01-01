@@ -74,8 +74,8 @@
  {
   "nom": "503 — un travailleur l'ordonne",
   "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
-  "avant": "if !peut_effacer(cp) {",
-  "apres": "if false {",
+  "avant": "        if !cp.code.peut_administrer() {\n            return None;\n        }\n",
+  "apres": "",
   "cmd": [
    "nix",
    "develop",
@@ -128,8 +128,8 @@
  {
   "nom": "503 — la fenêtre ouverte garde ses boutons d'avant",
   "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
-  "avant": "if matches!(self.ui.question, Some((_, Suite::Collaborer))) {",
-  "apres": "if false {",
+  "avant": "            Some((_, Suite::Collaborer)) => self.montrer_collaborer_avec(Some(phrase.into())),",
+  "apres": "            Some((_, Suite::Collaborer)) if false => {}",
   "cmd": [
    "nix",
    "develop",
@@ -146,8 +146,8 @@
  {
   "nom": "503 — le bouton paraît à tous",
   "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-  "avant": "                    liste.push(choix(\n                        \"Effacer ce partage de notre serveur…\",\n                        effacer::EFFACER,\n                    ));\n                }",
-  "apres": "                }\n                liste.push(choix(\"Effacer ce partage de notre serveur…\", effacer::EFFACER));",
+  "avant": "                    liste.push(choix(\"Arrêter de partager…\", effacer::EFFACER));\n                }",
+  "apres": "                }\n                liste.push(choix(\"Arrêter de partager…\", effacer::EFFACER));",
   "cmd": [
    "nix",
    "develop",

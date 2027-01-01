@@ -1,8 +1,10 @@
 //! 🐞 47 : relié mais immobile reste « là » — son curseur repart toutes les `BATTEMENT`.
 
-use super::super::{lien, CanevasPartage, Entree, BATTEMENT};
+use super::super::{lien, CanevasPartage, Entree, BATTEMENT, SILENCE};
 use crate::app::GlucoseApp;
 use glucose_core::salle::code::Code;
+use glucose_core::salle::lettre::{Corps, Lettre};
+use glucose_core::store::journal::Main;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -33,6 +35,58 @@ fn un_curseur_immobile_repart_au_battement_et_pas_avant() {
         (x, y),
         (1.0, 2.0),
         "la dernière position connue, sans fantôme"
+    );
+}
+
+/// 🐞 572 — **le curseur immobile d'un autre ne redessine rien**, ni celui qui bouge sur un autre tableau ; il bouge ici, il arrive ou il
+/// se tait : une image, une seule.
+#[test]
+fn bug_572_un_curseur_qui_n_a_pas_bouge_ne_redessine_rien() {
+    let mut app = GlucoseApp::new();
+    dedans(&mut app);
+    let ici = app.store.project.active_board_id.clone();
+    let dit = |app: &mut GlucoseApp, tableau: &str, x: f64| {
+        let corps = Corps::Curseur {
+            tableau: tableau.into(),
+            x,
+            y: 2.0,
+        };
+        app.un_curseur(Lettre {
+            marque: "a1ce".into(),
+            appareil: String::new(),
+            nom: "Aigle Émeraude".into(),
+            couleur: 1,
+            main: Main::Humain,
+            corps,
+        });
+        redessine(app)
+    };
+    fn redessine(app: &mut GlucoseApp) -> bool {
+        app.sonde_demandee.take();
+        let reste = app.attente_des_autres();
+        let partage = app.lancement.agents.partage.as_ref().expect("partage");
+        let quelqu_un = !partage.presents().is_empty();
+        assert_eq!(reste.is_some(), quelqu_un, "on attend qu'il se taise");
+        assert!(reste.is_none_or(|ms| ms <= SILENCE.as_millis() as u64 + 1));
+        app.sonde_demandee.take()
+    }
+    assert!(dit(&mut app, &ici, 1.0), "il arrive");
+    assert!(!dit(&mut app, &ici, 1.0), "immobile");
+    assert!(dit(&mut app, &ici, 5.0), "il bouge");
+    assert!(
+        dit(&mut app, "ailleurs", 5.0),
+        "il s'en va sur un autre tableau"
+    );
+    assert!(!dit(&mut app, "ailleurs", 9.0), "il y bouge");
+    assert!(dit(&mut app, &ici, 9.0), "il revient");
+    let tu = |p: &mut super::Pair| p.vu = Instant::now() - SILENCE;
+    let cp = app.lancement.agents.partage.as_mut().expect("partage");
+    cp.pairs.values_mut().for_each(tu);
+    assert!(redessine(&mut app), "il s'est tu : son curseur s'en va");
+    assert!(app.curseurs_des_pairs().is_empty());
+    assert!(
+        !redessine(&mut app) && app.attente_des_autres().is_none(),
+        "puis plus rien"
     );
 }
 

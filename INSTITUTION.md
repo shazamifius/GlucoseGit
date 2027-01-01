@@ -185,7 +185,7 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
   vérifiée. Une personne aveugle ne peut pas s'en servir.
 - **Un cadre juridique** : aucun accord de sous-traitance des données (RGPD), aucun délai de réponse promis.
 - **Un délai d'effacement d'un document partagé** : le relais garde ses gestes chiffrés tant que celui qui l'a
-  partagé ne les efface pas (Collaborer › « Effacer ce partage de notre serveur… »), ou n'en change pas les codes.
+  partagé ne les efface pas (Partager › « Arrêter de partager »), ou n'en change pas les codes.
   Aucun partage ne s'efface de lui-même. Effacé, il disparaît tout de suite du relais ; Cloudflare, qui
   l'héberge, peut revenir [30 jours en arrière](https://developers.cloudflare.com/durable-objects/api/storage-api/)
   sur ce stockage, et ne dit pas si un effacement y échappe. Chacun garde son propre fichier.

@@ -26,7 +26,7 @@ impl Suite {
             Suite::PortePublique
             | Suite::Telemetrie
             | Suite::Certificats
-            | Suite::Supprimer(_)
+            | Suite::ViderLesJetes
             | Suite::EmporterUnRideau(_)
             | Suite::Reparer
             | Suite::Script(_)
@@ -37,6 +37,7 @@ impl Suite {
             | Suite::Oublier(_)
             | Suite::OuvrirLeRecu(_)
             | Suite::Gerer(_)
+            | Suite::Jetes(_)
             | Suite::Renommer(_)
             | Suite::Fermer(_)
             | Suite::Laisser(_)
@@ -47,6 +48,7 @@ impl Suite {
             | Suite::Minicarte
             | Suite::Essais
             | Suite::Grain
+            | Suite::Teinte
             | Suite::Reglages
             | Suite::TexteDeloge(_)
             | Suite::Canevas

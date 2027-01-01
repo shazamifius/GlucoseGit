@@ -28,7 +28,7 @@ fn les_curseurs_qui_se_montrent_sont_ceux_de_ce_tableau() {
         pair("Ours Rouge", 0, Some(("autre", 1.0, 1.0))),
         pair("Loup Vert", 1, None),
     );
-    let montres = curseurs_sur(&[&a, &b, &c], "main");
+    let montres = presence::curseurs_sur(&[&a, &b, &c], "main");
     assert_eq!(
         montres,
         [crate::params::CurseurDuPair {

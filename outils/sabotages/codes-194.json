@@ -62,7 +62,7 @@
  {
   "nom": "194 CODES-1 — les codes ne changent pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs",
-  "avant": "        self.ouvrir_la_salle(salle);",
+  "avant": "        self.ouvrir_la_salle(salle, super::COPIER_ECRIRE);",
   "apres": "        drop(salle);\n        self.montrer_collaborer();",
   "cmd": [
    "bash",

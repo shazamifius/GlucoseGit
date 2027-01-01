@@ -143,8 +143,10 @@ pub enum Suite {
     Gerer(std::path::PathBuf),
     /// Le renommer, du nom écrit dans le champ.
     Renommer(std::path::PathBuf),
-    /// Le supprimer — c'est définitif.
-    Supprimer(std::path::PathBuf),
+    /// Les documents jetés, au téléphone : où est chacun, dans l'ordre montré (fiche 732).
+    Jetes(Vec<std::path::PathBuf>),
+    /// Les effacer pour de bon.
+    ViderLesJetes,
     /// Le travail non enregistré, quand la fenêtre se ferme ; puis ce qui suit la fermeture
     /// (SAVE-3, POPUP-1).
     Fermer(crate::persist::close::Apres),
@@ -171,6 +173,8 @@ pub enum Suite {
     Essais,
     /// Le grain de leur lumière (fiche 717).
     Grain,
+    /// La couleur de la fenêtre allumée (fiche 731).
+    Teinte,
     /// La fenêtre « Minicarte… » : sa taille (fiche 455).
     Minicarte,
     /// La fenêtre « Réglages… ».

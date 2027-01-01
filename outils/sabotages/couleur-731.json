@@ -1,0 +1,92 @@
+[
+  {
+    "nom": "731 : la couleur choisie garde le prisme sur la carte graphique",
+    "fichier": "crates/glucose-desktop/src/present/essais_gpu/fenetre.wgsl",
+    "avant": "if lumieres[i].loi[3].w > 0.5 {",
+    "apres": "if lumieres[i].loi[3].w > 1.5 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_les_deux_voies"
+    ]
+  },
+  {
+    "nom": "731 : une seule couleur garde le prisme",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/fenetre.rs",
+    "avant": "teinte.map(|t| moyenne * t)",
+    "apres": "[teinte[0] * recue[0], teinte[1] * recue[1], teinte[2] * recue[2]]",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_une_seule"
+    ]
+  },
+  {
+    "nom": "731 : le jaune reste moutarde",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/fenetre.rs",
+    "avant": "(c / moyenne).max(AU_MOINS)",
+    "apres": "c / moyenne",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_le_coeur"
+    ]
+  },
+  {
+    "nom": "731 : la fenêtre oublie la couleur choisie",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/sujets.rs",
+    "avant": "    tube::couleur_choisie(ann).or_else(|| {",
+    "apres": "    None.or_else(|| {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_une_seule"
+    ]
+  },
+  {
+    "nom": "731 : la couleur de la fenêtre ne se retient pas",
+    "fichier": "crates/glucose-desktop/src/essais.rs",
+    "avant": "noms + &self.grain.ligne() + &self.teinte.ligne()",
+    "apres": "noms + &self.grain.ligne()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_la_couleur"
+    ]
+  },
+  {
+    "nom": "731 : le cœur reste lavande",
+    "fichier": "crates/glucose-desktop/src/renderer/essais/fenetre.rs",
+    "avant": "            blanc: de(lavande),\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "essais_731_le_coeur"
+    ]
+  }
+]

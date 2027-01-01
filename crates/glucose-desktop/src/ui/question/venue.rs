@@ -24,7 +24,8 @@ impl Suite {
             | Suite::Collaborer
             | Suite::PortePublique
             | Suite::PorteDuCanevas(_)
-            | Suite::Supprimer(_)
+            | Suite::ViderLesJetes
+            | Suite::Jetes(_)
             | Suite::Script(_)
             | Suite::Plugin(_)
             | Suite::Oublier(_)
@@ -37,6 +38,7 @@ impl Suite {
             | Suite::Minicarte
             | Suite::Essais
             | Suite::Grain
+            | Suite::Teinte
             | Suite::Reglages
             | Suite::PremierContour(_)
             | Suite::CEstMoi { .. }

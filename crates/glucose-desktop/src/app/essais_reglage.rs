@@ -21,6 +21,26 @@ const FICHIER: &str = "essais";
 pub(crate) const TOUT_ETEINDRE: Reponse = Reponse::Non;
 /// La fenêtre du grain.
 pub(super) const GRAIN: Reponse = Reponse::Choix(100);
+/// La fenêtre de sa couleur.
+pub(super) const TEINTE: Reponse = Reponse::Choix(105);
+/// « Chercher », où un mot allume ses textes : rien à basculer, un mot à taper.
+const UN_MOT: Reponse = Reponse::Choix(104);
+
+/// **L'ordre de la fenêtre** (fiche 726) : ce qui se voit d'un geste d'abord, ce qui change toute l'interface à la fin.
+const ORDRE: [Reponse; 12] = [
+    Reponse::Choix(Essai::Fenetre as usize),
+    TEINTE,
+    UN_MOT,
+    Reponse::Choix(Essai::Feuille as usize),
+    Reponse::Choix(Essai::Lampe as usize),
+    Reponse::Choix(Essai::Franche as usize),
+    Reponse::Choix(Essai::Couleurs as usize),
+    GRAIN,
+    Reponse::Choix(Essai::Papier as usize),
+    ailleurs::LUMIERE_DE_LOIN,
+    ailleurs::TEXTE_NU,
+    ailleurs::NEUVE,
+];
 
 /// Ceux qu'on avait laissés allumés. Un dossier de réglages vide n'en a pas (🐞 281).
 pub(super) fn retenus(reglages: &Path) -> Essais {
@@ -75,7 +95,8 @@ impl GlucoseApp {
         }
         for (rang, essai) in Essai::TOUS.into_iter().enumerate() {
             let (mot, phrase) = essai.dit();
-            let Some(image) = vignette::de((essai, essais.grain), cote, theme) else {
+            let Some(image) = vignette::de((essai, (essais.grain, essais.teinte)), cote, theme)
+            else {
                 continue;
             };
             choix.push((mot.to_string(), Reponse::Choix(rang)));
@@ -86,11 +107,22 @@ impl GlucoseApp {
             };
             interrupteurs.push((Reponse::Choix(rang), interrupteur));
         }
+        if essais.a(Essai::Fenetre) {
+            let teinte = essais.teinte.dit().0.to_lowercase();
+            choix.push((format!("Couleur de la fenêtre : {teinte}…"), TEINTE));
+        }
         if essais.du_grain() {
             let sorte = essais.grain.sorte.dit().0.to_lowercase();
-            choix.push((format!("Le grain de la lumière… ({sorte})"), GRAIN));
+            choix.push((format!("Grain de la lumière : {sorte}…"), GRAIN));
         }
-        choix.push(("Revenir à l'aspect d'hier".to_string(), TOUT_ETEINDRE));
+        choix.push((
+            "Chercher un mot, et allumer ses textes…".to_string(),
+            UN_MOT,
+        ));
+        let rang = |r: &Reponse| ORDRE.iter().position(|o| o == r).unwrap_or(ORDRE.len());
+        choix.sort_by_key(|(_, r)| rang(r));
+        interrupteurs.sort_by_key(|(r, _)| rang(r));
+        choix.push(("Tout éteindre".to_string(), TOUT_ETEINDRE));
         choix.push(("Fermer".to_string(), Reponse::Annuler));
         let focus = choix.iter().position(|(_, r)| Some(*r) == evidence);
         let question = Question {
@@ -113,6 +145,13 @@ impl GlucoseApp {
     pub(crate) fn repondre_aux_essais(&mut self, reponse: Reponse) {
         if reponse == GRAIN {
             return self.montrer_le_grain(None);
+        }
+        if reponse == TEINTE {
+            return self.montrer_la_teinte(None);
+        }
+        if reponse == UN_MOT {
+            self.executer(crate::commandes::Commande::Chercher);
+            return;
         }
         if let Some(a) = AILLEURS.iter().find(|a| a.reponse == reponse) {
             (a.basculer)(self);
@@ -176,6 +215,7 @@ mod tests {
         };
         assert_eq!(rangees.len(), Essai::TOUS.len() + AILLEURS.len());
         for (rang, reponse) in rangees.into_iter().enumerate() {
+            app.repondre_aux_essais(TOUT_ETEINDRE);
             for allume in [true, false] {
                 app.repondre_aux_essais(reponse);
                 assert_eq!(allumes(&app)[rang], allume, "rangée {rang}");
@@ -188,7 +228,7 @@ mod tests {
         assert_eq!(app.store.project, avant);
     }
 
-    /// Des réglages aux essais, un appui à la fois ; un autre lancement les retrouve ; « Revenir à l'aspect d'hier » les éteint.
+    /// Des réglages aux essais, un appui à la fois ; un autre lancement les retrouve ; « Tout éteindre » les éteint.
     #[test]
     fn essais_715_s_allument_se_retiennent_et_s_eteignent() {
         let d = crate::epreuve::Dossier::nouveau("essais-715");
@@ -207,7 +247,8 @@ mod tests {
         app.repondre_aux_essais(Reponse::Choix(0));
         app.repondre_aux_essais(Reponse::Choix(2));
         app.repondre_aux_essais(TEXTE_NU);
-        assert_eq!(allumes(&app)[..6], [false, true, false, true, false, true]);
+        let trois = [true, false, true, false, false, false, false, true, false];
+        assert_eq!(allumes(&app), trois);
 
         let mut autre = GlucoseApp::new();
         autre.retrouver_les_reglages(d.to_path_buf());
@@ -218,6 +259,26 @@ mod tests {
         assert!(allumes(&autre).iter().all(|a| !a));
         assert_eq!(retenus(&d), Essais::default());
         assert!(!autre.lancement.texte_nu, "le texte nu aussi");
+    }
+
+    /// **La fenêtre allumée d'abord, puis le mot qui allume ses textes** : chaque rangée a sa place dite, et le mot ouvre « Chercher ».
+    #[test]
+    fn essais_726_ce_qui_se_voit_d_un_geste_d_abord() {
+        let mut app = GlucoseApp::new();
+        app.repondre_aux_essais(Reponse::Choix(Essai::Fenetre as usize));
+        let (q, _) = app.ui.question.as_ref().expect("la fenêtre des essais");
+        let dites: Vec<Reponse> = q.choix.iter().map(|(_, r)| *r).collect();
+        assert_eq!(dites[..ORDRE.len()], ORDRE);
+        assert_eq!(dites[ORDRE.len()..], [TOUT_ETEINDRE, Reponse::Annuler]);
+        for (rang, essai) in Essai::TOUS.into_iter().enumerate() {
+            assert_eq!(essai as usize, rang, "sa réponse est son rang");
+        }
+        app.repondre_aux_essais(UN_MOT);
+        let suite = app.ui.question.as_ref().map(|(_, s)| s);
+        assert!(
+            matches!(suite, Some(Suite::Palette(_))),
+            "« Chercher » s'ouvre"
+        );
     }
 
     /// **Ce qui ne montrerait rien le dit** ; dès qu'un texte a sa couleur, la phrase dit de nouveau ce qu'on verra.
@@ -242,8 +303,8 @@ mod tests {
                 .clone()
         };
         let (lampe, couleurs) = (Essai::Lampe.dit(), Essai::Couleurs.dit());
-        assert!(phrase(&mut app, lampe.0).starts_with("Choisis d'abord"));
-        assert!(phrase(&mut app, couleurs.0).starts_with("Donne d'abord"));
+        assert!(phrase(&mut app, lampe.0).contains("Ici, "));
+        assert!(phrase(&mut app, couleurs.0).contains("Ici, "));
         let board = app.store.project.active_board_id.clone();
         let rouge = crate::renderer::essais::tests::texte("r", 10.0, Some("#ff0d4b"), None);
         app.store.add_annotation(&board, rouge);
@@ -292,7 +353,7 @@ mod tests {
         );
     }
 
-    /// **« Revenir à l'aspect d'hier » reste sous les yeux**, à la même place, tout en haut comme tout en bas de la liste.
+    /// **« Tout éteindre » reste sous les yeux**, à la même place, tout en haut comme tout en bas de la liste.
     #[test]
     fn essais_715_de_quoi_en_revenir_ne_defile_pas() {
         let mut app = GlucoseApp::new();

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::essais::grain::{Grain, Sorte};
+use crate::essais::teinte::Teinte;
 use crate::present::banc_gpu;
 use crate::renderer::essais::grain::Reglage;
 use crate::renderer::essais::{peindre, Fenetre, Loi};
@@ -54,7 +55,7 @@ fn par_la_carte(lumieres: &[Lumiere]) -> Option<Pixmap> {
     let cible = banc_gpu::cible(&peripherique, TAILLE);
     let vue = cible.create_view(&Default::default());
     let mut encodeur = peripherique.create_command_encoder(&Default::default());
-    let f = f64::from(FOND);
+    let f = f64::from(lumieres[0].fond[0]);
     let fond = wgpu::Color {
         r: f,
         g: f,
@@ -71,7 +72,8 @@ fn par_la_carte(lumieres: &[Lumiere]) -> Option<Pixmap> {
 
 fn par_le_processeur(lumieres: &[Lumiere]) -> Pixmap {
     let mut p = Pixmap::new(TAILLE.0, TAILLE.1).expect("un pixmap");
-    p.fill(tiny_skia::Color::from_rgba8(13, 13, 13, 255));
+    let f = (lumieres[0].fond[0] * 255.0).round() as u8;
+    p.fill(tiny_skia::Color::from_rgba8(f, f, f, 255));
     peindre(&mut p.as_mut(), lumieres, None);
     p
 }
@@ -96,6 +98,41 @@ fn essais_715_les_deux_voies_rendent_la_meme_image() {
             assert_eq!(hors, 0, "à {unite}, {:?}", lumieres[0].loi);
         }
     }
+}
+
+/// **La fenêtre d'une seule couleur** : les mêmes pixels des deux côtés, et ce ne sont pas ceux du prisme.
+#[test]
+fn essais_731_les_deux_voies_s_accordent_sur_la_couleur() {
+    let grain = Grain::default();
+    let [prisme, ..] = les_lois(1.6, grain).map(|l| par_le_processeur(&[l]));
+    for teinte in [Teinte::Une, Teinte::Blanche] {
+        let fenetre = Fenetre::derriere((244.0, 52.0)).de_teinte(teinte, || Some((255, 13, 75)));
+        let lumieres = [autour(Loi::Fenetre(Box::new(fenetre)), 1.6, grain)];
+        let processeur = par_le_processeur(&lumieres);
+        let autres = banc_gpu::canaux_hors_tolerance(&processeur, &prisme, 20);
+        assert!(autres > 5000, "{teinte:?} ressemble au prisme : {autres}");
+        let Some(carte) = par_la_carte(&lumieres) else {
+            return banc_gpu::sans_carte();
+        };
+        let hors = banc_gpu::canaux_hors_tolerance(&processeur, &carte, 3);
+        assert_eq!(hors, 0, "{teinte:?}");
+    }
+}
+
+/// **La trace, sur une feuille claire aussi** : les mêmes pixels des deux côtés.
+#[test]
+fn essais_726_les_deux_voies_s_accordent_sur_le_papier_clair() {
+    let [_, _, mut trace] = les_lois(1.6, Grain::default());
+    trace.fond = [240.0 / 255.0; 3];
+    let lumieres = [trace];
+    let processeur = par_le_processeur(&lumieres);
+    let Some(carte) = par_la_carte(&lumieres) else {
+        return banc_gpu::sans_carte();
+    };
+    let hors = banc_gpu::canaux_hors_tolerance(&processeur, &carte, 3);
+    assert_eq!(hors, 0);
+    let retenus = processeur.pixels().iter().filter(|p| p.red() < 220);
+    assert!(retenus.count() > 500, "elle se voit");
 }
 
 /// **Rien d'allumé, rien ne naît** : ni nuanceur, ni tampon.

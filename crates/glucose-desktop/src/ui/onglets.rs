@@ -43,11 +43,12 @@ pub struct EtatDesOnglets {
     pub menu: Option<MenuDesOnglets>,
 }
 
-/// Ce qu'on veut faire en partageant : écrire à plusieurs, ou montrer.
+/// Ce qu'on veut faire en partageant : écrire à plusieurs, montrer, ou retrouver son document sur un autre de ses appareils.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Invitation {
     Ecrire,
     Montrer,
+    MonAppareil,
 }
 
 /// **Le menu ouvert depuis la rangée des onglets.**

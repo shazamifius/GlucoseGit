@@ -309,7 +309,7 @@ impl GlucoseApp {
             Suite::CEstMoi { main, cherche } => self.repondre_si_c_est_moi((main, cherche), oui),
             Suite::PremierContour(voulu) => _ = oui && self.entourer(voulu),
             Suite::Certificats | Suite::Essais => self.suivre_un_reglage(&suite, reponse),
-            Suite::Grain => self.suivre_un_reglage(&suite, reponse),
+            Suite::Grain | Suite::Teinte => self.suivre_un_reglage(&suite, reponse),
             Suite::TexteDeloge(texte) => self.repondre_au_texte_deloge(texte, reponse),
             Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Sujets => self.repondre_aux_sujets(reponse, champ),
@@ -326,7 +326,7 @@ impl GlucoseApp {
             Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
             Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
-            Suite::Supprimer(chemin) => self.repondre_a_la_suppression(&chemin, oui),
+            Suite::Jetes(_) | Suite::ViderLesJetes => self.suivre_les_jetes(suite, reponse),
             Suite::Fermer(apres) => self.repondre_a_la_fermeture(reponse, apres),
             Suite::Laisser(ensuite) => self.repondre_au_depart(reponse, ensuite),
             Suite::MiseAJour(proposition) if oui => self.preparer_la_mise_a_jour(proposition),
@@ -398,14 +398,6 @@ impl GlucoseApp {
         }
     }
 
-    /// Supprimer un document ; y renoncer rend la liste.
-    fn repondre_a_la_suppression(&mut self, chemin: &std::path::Path, oui: bool) {
-        match oui {
-            true => self.supprimer_le_document(chemin),
-            false => self.choisir_un_document(),
-        }
-    }
-
     /// Le nouveau nom d'un document ; y renoncer rend la liste.
     fn repondre_au_nouveau_nom(
         &mut self,
@@ -427,6 +419,7 @@ impl GlucoseApp {
             Suite::Essais => self.repondre_aux_essais(reponse),
             Suite::Minicarte => self.repondre_a_la_minicarte(reponse),
             Suite::Grain => self.repondre_au_grain(reponse),
+            Suite::Teinte => self.repondre_a_la_teinte(reponse),
             #[cfg(target_os = "linux")]
             Suite::Certificats => self.repondre_aux_certificats(reponse),
             _ => self.repondre_aux_reglages(reponse),

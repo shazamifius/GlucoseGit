@@ -1,6 +1,8 @@
 //! **Ce qu'un texte a sous lui** (fiche 676). « Texte nu » retire le papier d'un texte posé sur le canevas ; posé sur une photo, un
 //! dossier, un post-it ou un autre texte, il le garde : ses lettres ne s'y liraient pas.
 //!
+//! **Ni un texte voisin que la fenêtre allumée éclaire vivement** (fiche 726) : la lumière passerait derrière ses lettres.
+//!
 //! **Une membrane ne compte pas** : son voile laisse lire, et presque tous ses textes y vivent.
 //!
 //! Relevé avec l'index, quand le document change, et seulement si « Texte nu » est allumé : pendant qu'on glisse un texte, son papier
@@ -9,6 +11,7 @@
 use crate::renderer::Renderer;
 use glucose_core::geometry::Rect;
 use glucose_core::quadtree::{SpatialHash, Visibles};
+use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board};
 use std::collections::HashSet;
 
@@ -18,11 +21,20 @@ pub struct Poses {
     textes: HashSet<String>,
     a_jour: bool,
     revision: u64,
+    /// La fenêtre allumée se montre-t-elle ? Celui qu'elle entoure, et ceux qu'elle éclaire.
+    fenetre: bool,
+    allume: Option<String>,
+    eclaires: HashSet<String>,
 }
 
 impl Poses {
     pub fn contient(&self, id: &str) -> bool {
-        self.textes.contains(id)
+        self.textes.contains(id) || self.eclaires.contains(id)
+    }
+
+    /// L'essai « Fenêtre allumée », à dire avant de relever.
+    pub(in crate::renderer) fn montrer_la_fenetre(&mut self, allumee: bool) {
+        self.fenetre = allumee;
     }
 
     /// Change quand la liste change, et seulement alors.
@@ -33,6 +45,14 @@ impl Poses {
     /// L'index s'est rangé de nouveau : à relire.
     pub(super) fn perimer(&mut self) {
         self.a_jour = false;
+    }
+
+    fn eclairer(&mut self, allume: Option<String>, eclaires: HashSet<String>) {
+        self.allume = allume;
+        if self.eclaires != eclaires {
+            self.eclaires = eclaires;
+            self.revision += 1;
+        }
     }
 
     fn remplacer(&mut self, textes: HashSet<String>) {
@@ -46,12 +66,42 @@ impl Poses {
 
 impl Renderer {
     /// Relit les textes posés sur quelque chose, si l'index a changé et si « Texte nu » le demande.
-    pub(in crate::renderer) fn tenir_les_poses(&mut self, board: &Board) {
-        if self.theme.texte_nu && !self.defilement.poses.a_jour {
-            let textes = textes_poses(board, &self.spatial_hash);
-            self.defilement.poses.remplacer(textes);
+    pub(in crate::renderer) fn tenir_les_poses(&mut self, store: &Store, board: &Board) {
+        if !self.theme.texte_nu {
+            return;
+        }
+        let poses = &mut self.defilement.poses;
+        let lumiere = (poses.fenetre)
+            .then(|| crate::renderer::essais::eclaire(store, board))
+            .flatten();
+        let allume = lumiere.as_ref().map(|(id, _)| id);
+        // Le même bloc allumé, sur le même index : rien n'a pu changer. Glissé, il se relit quand on le pose.
+        if !poses.a_jour || poses.allume.as_ref() != allume {
+            let eclaires = lumiere
+                .as_ref()
+                .map(|l| textes_eclaires(board, &self.spatial_hash, l));
+            poses.eclairer(allume.cloned(), eclaires.unwrap_or_default());
+        }
+        if !poses.a_jour {
+            poses.remplacer(textes_poses(board, &self.spatial_hash));
         }
     }
+}
+
+/// Les textes que cette lumière touche, sans celui qui la porte : sa carte la découpe.
+fn textes_eclaires(
+    board: &Board,
+    index: &SpatialHash,
+    (allume, region): &(String, Rect),
+) -> HashSet<String> {
+    let mut voisins = Vec::new();
+    let (droite, bas) = (region.right(), region.bottom());
+    index.query_rect_ranks_into(region.left, region.top, droite, bas, 0.0, &mut voisins);
+    (Visibles::nouvelles(&voisins, board).annotations())
+        .filter(|a| matches!(a, Annotation::Text { .. }) && a.id() != allume)
+        .filter(|a| a.rect().is_some_and(|b| b.overlaps(*region)))
+        .map(|a| a.id().to_string())
+        .collect()
 }
 
 /// Une question à l'index par texte : seuls ses voisins se regardent.

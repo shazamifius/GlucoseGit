@@ -249,7 +249,7 @@ fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
         let (mut app, range) = range_puis_quitte(&d);
         sans_trace(&d, &range);
         match supprime {
-            true => app.supprimer_le_document(&range),
+            true => app.jeter_le_document(&range),
             // Effacé par une autre application : rien ne nous l'a dit.
             false => std::fs::remove_file(&range).unwrap(),
         }
@@ -264,6 +264,22 @@ fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
         assert_eq!(texte_de(&relance, "p1").as_deref(), Some("rien qu'à moi"));
         assert_eq!(entree(&relance), None, "partagé avec personne");
     }
+}
+
+/// **Un document jeté retrouve sa salle s'il revient** (jeter_732), même sous un autre nom ; tant qu'il est jeté, rien ne la donne à
+/// qui prend son nom.
+#[test]
+fn jeter_732_repris_il_retrouve_sa_salle() {
+    let d = dossier("canevas-jete-732");
+    let (mut app, range) = range_puis_quitte(&d);
+    app.jeter_le_document(&range);
+    assert_eq!(souvenir(&d, &range), None);
+    std::fs::write(&range, "un autre").unwrap();
+    app.repondre_a_la_question(Some(crate::persist::documents::jeter::REPRENDRE));
+    let place = range.with_file_name("Canevas 1 2.glucose");
+    assert!(place.exists());
+    app.open_from(place.clone());
+    assert!(souvenir(&d, &place).is_some_and(|s| s.dedans));
 }
 
 /// Un document privé, écrit et fermé : son fichier.

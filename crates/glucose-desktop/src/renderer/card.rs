@@ -421,7 +421,14 @@ fn draw_card_body(
     let selection = card.editing.map(|s| s.selection).unwrap_or_default();
     draw_passages(ctx, pixmap, text, card);
     let mut cur_y = at.1 + layout.pad_y;
+    let fond = pixmap.height() as f32;
     for (rang, line) in text.lines.iter().enumerate() {
+        // LIGNE-1, comme la voie des vecteurs : dix millions de signes se dessinaient tous, pour quarante lignes vues (🐞 587).
+        let (haut, bas) = vecteurs::bande_d_une_ligne(&text.lines, rang, cur_y, layout.line_height);
+        if bas < 0.0 || haut > fond {
+            cur_y += layout.line_height;
+            continue;
+        }
         let gauche = (at.0 + layout.pad_x, cur_y);
         draw_separation(pixmap, (text, rang), gauche, layout, card.tint);
         draw_text_line(

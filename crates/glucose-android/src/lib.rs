@@ -10,6 +10,7 @@
 use winit::platform::android::activity::AndroidApp;
 use winit::platform::android::EventLoopBuilderExtAndroid;
 
+mod battement;
 mod clavier;
 mod garde;
 mod partage;
@@ -34,6 +35,7 @@ fn android_main(app: AndroidApp) {
     place::brancher(&app);
     video::brancher(&app);
     retour::brancher(&app);
+    battement::brancher(&app);
     glucose_desktop::plateforme::clavier::installer(Box::new(clavier::DuTelephone(
         java::Activite::de(&app),
     )));

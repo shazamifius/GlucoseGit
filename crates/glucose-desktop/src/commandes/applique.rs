@@ -43,6 +43,7 @@ impl GlucoseApp {
             Commande::QuoiDeNeuf => self.disque.ecriture.is_some(),
             Commande::ReponseSuivante => self.non_lus.reponses() > 0,
             // Un brouillon n'a pas d'emplacement à lui : « Enregistrer » lui en donnera un (233).
+            Commande::JeterLeDocument => self.se_jette(),
             Commande::OuvrirLEmplacement => self.emplacement_du_document().is_some(),
             // Au bout de l'échelle, ou déjà à 100 %, le zoom ne ferait rien (fiche 222).
             Commande::Zoomer => self.le_zoom_changerait(Zoom::Plus),

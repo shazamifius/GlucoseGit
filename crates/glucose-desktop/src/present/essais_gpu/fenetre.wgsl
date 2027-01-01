@@ -90,6 +90,11 @@ fn fenetre(i: u32, q: vec2<f32>, cote: vec2<f32>, pixel: f32, clarte: f32) -> ve
         + 0.35 * part(traine(b, max(12.0, pixel))) * ici.g;
     recue.b += 0.78 * nette(i, bleu, 5.4, 23.4, pixel) * source(bleu, cote).b
         + 0.10 * part(traine(b, max(17.0, pixel))) * ici.b;
+    if lumieres[i].loi[3].w > 0.5 {
+        // Une seule couleur : la meme lumiere, sans le prisme.
+        let teinte = vec3<f32>(lumieres[i].loi[0].w, lumieres[i].loi[1].w, lumieres[i].loi[2].w);
+        recue = (recue.r + recue.g + recue.b) / 3.0 * teinte;
+    }
     let hors = length(max(max(-q, q - cote), vec2<f32>(0.0))) / PORTEE;
     let borne = max(1.0 - hors * hors, 0.0);
     recue *= borne * borne;
@@ -99,7 +104,7 @@ fn fenetre(i: u32, q: vec2<f32>, cote: vec2<f32>, pixel: f32, clarte: f32) -> ve
     let prise = 1.0 - exp(-recue * sensible(i, reste, clarte));
     let fond = lumieres[i].fond.rgb;
     let noir = lineaire(fond);
-    let blanc = lineaire(vec3<f32>(0.835, 0.775, 0.945));
+    let blanc = lineaire(vec3<f32>(lumieres[i].loi[4].w, lumieres[i].loi[5].w, lumieres[i].loi[6].w));
     let vue = a_l_ecran(noir + (blanc - noir) * pow(max(prise, vec3<f32>(0.0)), vec3<f32>(1.12)));
     // La moindre opacite qui rende exactement `vue` sur le fond.
     let il_faut = max((vue - fond) / max(1.0 - fond, vec3<f32>(1e-3)), (fond - vue) / max(fond, vec3<f32>(1e-3)));

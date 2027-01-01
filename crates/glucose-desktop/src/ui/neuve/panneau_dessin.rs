@@ -81,14 +81,9 @@ pub fn dessiner(
         place,
         (TITRE, theme.text_primary),
     );
-    if !p.serre {
-        kit.dire(
-            pixmap,
-            &p.phrase,
-            (gauche, y + 54.0 * s),
-            place,
-            (PALE, theme.text_muted),
-        );
+    if let Some((decalage, dessous)) = place_de_la_phrase(p, typo, s) {
+        let (ou, place) = ((gauche + decalage, y + dessous * s), place - decalage);
+        kit.dire(pixmap, &p.phrase, ou, place, (PALE, theme.text_muted));
     }
     for g in &p.groupes {
         dessiner_un_groupe(pixmap, p, g, &kit, main);
@@ -109,6 +104,18 @@ pub fn dessiner(
             theme.border_medium,
         );
     }
+}
+
+/// **Où se lit la phrase** : sous le titre ; serré, à sa suite si elle y tient entière — elle dit qu'un code vient d'être copié.
+/// Rend son décalage depuis la marge, en pixels, et sa ligne de base, en points.
+pub(crate) fn place_de_la_phrase(p: &Panneau, typo: &Typography, s: f32) -> Option<(f32, f32)> {
+    if !p.serre {
+        return Some((0.0, 54.0));
+    }
+    let large = |mot: &str, corps: f32, face| typo.measure_text(mot, corps * s, face).0;
+    let titre = large(&p.titre, TITRE, Face::Bold) + 16.0 * s;
+    let phrase = large(&p.phrase, PALE, Face::Regular);
+    (titre + phrase <= p.boite.2 - 2.0 * MARGE * s).then_some((titre, 34.0))
 }
 
 fn dessiner_un_groupe(

@@ -211,7 +211,7 @@ fn test_documents_2_dupliquer_porte_le_dernier_geste() {
 fn test_documents_2_supprimer() {
     let bac = Bac::neuf("supprimer");
     let (mut app, chemin) = avec_un_document_ouvert(&bac);
-    app.supprimer_le_document(&chemin);
+    app.jeter_le_document(&chemin);
     assert!(!chemin.exists(), "supprimé");
     assert!(
         app.project_path.is_none(),
@@ -263,25 +263,6 @@ fn test_documents_2_l_appui_long_sur_la_liste_demande_quoi_faire() {
     assert_eq!(vise, &chemin);
     assert_eq!(question.titre, "« Canevas 1 »");
     assert!(app.project_path.is_none(), "rien ne s'est ouvert");
-}
-
-/// **Supprimer demande « Supprimer », et rien d'autre** : « Annuler » ne touche à rien et rend
-/// la liste ; seul le oui efface.
-#[test]
-fn test_documents_2_seul_le_oui_supprime() {
-    let bac = Bac::neuf("annuler");
-    let (mut app, chemin) = avec_un_document_ouvert(&bac);
-    app.adopter_un_document_vierge();
-    app.gerer_un_document(chemin.clone());
-    repondre(&mut app, Reponse::Choix(2));
-    assert!(matches!(app.ui.question, Some((_, Suite::Supprimer(_)))));
-    repondre(&mut app, Reponse::Annuler);
-    assert!(chemin.exists(), "« Annuler » ne supprime rien");
-    assert!(la_liste(&app).is_some(), "la liste revient");
-    app.gerer_un_document(chemin.clone());
-    repondre(&mut app, Reponse::Choix(2));
-    repondre(&mut app, Reponse::Oui);
-    assert!(!chemin.exists(), "« Supprimer » supprime");
 }
 
 /// **Le nom écrit dans le champ est celui que prend le document**, de la question de l'appui

@@ -352,7 +352,7 @@ fn abri_278_la_photo_suit_le_document_qui_change_de_nom() {
     assert_eq!(ses_octets(&relue).map(|o| o.len()), Some(poids));
 }
 
-/// **Supprimé, un document n'a plus rien à l'abri** : le suivant du même nom recevait ses photos, sans qu'on les voie.
+/// **Jeté, un document n'a plus rien à l'abri** : le suivant du même nom recevait ses photos, sans qu'on les voie.
 #[test]
 fn abri_278_un_document_supprime_ne_legue_pas_ses_photos() {
     for cas in ["supprime", "remplace", "deplace"] {
@@ -373,7 +373,13 @@ fn abri_278_un_document_supprime_ne_legue_pas_ses_photos() {
             }
             app.save_to(chemin.clone());
         } else {
-            app.supprimer_le_document(&chemin);
+            // Ce qui attend serait perdu : il ne se jette qu'une fois rouvert, et tout écrit (fiche 732).
+            app.jeter_le_document(&chemin);
+            assert!(chemin.exists());
+            app.open_from(chemin.clone());
+            app.consigner();
+            assert!(e(&app).synchroniser().is_ok());
+            app.jeter_le_document(&chemin);
             assert!(!chemin.exists());
         }
         assert!(images_a_l_abri(&frappe(&d, &chemin)).is_empty(), "{cas}");

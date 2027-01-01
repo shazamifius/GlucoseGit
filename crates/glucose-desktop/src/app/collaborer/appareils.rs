@@ -8,13 +8,14 @@ use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::salle::lien::appareils::{self, Appareil, Liste, Mot};
 use crate::salle::lien::{self, Lien, Moi, Ordre};
+use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::question::{Famille, Question, Reponse, Suite};
 use glucose_core::salle::code::Code;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(super) const QUI: Reponse = Reponse::Choix(24);
-const NOUVEAUX: Reponse = Reponse::Choix(25);
+pub(super) const NOUVEAUX: Reponse = Reponse::Choix(25);
 const CONFIRMER: Reponse = Reponse::Choix(26);
 const IA_LIBRES: Reponse = Reponse::Choix(27);
 const IA_SUR_DEMANDE: Reponse = Reponse::Choix(28);
@@ -37,7 +38,9 @@ pub struct QuiEntre {
     ia_refusee: bool,
     /// La demande est partie : une seule par séance.
     ia_demandee: bool,
-    liste: Option<Liste>,
+    pub(super) liste: Option<Liste>,
+    /// Ceux qui étaient là quand on l'a demandée pour « Partager » ; `None`, le panneau est fermé.
+    pub(super) demandee_avec: Option<Vec<String>>,
     vise: Option<String>,
 }
 
@@ -52,14 +55,14 @@ pub(super) fn graine(chemin: &Path) -> Option<[u8; 32]> {
     Some(tiree)
 }
 
-fn nom(a: &Appareil) -> String {
+pub(super) fn nom(a: &Appareil) -> String {
     a.nom.clone().unwrap_or_else(|| {
         let debut: String = a.id.chars().take(4).collect();
         format!("Appareil {debut}")
     })
 }
 
-fn depuis(maintenant: u64, vu: u64) -> String {
+pub(super) fn depuis(maintenant: u64, vu: u64) -> String {
     let minutes = maintenant.saturating_sub(vu) / 60_000;
     match minutes {
         0 => "à l'instant".into(),
@@ -289,13 +292,16 @@ impl GlucoseApp {
             return;
         };
         cp.qui_entre.liste = Some(liste);
+        if self.ui.onglets.menu == Some(MenuDesOnglets::Partager) {
+            self.sonder();
+        }
         if matches!(&self.ui.question, Some((q, _)) if q.titre == TITRE) {
             self.montrer_qui_est_entre();
             self.sonder();
         }
     }
 
-    fn dire_a_la_salle(&mut self, message: String) {
+    pub(super) fn dire_a_la_salle(&mut self, message: String) {
         if let Some(cp) = self.lancement.agents.partage.as_ref() {
             cp.lien.envoyer(Ordre::Admin(message));
         }
@@ -363,6 +369,11 @@ impl GlucoseApp {
             _ => return false,
         };
         self.dire_a_la_salle(message);
+        // Demandé depuis « Partager » : sa liste dira ce qui a changé.
+        if self.ui.neuve.is_some() && matches!(reponse, CONFIRMER | NOUVEAUX | OUVRIR_QUAND_MEME) {
+            self.montrer_le_partage(None);
+            return true;
+        }
         self.montrer_qui_est_entre();
         true
     }

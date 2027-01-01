@@ -39,6 +39,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 
 pub(crate) mod absence;
 pub(crate) mod en_cours;
+mod jete;
 mod ligne;
 pub(crate) mod rideaux;
 mod touches;

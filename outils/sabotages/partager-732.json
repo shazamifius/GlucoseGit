@@ -1,0 +1,356 @@
+[
+ {
+  "nom": "732 — un appareil dont la porte est fermée compte encore",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "!a.banni && Some(*rang) != ici",
+  "apres": "Some(*rang) != ici",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — l'appareil d'ici se compte",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "!a.banni && Some(*rang) != ici",
+  "apres": "!a.banni",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — les absents passent devant",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "(!a.en_ligne, std::cmp::Reverse(a.vu))",
+  "apres": "(a.en_ligne, std::cmp::Reverse(a.vu))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — le même nom compte deux fois",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "if nom != moi && !noms.contains(&nom)",
+  "apres": "if nom != moi",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — mes autres appareils se comptent pour des gens",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "if nom != moi && !noms.contains(&nom)",
+  "apres": "if !noms.contains(&nom)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — toute la foule se montre",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "const MONTRES: usize = 3;",
+  "apres": "const MONTRES: usize = 30;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — la liste se demande à chaque image",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "cp.qui_entre.demandee_avec.as_ref() != Some(&la)",
+  "apres": "true || cp.qui_entre.demandee_avec.as_ref() != Some(&la)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — la liste se demande à l'invité",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "if !relie || !cp.code.peut_administrer() {",
+  "apres": "if !relie {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — la liste se demande panneau fermé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran/qui.rs",
+  "avant": "        if !ouvert {",
+  "apres": "        if !ouvert && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — des codes offerts, la porte fermée aux nouveaux",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "if fermee && cp.code.peut_administrer() {",
+  "apres": "if false && fermee && cp.code.peut_administrer() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — une phrase longue se coupe dans le panneau",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "!n.contains('\\n') && large <= PLACE",
+  "apres": "large >= 0.0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — « Montrer » donne le code pour écrire",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": "PARTAGER_LIRE => COPIER_LIRE,",
+  "apres": "PARTAGER_LIRE => COPIER_ECRIRE,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — la salle née donne toujours le code pour écrire",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": "self.copier_et_dire(cp.a_donner)",
+  "apres": "self.copier_et_dire(COPIER_ECRIRE)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — la salle née n'est pas dite dans le panneau",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/donner.rs",
+  "avant": "None => matches!(self.ui.onglets.menu, Some(MenuDesOnglets::Partager)),",
+  "apres": "None => false,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — « Retour » laisse sur rien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "            RETOUR => self.montrer_le_partage(None),",
+  "apres": "            RETOUR => {}",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — arrêter laisse la porte aux IA ouverte",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "        if d_ici {\n            self.fermer_la_porte_publique();\n        }\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_732"
+  ]
+ },
+ {
+  "nom": "732 — arrêter se cache hors ligne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "peut_effacer(cp) || (muet && cp.code.peut_administrer())",
+  "apres": "{ let _ = muet; peut_effacer(cp) }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "732 — couché, le panneau sort de l'écran",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "const COLONNES: usize = 3;",
+  "apres": "const COLONNES: usize = 1;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_732"
+  ]
+ },
+ {
+  "nom": "PARTAGER — toucher « mon autre appareil » crée tout de suite le code qui peut tout",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "MenuAction::Inviter(Invitation::MonAppareil),\n                        IconType::Lock,",
+  "apres": "MenuAction::Partage(PARTAGER_ADMIN),\n                        IconType::Lock,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_7"
+  ]
+ },
+ {
+  "nom": "PARTAGER — le code qui peut tout ne dit plus ce qu'il peut",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
+  "avant": "\"Ce code peut tout, même arrêter le partage.\"",
+  "apres": "\"Un code pour toi.\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partager_7"
+  ]
+ }
+]

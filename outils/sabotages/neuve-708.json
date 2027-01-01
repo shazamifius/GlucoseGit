@@ -562,8 +562,8 @@
  {
   "nom": "708 — couché, le panneau sort de l'écran",
   "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
-  "avant": "let serre = haute(false) > place;",
-  "apres": "let serre = haute(false) > place && ui.zen;",
+  "avant": "let serre = haute(false, 1) > place;",
+  "apres": "let serre = haute(false, 1) > place && ui.zen;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -862,8 +862,8 @@
  {
   "nom": "708 — un appui ouvre la salle sans rien dire",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "une(PARTAGER, IconType::Partager, mot, dessous)",
-  "apres": "une(PORTE, IconType::Partager, mot, dessous)",
+  "avant": "                        PARTAGER,\n                        IconType::Partager,",
+  "apres": "                        PORTE,\n                        IconType::Partager,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -882,8 +882,8 @@
  {
   "nom": "708 — un lecteur se voit offrir le code pour écrire",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "            if cp.code.peut_ecrire() {\n                let phrase = \"Le copier.",
-  "apres": "            if cp.code.peut_ecrire() || !cp.code.peut_ecrire() {\n                let phrase = \"Le copier.",
+  "avant": "    if cp.code.peut_ecrire() {\n        let phrase = \"Le copier.",
+  "apres": "    if cp.code.peut_ecrire() || !cp.code.peut_ecrire() {\n        let phrase = \"Le copier.",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -902,8 +902,8 @@
  {
   "nom": "708 — copier un code ne se dit pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/ecran.rs",
-  "avant": "            n.note = note;",
-  "apres": "            n.note = note.filter(|_| false);",
+  "avant": "        n.note = note;",
+  "apres": "        n.note = note.filter(|_| false);",
   "cmd": [
    "bash",
    "outils/borne.sh",

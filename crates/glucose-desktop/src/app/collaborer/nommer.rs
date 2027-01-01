@@ -23,7 +23,8 @@ use glucose_core::text::Selection;
 /// **Ce qu'il demandait** quand Glucose lui a d'abord demandé son nom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Puis {
-    Partager,
+    /// Et le code que son bouton a promis.
+    Partager(Reponse),
     Rejoindre,
 }
 
@@ -144,7 +145,7 @@ impl GlucoseApp {
             cp.photos.signer(cp.qui.clone());
         }
         match puis {
-            Some(Puis::Partager) => self.partager_ce_canevas(),
+            Some(Puis::Partager(code)) => self.partager_pour_donner(code),
             Some(Puis::Rejoindre) => self.demander_le_code(),
             None => self.montrer_collaborer_avec(None),
         }

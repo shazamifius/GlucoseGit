@@ -27,6 +27,8 @@ mod epingler;
 mod interface;
 mod ouvrir;
 
+pub(crate) use ouvrir::PARCOURIR;
+
 /// **L'état de la palette** : le filtre que ses rangées montrent, la première commande de sa
 /// fenêtre, et celle en évidence — des rangs dans toutes les commandes trouvées.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -329,10 +331,7 @@ impl GlucoseApp {
         // Au téléphone, aucun sélecteur ne voit plus loin que les documents de Glucose ; et le
         // geste retour n'est pas le seul moyen d'en sortir (DOCUMENTS-1).
         if etat.but == But::Ouvrir && !etat.serree {
-            rangees.push(match self.ui.documents_ranges {
-                true => ("Annuler".into(), Reponse::Annuler),
-                false => ("Parcourir ce PC…".into(), ouvrir::PARCOURIR),
-            });
+            rangees.extend(self.au_bas_de_la_liste());
         }
         if !etat.serree {
             rangees.extend(chercher::rangee_a_allumer(etat));

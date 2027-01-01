@@ -14,6 +14,11 @@ pub(super) const SIMPLES: &[(Commande, &str, &str)] = &[
         "Nouveau document",
     ),
     (Commande::OuvrirUnDocument, "ouvrir", "Ouvrir un document…"),
+    (
+        Commande::JeterLeDocument,
+        "jeter-le-document",
+        "Jeter ce document",
+    ),
     (Commande::Enregistrer, "enregistrer", "Enregistrer"),
     (
         Commande::EnregistrerSous,
