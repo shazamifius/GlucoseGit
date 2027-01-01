@@ -407,8 +407,8 @@
  {
   "nom": "743 — tué, Glucose laisse croire que tout est parti",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
-  "avant": "s.dedans.then_some(PAS_SUR)",
-  "apres": "s.attendaient.is_some().then_some(PAS_SUR)",
+  "avant": "(s.dedans && s.ouvert).then_some(PAS_SUR)",
+  "apres": "(s.dedans && s.ouvert && s.attendaient.is_some()).then_some(PAS_SUR)",
   "cmd": [
    "cargo",
    "test",
@@ -462,6 +462,36 @@
    "--lib",
    "--",
    "quitter_743_rien"
+  ]
+ },
+ {
+  "nom": "743 — tous les partages d'avant disent « peut-être »",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "(s.dedans && s.ouvert)",
+  "apres": "(s.dedans || s.ouvert)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — fermé loin de la salle après y avoir écrit, on ne le dit plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "ouvert: attendaient.is_none(),",
+  "apres": "ouvert: false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
   ]
  }
 ]

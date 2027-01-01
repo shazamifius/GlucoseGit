@@ -212,6 +212,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     // Rouvert, Glucose peut être tué : ce qui attend ne se sait plus.
     let ouvert = Souvenir {
         attendaient: None,
+        ouvert: true,
         ..attendu
     };
     assert_eq!(souvenir(&d, &chemin), Some(ouvert));

@@ -207,6 +207,31 @@ fn rejoint_743_la_liste_dit_ce_que_les_autres_n_ont_pas() {
     }
 }
 
+/// **Le jour de la mise à jour, la liste se tait** : un partage que la 57 a fermé, ou qu'elle a récrit après nous, ne dit rien. Elle
+/// posait la question en fermant.
+#[test]
+fn rejoint_743_un_souvenir_d_avant_ne_dit_rien() {
+    use super::super::attend::pas_tout_envoyes;
+    use crate::persist::recents::{PAS_ENVOYE, PAS_SUR};
+    let d = dossier("canevas-rejoint-57");
+    let fichier = d.join(FICHIER);
+    // Les clés qu'une 57 écrit en fermant ; les deux derniers sont de cette version.
+    let de_la_57 = r#""code":"c","retenu":4,"dedans":true,"salle":"s","par_champ":true,"sans_blocs":true,"intact":false,"trace":"","absences":[]"#;
+    let lignes = [
+        ("/57", String::new()),
+        ("/tue", r#","ouvert":true"#.to_string()),
+        ("/ferme", r#","ouvert":false,"attendaient":2"#.to_string()),
+    ];
+    let lignes = lignes.map(|(doc, plus)| format!("\"{doc}\":{{{de_la_57}{plus}}}"));
+    std::fs::write(&fichier, format!("{{{}}}", lignes.join(","))).unwrap();
+    let dit = pas_tout_envoyes(&fichier);
+    let de = |doc: &str| dit.get(Path::new(doc)).copied();
+    assert_eq!(
+        (de("/57"), de("/tue"), de("/ferme")),
+        (None, Some(PAS_SUR), Some(PAS_ENVOYE))
+    );
+}
+
 /// **Rouvert sans réseau, puis refermé** : on sait ce qu'on savait, tant que rien ne s'y est écrit.
 #[test]
 fn rejoint_743_rouvert_loin_de_la_salle_on_ne_promet_que_ce_qu_on_sait() {

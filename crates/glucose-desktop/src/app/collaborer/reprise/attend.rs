@@ -9,12 +9,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// **Les documents dont les autres n'ont pas tout**, et ce que la liste en dit : quand on les a fermés, quelque chose attendait
-/// encore ; ou Glucose a été tué, et l'on ne sait pas. Ce qui manque partira à leur prochaine ouverture.
+/// encore ; ou Glucose a été tué, et l'on ne sait pas. Ce qui manque partira à leur prochaine ouverture. D'un partage fermé par une
+/// version d'avant, rien : elle l'avait demandé en fermant, et tous le diraient ensemble le jour d'une mise à jour.
 pub(crate) fn pas_tout_envoyes(fichier: &Path) -> HashMap<PathBuf, &'static str> {
     let dit = |s: Souvenir| match s.attendaient.filter(|_| s.dedans) {
         Some(0) => None,
         Some(_) => Some(PAS_ENVOYE),
-        None => s.dedans.then_some(PAS_SUR),
+        None => (s.dedans && s.ouvert).then_some(PAS_SUR),
     };
     (tous(fichier).iter())
         .filter_map(|(d, s)| Some((PathBuf::from(d), dit(Souvenir::lu(s)?)?)))
@@ -37,7 +38,14 @@ impl GlucoseApp {
             (Some(retenu), Some(vu)) => self.souvenir_dedans(retenu, vu, trace)?,
             _ => lire(&self.disque.canevas, &document)?,
         };
-        Some((document, Souvenir { attendaient, ..s }))
+        Some((
+            document,
+            Souvenir {
+                attendaient,
+                ouvert: attendaient.is_none(),
+                ..s
+            },
+        ))
     }
 
     /// **Combien de mes gestes la salle n'a pas encore.** Pas revenu dans la salle, on sait ce qu'on savait en la quittant, si rien ne

@@ -77,6 +77,9 @@ pub struct Souvenir {
     /// Combien de mes gestes attendaient leur numéro quand on a quitté la salle, ou fermé le document. `None` : on y est, ou l'on
     /// ne sait pas.
     pub attendaient: Option<usize>,
+    /// **On y est encore, ou l'on en est parti sans savoir ce qui attendait** : tué là, Glucose ne dit pas que tout est chez les
+    /// autres. Absent d'un souvenir d'avant, dont la fermeture posait la question (fiche 743).
+    pub ouvert: bool,
     /// Ce que cet appareil retient de ses rideaux ouverts.
     pub rideaux: MesRideaux,
     /// Jusqu'où l'histoire d'ici va dans la salle, et quand on y était.
@@ -268,6 +271,7 @@ impl GlucoseApp {
             intact: self.sans_nom_ni_geste(),
             trace,
             attendaient: None,
+            ouvert: true,
             rideaux: MesRideaux::de(&self.store),
             vu,
             absences: self.lancement.agents.absences.clone(),

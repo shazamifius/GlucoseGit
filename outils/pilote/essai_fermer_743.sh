@@ -26,7 +26,8 @@ tuer() { kill -KILL $(glucose "$1"); sleep 0.5; G "$1" arreter; }
 sway=$(nix build --inputs-from "$ICI/../.." nixpkgs#sway --print-out-paths --no-link 2>/dev/null | head -1)
 croix() { local c; c=$(cat "/tmp/glucose-pilote-743-$1/compo")
   XDG_RUNTIME_DIR=$c "$sway/bin/swaymsg" -s "$(ls "$c"/sway-ipc.* | head -1)" '[app_id=".*"] kill' >/dev/null; }
-ecrire() { G "$1" capture "$D/avant-$2.png" moitie; G "$1" touche t; sleep 0.4; G "$1" clic 1500 250; sleep 0.8; G "$1" taper "$2"; sleep 0.4; }
+# Au deuxième lancement, Glucose propose sa nouvelle interface : sa fenêtre prenait ce qu'on tapait, et aucun brouillon ne naissait.
+ecrire() { G "$1" touche Escape; sleep 0.5; G "$1" touche t; sleep 0.4; G "$1" clic 1500 250; sleep 0.8; G "$1" taper "$2"; sleep 0.8; G "$1" capture "$D/tape-$2.png" moitie; }
 documents() { ls "$1"/Glucose/*.glucose 2>/dev/null | wc -l; }
 brouillons() { ls "$D/$1"/state/glucose/brouillons/*.glucose 2>/dev/null | wc -l; }
 dans() { grep -aqs "$1" "$2"; }
@@ -38,8 +39,8 @@ croix a; juge "$(attendre ferme a)" "la fenêtre se ferme sans rien demander"
 G a capture "$D/apres-croix.png" 2>/dev/null; G a arreter
 DOC="$D/a/Glucose/ma liste.glucose"
 juge "$(si test -s "$DOC")" "il est dans ~/Glucose, sous ses premiers mots"
-# Sans sa dernière lettre : c'est aussi celle de « Nouveau texte », et le fichier n'écrit que ce qui change.
-juge "$(si dans 'ma list' "$DOC")" "et ce qu'on tapait y est"
+# Sans ses deux dernières lettres : « Nouveau texte » les a aussi, et le fichier n'écrit que ce qui change.
+juge "$(si dans 'ma lis' "$DOC")" "et ce qu'on tapait y est"
 juge "$(si test "$(brouillons a)" = 0)" "aucun brouillon ne reste"
 demarrer a a a1; G a capture "$D/rouvert.png"
 G a ctrl o; sleep 1.5; G a capture "$D/liste.png"; G a touche Escape; sleep 0.5
@@ -68,10 +69,13 @@ juge "$(si test "$(grep -al 'celui de [cd]' "$D"/commun/Glucose/*.glucose | wc -
 
 echo "— Trois vieux brouillons au lancement, dont un qui porte une frappe"
 B=$D/e/state/glucose/brouillons; C=$D/de-cote; mkdir -p "$C"
+# Ce que porte le dossier à chaque pas : un brouillon qui manque n'est jamais né, ou a disparu ; ce n'est pas la même faute.
+la() { echo "     $1 : $(ls "$B" 2>/dev/null | tr '\n' ' ')"; }
 for n in frappe ancien recent; do
-  demarrer a e "e-$n"; ecrire a "brouillon $n"; [ $n = frappe ] || G a touche Escape
-  sleep 2; tuer a; rm -f "$B/dernier-document.txt"; [ $n = recent ] || mv "$B"/* "$C"/; done
-mv "$C"/* "$B"/
+  demarrer a e "e-$n"; la "$n, lancé"; ecrire a "brouillon $n"; la "$n, tapé"; [ $n = frappe ] || G a touche Escape
+  sleep 2; la "$n, avant de le tuer"; tuer a; la "$n, tué"
+  rm -f "$B/dernier-document.txt"; [ $n = recent ] || mv "$B"/* "$C"/; la "$n, mis de côté"; done
+mv "$C"/* "$B"/; la "tous remis"
 juge "$(si test "$(brouillons e)" = 3)" "la prémisse : trois brouillons"
 demarrer a e e1; G a capture "$D/brouillons.png"
 juge "$(si test "$(documents "$D/e")" = 1)" "un seul se range : $(ls "$D/e/Glucose" 2>/dev/null)"
