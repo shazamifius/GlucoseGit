@@ -148,8 +148,7 @@ Chacun s'explique plus bas, avec le reste.
 - **Un lecteur d'écran ne lit rien de Glucose.** Une personne aveugle ne peut pas s'en servir.
   *En attendant* : l'export en Markdown (`Ctrl+E`, un nom en `.md`) lui donne les textes des cartes et des post-it, pas le reste
   du tableau.
-- **Un tableau de beaucoup de colonnes se lit mal.** Au-delà d'une quarantaine, ses mots s'écrivent une lettre par ligne ; vers
-  quatre-vingts, il sort de son bloc à droite, sans que rien le dise. Une liste de plus de trente-sept niveaux perd aussi sa place.
+- **Une liste très profonde se lit mal.** Vers le trente-septième niveau, le retrait prend toute la largeur du bloc.
   *En attendant* : élargissez le bloc. Le texte, lui, est entier.
 - **Coller un texte énorme fige l'image un moment.** Trois secondes pour dix millions de signes, une quinzaine de romans, sur un
   ordinateur récent ; davantage au téléphone. Y écrire reste ensuite un peu lent.
