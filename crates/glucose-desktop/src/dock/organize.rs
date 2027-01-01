@@ -17,7 +17,7 @@
 //! lit. R-37 était exactement ce panneau : deux formules pour la largeur d'un bouton, dont une
 //! comptait les octets de « Sombre → Clair » et se trompait de 26 px.
 
-use super::WidgetRect;
+use super::{Reglage, WidgetRect};
 use crate::params::{Pointer, ScaledRect};
 use crate::typography::{Face, Typography};
 use glucose_core::couleur::Tri;
@@ -283,39 +283,18 @@ pub fn layout_organize_panel(frame: ScaledRect, typo: &Typography) -> OrganizePa
     }
 }
 
-/// Ce qu'un clic dans le panneau demande.
-#[derive(Debug, Clone, PartialEq)]
-pub enum OrganizeClick {
-    /// Le panneau a changé son propre état, ou le clic n'a touché aucun bouton.
-    Handled,
-    /// `Appliquer` : réarranger les images du tableau avec cet état.
-    Apply(OrganizeState),
-}
-
-/// Le clic : un bouton inerte ne change rien, un tri ou une disposition change l'état,
-/// `Appliquer` demande la disposition.
-pub fn click_organize_panel(
-    state: &mut OrganizeState,
-    layout: &OrganizePanelLayout,
-    pointer: Pointer,
-) -> OrganizeClick {
+/// Ce que demande un clic : un tri, une disposition, « Appliquer » ; un bouton inerte ne demande rien.
+pub fn click_organize_panel(layout: &OrganizePanelLayout, pointer: Pointer) -> Option<Reglage> {
     let hit = |r: WidgetRect| r.contains(pointer.x, pointer.y);
     if let Some(btn) = layout.sort_buttons.iter().find(|b| hit(b.rect)) {
-        if btn.sort_type.implemented() {
-            state.sort_by = btn.sort_type;
-        }
-        return OrganizeClick::Handled;
+        let tri = btn.sort_type;
+        return tri.implemented().then_some(Reglage::Tri(tri));
     }
     if let Some(item) = layout.layout_modes.iter().find(|i| hit(i.rect)) {
-        if item.mode.implemented() {
-            state.layout = item.mode;
-        }
-        return OrganizeClick::Handled;
+        let mode = item.mode;
+        return mode.implemented().then_some(Reglage::Disposition(mode));
     }
-    if hit(layout.apply_rect) {
-        return OrganizeClick::Apply(state.clone());
-    }
-    OrganizeClick::Handled
+    hit(layout.apply_rect).then_some(Reglage::Trier)
 }
 
 #[derive(Debug, Clone)]

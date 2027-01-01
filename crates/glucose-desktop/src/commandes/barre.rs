@@ -7,7 +7,7 @@
 
 use super::Commande;
 use crate::app::GlucoseApp;
-use crate::dock::TabId;
+use crate::dock::{reglage, Reglage, TabId};
 use crate::ui::onglets::Bouton;
 use crate::ui::options_de_fleche::{action_du_trait, Trait};
 use crate::ui::UiAction;
@@ -34,6 +34,8 @@ pub enum Barre {
     Mode(MembraneMode),
     /// Un réglage des flèches choisies.
     Fleche(Trait),
+    /// Un bouton de Trier, du Timer ou de la planche d'images (fiche 744).
+    Reglage(Reglage),
 }
 
 /// Chacune, son identifiant et son nom, dans l'ordre de la palette.
@@ -133,10 +135,14 @@ static TOUTES: [(Barre, &str, &str); 22] = [
 impl Barre {
     /// Toutes celles que la palette offre. Le mode classique n'en est pas : une membrane minimisée ou étirée ne le redevient pas.
     pub(super) fn toutes() -> impl Iterator<Item = Commande> {
-        TOUTES.iter().map(|(b, _, _)| Commande::Barre(*b))
+        let des_tiroirs = reglage::TOUS.iter().map(|(r, ..)| Barre::Reglage(*r));
+        (TOUTES.iter().map(|(b, _, _)| *b).chain(des_tiroirs)).map(Commande::Barre)
     }
 
     fn ligne(self) -> (&'static str, &'static str) {
+        if let Barre::Reglage(r) = self {
+            return r.ligne();
+        }
         (TOUTES.iter().find(|(b, _, _)| *b == self)).map_or(("", ""), |(_, id, nom)| (id, nom))
     }
 
@@ -153,6 +159,7 @@ impl Barre {
         match self {
             Barre::Tiroir(_) | Barre::Aimant | Barre::ListeDesOnglets => true,
             Barre::RevenirALaMembrane => true,
+            Barre::Reglage(r) => !r.ecrit(),
             Barre::SupprimerLOnglet | Barre::Origine | Barre::CreerUnRideau => false,
             Barre::AQuiEstLeRideau | Barre::Mode(_) | Barre::Fleche(_) => false,
         }
@@ -181,6 +188,7 @@ impl GlucoseApp {
                 ecrit && vers != MembraneMode::Classic && mode.is_some_and(|de| de != vers)
             }
             Barre::Fleche(reglage) => ecrit && action_du_trait(&self.store, reglage).is_some(),
+            Barre::Reglage(r) => !r.ecrit() || ecrit && self.le_reglage_changerait(r),
         }
     }
 
@@ -196,11 +204,36 @@ impl GlucoseApp {
             Barre::AQuiEstLeRideau => self.demander_a_qui_est_le_rideau(),
             Barre::RevenirALaMembrane => _ = self.revenir_a_la_membrane(),
             Barre::Mode(vers) => self.changer_le_mode_du_focus(vers),
+            Barre::Reglage(r) => self.faire_le_reglage(r),
             Barre::Fleche(reglage) => {
                 if let Some(action) = action_du_trait(&self.store, reglage) {
                     self.agir_sur_la_fleche(action);
                 }
             }
+        }
+    }
+
+    /// Y a-t-il de quoi trier, une planche à retirer ?
+    fn le_reglage_changerait(&self, reglage: Reglage) -> bool {
+        let tableau = &self.store.project.active_board_id;
+        match reglage {
+            Reglage::Trier => {
+                // Le tableau lui-même, et pas la fenêtre des liens : elle se ferme d'abord.
+                let photos = (self.store.board(tableau)).is_some_and(|b| !b.images.is_empty());
+                photos || self.store.membranes_a_ranger(tableau).len() > 1
+            }
+            _ => !self.store.zones(tableau).is_empty(),
+        }
+    }
+
+    fn faire_le_reglage(&mut self, reglage: Reglage) {
+        match reglage {
+            Reglage::Trier => {
+                let etat = self.dock_manager.organize.clone();
+                self.apply_dock_layout(&etat);
+            }
+            Reglage::RetirerLaPlanche => self.retirer_la_planche(),
+            _ => self.dock_manager.regler(reglage),
         }
     }
 

@@ -415,6 +415,21 @@ fn test_tiroir_4_la_colonne_voisine_se_range_sans_se_fermer() {
 
 // ── ORDONNER ────────────────────────────────────────────────────────────────
 
+/// Le clic, puis ce que l'application en fait : le réglage que le bouton demande.
+fn presser(
+    dock: &mut DockManager,
+    store: &Store,
+    typo: &Typography,
+    screen: ScreenFrame,
+    ou: Pointer,
+) -> Option<PanelClickResult> {
+    let demande = handle_dock_click(dock, store, typo, screen, ou);
+    if let Some(PanelClickResult::Reglage(r)) = &demande {
+        dock.regler(*r);
+    }
+    demande
+}
+
 /// **R-37, l'origine de ce fichier.** Le clic d'un bouton de tri tombe où il est dessiné,
 /// y compris sur « Sombre → Clair » dont le libellé porte un « → » de trois octets : la
 /// géométrie du clic comptait les octets, celle du dessin mesurait la police, et les deux
@@ -434,8 +449,8 @@ fn test_l4_a_sort_button_is_clicked_where_it_is_drawn() {
             .find(|b| b.sort_type == sort)
             .expect("le tri est dans le panneau");
 
-        let result = handle_dock_click(&mut dock, &store, &typo, screen, center(button.rect));
-        assert_eq!(result, Some(PanelClickResult::Handled));
+        let result = presser(&mut dock, &store, &typo, screen, center(button.rect));
+        assert_eq!(result, Some(PanelClickResult::Reglage(Reglage::Tri(sort))));
         assert_eq!(dock.organize.sort_by, sort, "à l'échelle {scale}");
     }
 }
@@ -462,7 +477,7 @@ fn test_the_colour_sorts_are_chosen_and_an_unimplemented_layout_is_not() {
             .iter()
             .find(|b| b.sort_type == sort)
             .expect("le tri est dans le panneau");
-        handle_dock_click(&mut dock, &store, &typo, SCREEN, center(button.rect));
+        presser(&mut dock, &store, &typo, SCREEN, center(button.rect));
         assert_eq!(dock.organize.sort_by, sort);
     }
     // « Par slot preset » aussi, depuis que les gabarits se posent (PRESET-1).
@@ -472,7 +487,7 @@ fn test_the_colour_sorts_are_chosen_and_an_unimplemented_layout_is_not() {
         .iter()
         .find(|m| m.mode == LayoutMode::BySlot)
         .expect("la disposition est dans le panneau");
-    handle_dock_click(&mut dock, &store, &typo, SCREEN, center(by_slot.rect));
+    presser(&mut dock, &store, &typo, SCREEN, center(by_slot.rect));
     assert_eq!(dock.organize.layout, LayoutMode::BySlot);
 }
 
@@ -490,15 +505,13 @@ fn test_apply_asks_for_a_layout_and_nothing_else_does() {
         .iter()
         .find(|m| m.mode == LayoutMode::Grid)
         .expect("la grille est dans le panneau");
-    let result = handle_dock_click(&mut dock, &store, &typo, SCREEN, center(grid.rect));
-    assert_eq!(result, Some(PanelClickResult::Handled));
+    let result = presser(&mut dock, &store, &typo, SCREEN, center(grid.rect));
+    let grille = Reglage::Disposition(LayoutMode::Grid);
+    assert_eq!(result, Some(PanelClickResult::Reglage(grille)));
     assert_eq!(dock.organize.layout, LayoutMode::Grid);
 
-    let result = handle_dock_click(&mut dock, &store, &typo, SCREEN, center(layout.apply_rect));
-    let Some(PanelClickResult::ApplyLayout(state)) = result else {
-        panic!("Appliquer demande la disposition : {result:?}");
-    };
-    assert_eq!(state.layout, LayoutMode::Grid);
+    let result = presser(&mut dock, &store, &typo, SCREEN, center(layout.apply_rect));
+    assert_eq!(result, Some(PanelClickResult::Reglage(Reglage::Trier)));
 }
 
 // ── POMODORO ────────────────────────────────────────────────────────────────
@@ -513,7 +526,7 @@ fn test_l4_the_pomodoro_buttons_do_what_they_show() {
     let frame = frame_of(&dock, TabId::Pomodoro, SCREEN);
     let layout = pomodoro::layout_pomodoro_panel(frame, &typo);
 
-    handle_dock_click(
+    presser(
         &mut dock,
         &store,
         &typo,
@@ -526,7 +539,7 @@ fn test_l4_the_pomodoro_buttons_do_what_they_show() {
     // bouton réserve la largeur du plus long des deux, donc un second clic au même endroit
     // met bien en pause, et le voisin `↺` reste où il est. Sans cela, le bouton se dérobait
     // sous le curseur à chaque clic.
-    handle_dock_click(
+    presser(
         &mut dock,
         &store,
         &typo,
@@ -541,12 +554,12 @@ fn test_l4_the_pomodoro_buttons_do_what_they_show() {
     );
 
     let quart = &layout.presets[1];
-    handle_dock_click(&mut dock, &store, &typo, SCREEN, center(quart.rect));
+    presser(&mut dock, &store, &typo, SCREEN, center(quart.rect));
     assert_eq!(dock.pomodoro.total_seconds, 15 * 60);
     assert_eq!(dock.pomodoro.left_seconds, 15 * 60);
 
     dock.pomodoro.left_seconds = 42;
-    handle_dock_click(
+    presser(
         &mut dock,
         &store,
         &typo,

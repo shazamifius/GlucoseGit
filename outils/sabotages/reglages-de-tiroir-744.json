@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "744 — un tri par son nom ne montre pas son tiroir",
+  "fichier": "crates/glucose-desktop/src/dock/reglage.rs",
+  "avant": "R::Tri(_) | R::Disposition(_) => Some(TabId::Organize),",
+  "apres": "R::Tri(_) | R::Disposition(_) => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_744",
+   "dock::"
+  ]
+ },
+ {
+  "nom": "744 — le tiroir ouvert se ferme",
+  "fichier": "crates/glucose-desktop/src/dock/reglage.rs",
+  "avant": ".filter(|t| !self.is_open(*t))",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_744",
+   "dock::"
+  ]
+ },
+ {
+  "nom": "744 — une durée ne se choisit pas",
+  "fichier": "crates/glucose-desktop/src/dock/reglage.rs",
+  "avant": "R::Duree(secondes) => self.pomodoro.set_duration(secondes),",
+  "apres": "R::Duree(_) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_744",
+   "dock::"
+  ]
+ },
+ {
+  "nom": "744 — « Retirer la planche » s'offre sans planche",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "_ => !self.store.zones(tableau).is_empty(),",
+  "apres": "_ => true,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_744",
+   "dock::"
+  ]
+ },
+ {
+  "nom": "744 — la planche reste",
+  "fichier": "crates/glucose-desktop/src/commandes/barre.rs",
+  "avant": "Reglage::RetirerLaPlanche => self.retirer_la_planche(),",
+  "apres": "Reglage::RetirerLaPlanche => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "barre_744",
+   "dock::"
+  ]
+ }
+]

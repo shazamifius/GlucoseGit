@@ -42,6 +42,7 @@ pub mod plugins;
 pub mod pomodoro;
 pub mod preset;
 mod rangement;
+pub mod reglage;
 pub mod render;
 pub mod storyboard;
 pub mod temps;
@@ -55,6 +56,7 @@ pub use disposition::Disposition;
 pub use organize::{apply_organize_layout, LayoutMode, LayoutResult, OrganizeState, SortType};
 pub use pomodoro::PomodoroState;
 pub use rangement::compute_panel_layouts;
+pub use reglage::Reglage;
 pub use render::{confier_les_docks, lisere, lisere_du_passe, render_docks, DockPass};
 pub use storyboard::StoryboardState;
 

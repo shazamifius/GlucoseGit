@@ -210,6 +210,7 @@ copier : menu caché
 couper : menu caché
 dater : menu caché
 disposer-en-colonnes : menu caché
+disposition.* : son nom ou sa touche
 distribuer.* : son nom ou sa touche
 dossier-du-disque : menu caché
 dupliquer : menu caché
@@ -264,6 +265,7 @@ outil.main : son nom ou sa touche
 outil.plusieurs : son nom ou sa touche
 outil.post-it : son nom ou sa touche
 outil.selection : son nom ou sa touche
+planche.retirer : son nom ou sa touche
 plein-ecran : menu caché
 plugin.gerer : son nom ou sa touche
 plugin.installer : son nom ou sa touche
@@ -288,6 +290,7 @@ signets : menu caché
 sortir-de-la-membrane : son nom ou sa touche
 storyboard-de-la-selection : menu caché
 theme.couleur : son nom ou sa touche
+timer.* : son nom ou sa touche
 tiroir.domaines : son nom ou sa touche
 tiroir.mood-board : son nom ou sa touche
 tiroir.plugins : son nom ou sa touche
@@ -297,6 +300,8 @@ tiroir.trier : son nom ou sa touche
 tiroirs.remettre : son nom ou sa touche
 tout-cadrer : menu caché
 tout-choisir : menu caché
+tri.* : son nom ou sa touche
+trier.appliquer : son nom ou sa touche
 video.dans-le-document : menu caché
 video.lecture-auto : menu caché
 voir-ce-qui-part : dans une version publiée seulement
@@ -320,6 +325,7 @@ coller : menu caché
 couper : menu caché
 dater : menu caché
 disposer-en-colonnes : menu caché
+disposition.* : son nom ou sa touche
 distribuer.* : son nom ou sa touche
 dossier-du-disque : n'existe pas au téléphone
 dupliquer : menu caché
@@ -373,6 +379,7 @@ outil.dossier : son nom ou sa touche
 outil.main : son nom ou sa touche
 outil.post-it : son nom ou sa touche
 outil.selection : son nom ou sa touche
+planche.retirer : son nom ou sa touche
 plein-ecran : n'existe pas au téléphone
 plugin.gerer : son nom ou sa touche
 plugin.installer : son nom ou sa touche
@@ -396,6 +403,7 @@ signets : menu caché
 sortir-de-la-membrane : son nom ou sa touche
 storyboard-de-la-selection : menu caché
 theme.couleur : son nom ou sa touche
+timer.* : son nom ou sa touche
 tiroir.domaines : son nom ou sa touche
 tiroir.mood-board : son nom ou sa touche
 tiroir.plugins : son nom ou sa touche
@@ -405,6 +413,8 @@ tiroir.trier : son nom ou sa touche
 tiroirs.remettre : son nom ou sa touche
 tout-cadrer : menu caché
 tout-choisir : menu caché
+tri.* : son nom ou sa touche
+trier.appliquer : son nom ou sa touche
 video.dans-le-document : menu caché
 video.lecture-auto : menu caché
 voir-ce-qui-part : n'existe pas au téléphone

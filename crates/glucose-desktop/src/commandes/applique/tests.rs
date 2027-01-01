@@ -5,6 +5,7 @@ use crate::app::GlucoseApp;
 use crate::commandes::barre::Barre;
 use crate::commandes::palette::{trouvees_pour, But};
 use crate::commandes::Commande;
+use crate::dock::Reglage;
 use crate::ui::context_menu::{layout_context_menu, MenuAction, MenuRow};
 use crate::ui::options_de_fleche::Trait;
 use glucose_core::types::{Annotation, BoardImage, Project, Viewport};
@@ -259,7 +260,7 @@ fn toujours(c: Commande) -> bool {
             | C::OublierLesAgents
             | C::ModeZen
             | C::Barre(Barre::Tiroir(_) | Barre::Aimant)
-    )
+    ) || matches!(c, C::Barre(Barre::Reglage(r)) if !r.ecrit())
 }
 
 /// Ce qui tient au système plutôt qu'à Glucose : le presse-papiers, l'explorateur, la fenêtre
@@ -293,6 +294,8 @@ fn test_applique_1_ce_qu_elle_offre_fait_quelque_chose_et_rien_d_autre() {
                 // Elle se calcule sur un fil : son effet vient plus tard.
                 | Commande::Ranger
                 | Commande::Relation(_)
+                // Une photo déjà à sa place.
+                | Commande::Barre(Barre::Reglage(Reglage::Trier))
                 // Une origine, une saisie, un éditeur : `Etat` ne les regarde pas.
                 | Commande::Barre(Barre::Origine | Barre::Fleche(Trait::Ecrire | Trait::TexteLie))
         )

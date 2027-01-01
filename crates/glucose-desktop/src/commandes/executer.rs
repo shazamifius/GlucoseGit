@@ -36,7 +36,7 @@ impl GlucoseApp {
     }
 
     /// **Le geste de chaque commande** : un seul `match`, sans joker.
-    pub(super) fn faire(&mut self, commande: Commande) -> bool {
+    pub(crate) fn faire(&mut self, commande: Commande) -> bool {
         use Commande as C;
         match commande {
             // Les documents, puis ses couches, faits à part (le cliquet des 80 lignes).

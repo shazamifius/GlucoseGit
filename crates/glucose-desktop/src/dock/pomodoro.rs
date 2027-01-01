@@ -1,7 +1,7 @@
 //! Le panneau POMODORO : un anneau qui décompte pour de bon, trois durées, démarrer et
 //! remettre à zéro.
 
-use super::WidgetRect;
+use super::{Reglage, WidgetRect};
 use crate::params::{Pointer, ScaledRect};
 use crate::typography::{Face, Typography};
 use std::time::Instant;
@@ -53,17 +53,17 @@ impl PomodoroState {
         true
     }
 
-    fn toggle(&mut self) {
+    pub(super) fn toggle(&mut self) {
         self.running = !self.running;
         self.last_tick = Instant::now();
     }
 
-    fn reset(&mut self) {
+    pub(super) fn reset(&mut self) {
         self.left_seconds = self.total_seconds;
         self.running = false;
     }
 
-    fn set_duration(&mut self, seconds: u32) {
+    pub(super) fn set_duration(&mut self, seconds: u32) {
         self.total_seconds = seconds;
         self.left_seconds = seconds;
         self.running = false;
@@ -155,32 +155,15 @@ pub fn layout_pomodoro_panel(frame: ScaledRect, typo: &Typography) -> PomodoroPa
     }
 }
 
-/// Ce qu'un clic dans le panneau a fait à l'état.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PomodoroClick {
-    Handled,
-    Toggled,
-    Reset,
-    DurationSet(u32),
-}
-
-pub fn click_pomodoro_panel(
-    state: &mut PomodoroState,
-    layout: &PomodoroPanelLayout,
-    pointer: Pointer,
-) -> PomodoroClick {
+/// Ce que demande un clic dans le panneau.
+pub fn click_pomodoro_panel(layout: &PomodoroPanelLayout, pointer: Pointer) -> Option<Reglage> {
     let hit = |r: WidgetRect| r.contains(pointer.x, pointer.y);
     if hit(layout.start_button) {
-        state.toggle();
-        return PomodoroClick::Toggled;
+        return Some(Reglage::Minuteur);
     }
     if hit(layout.reset_button) {
-        state.reset();
-        return PomodoroClick::Reset;
+        return Some(Reglage::MinuteurAZero);
     }
-    if let Some(preset) = layout.presets.iter().find(|p| hit(p.rect)) {
-        state.set_duration(preset.seconds);
-        return PomodoroClick::DurationSet(preset.seconds);
-    }
-    PomodoroClick::Handled
+    let duree = layout.presets.iter().find(|p| hit(p.rect))?;
+    Some(Reglage::Duree(duree.seconds))
 }

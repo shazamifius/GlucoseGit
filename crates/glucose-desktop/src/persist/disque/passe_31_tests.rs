@@ -345,7 +345,7 @@ fn passe_31_la_bande_et_les_panneaux_ne_changent_rien() {
     assert_eq!(app.store.project.boards.len(), 1, "aucun onglet de plus");
     assert_eq!(dit(&app).as_deref(), Some(PASSE_INTOUCHABLE));
     app.ui.current_toast = None;
-    let ranger = crate::dock::PanelClickResult::ApplyLayout(Default::default());
+    let ranger = crate::dock::PanelClickResult::Reglage(crate::dock::Reglage::Trier);
     app.apply_panel_click(ranger);
     assert_eq!(
         dit(&app).as_deref(),

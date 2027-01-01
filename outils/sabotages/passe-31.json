@@ -107,8 +107,8 @@
  {
   "nom": "31 — ORDONNER permis dans le passé",
   "fichier": "crates/glucose-desktop/src/dock/clic.rs",
-  "avant": "Self::ApplyLayout(_) | Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {\n                false",
-  "apres": "Self::ApplyLayout(_) => true,\n            Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {\n                false",
+  "avant": "Self::Reglage(r) => !r.ecrit(),",
+  "apres": "Self::Reglage(_) => true,",
   "cmd": [
    "bash",
    "outils/borne.sh",
