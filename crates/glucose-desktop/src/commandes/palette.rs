@@ -475,9 +475,10 @@ pub(crate) fn rang_de(filtre: &str, nom: &str, id: &str) -> Option<u8> {
     if nom.starts_with(&filtre) || id.starts_with(&filtre) {
         return Some(0);
     }
+    // Au début d'un mot, le filtre peut en porter plusieurs : « post-it », « déplacer la vue ».
     let mots = |t: &str| {
-        t.split(|c: char| !c.is_alphanumeric())
-            .any(|m| m.starts_with(&filtre))
+        (t.match_indices(filtre.as_str()))
+            .any(|(i, _)| !t[..i].ends_with(|c: char| c.is_alphanumeric()))
     };
     if mots(&nom) || mots(&id) {
         return Some(1);
