@@ -55,12 +55,12 @@ pub fn dossier_d_etat() -> PathBuf {
 /// **Le dossier de ce qui ne dure pas** — une copie, le relevé d'une session : le cache de l'utilisateur sous Linux, son
 /// dossier temporaire ailleurs. Une épreuve n'écrit pas dans son cache.
 pub fn dossier_passager() -> PathBuf {
-    #[cfg(all(target_os = "linux", not(test)))]
-    if let Some(cache) = cache_du_compte(
-        std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from),
-        std::env::home_dir(),
-    ) {
-        return cache;
+    #[cfg(target_os = "linux")]
+    if !cfg!(test) {
+        let xdg = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from);
+        if let Some(cache) = cache_du_compte(xdg, std::env::home_dir()) {
+            return cache;
+        }
     }
     std::env::temp_dir()
 }
