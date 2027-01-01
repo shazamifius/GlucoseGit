@@ -271,7 +271,7 @@ impl GlucoseApp {
     /// Toujours le meme, et dit au demarrage : un rapport qu'on ne sait pas retrouver ne sert
     /// a personne, et le chercher apres coup dans un dossier temporaire est decourageant.
     pub fn chemin_de_la_chronique() -> std::path::PathBuf {
-        std::env::temp_dir()
+        crate::chemins::dossier_passager()
             .join("glucose-chronique")
             .join("derniere-session.txt")
     }

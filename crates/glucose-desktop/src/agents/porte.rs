@@ -24,7 +24,7 @@ pub type Flux = tuyau::Tuyau;
 #[cfg(all(unix, not(target_os = "android")))]
 mod unix;
 #[cfg(all(unix, not(target_os = "android")))]
-pub use self::unix::{connecter, nom_par_defaut, Porte};
+pub use self::unix::{connecter, dossier_de_la_session, nom_par_defaut, Porte};
 #[cfg(all(unix, not(target_os = "android")))]
 pub type Flux = std::os::unix::net::UnixStream;
 
