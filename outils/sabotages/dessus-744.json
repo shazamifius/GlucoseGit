@@ -64,5 +64,49 @@
    "741",
    "main_1"
   ]
+ },
+ {
+  "nom": "744 — « Tourner » a l'air vif sur une photo fermée",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "eteinte: !active && refuse_par_le_verrou(store, clic),",
+  "apres": "eteinte: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — un doigt lit « (menu) »",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "choisie(doigt, \" (menu)\", par_le_menu_du_vide!())",
+  "apres": "choisie(false, \" (menu)\", par_le_menu_du_vide!())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
  }
 ]

@@ -55,7 +55,10 @@ impl fmt::Display for DesktopError {
                 reason,
                 selon_la_main(
                     concat!("avec ", crate::commandes::dire::ctrl!(), "+Maj+S"),
-                    "par « Enregistrer sous… » (menu)"
+                    concat!(
+                        "par « Enregistrer sous… »",
+                        crate::commandes::dire::par_le_menu_du_vide!()
+                    )
                 )
             ),
             Self::OpenFailed { path, reason } => write!(

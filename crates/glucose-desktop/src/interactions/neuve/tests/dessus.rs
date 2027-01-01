@@ -1,4 +1,4 @@
-//! Les places du dessus, au téléphone (fiche 744) : « Copier » et « Rétablir ».
+//! Les places du dessus, au téléphone (fiche 744) : « Copier », « Rétablir », et le menu que les messages nomment.
 
 use super::*;
 
@@ -103,4 +103,31 @@ fn neuve_744_retablir_pendant_qu_on_ecrit() {
     assert!(app.executer(Commande::Annuler));
     image(&mut app);
     assert!(se_montre(&app, "Rétablir"));
+}
+
+/// **Le chemin que disent les messages existe** : deux touchers dans le vide ouvrent le menu où est « Enregistrer ».
+#[test]
+fn neuve_744_deux_touchers_dans_le_vide_menent_a_enregistrer() {
+    use winit::event::{DeviceId, Touch, TouchPhase};
+    let mut app = etroite();
+    let b = app.store.project.active_board_id.clone();
+    app.store.select_annotation("fond".into(), false);
+    app.store.delete_selected(&b);
+    image(&mut app);
+    for phase in [
+        TouchPhase::Started,
+        TouchPhase::Ended,
+        TouchPhase::Started,
+        TouchPhase::Ended,
+    ] {
+        app.toucher(&Touch {
+            device_id: DeviceId::dummy(),
+            phase,
+            location: PhysicalPosition::new(700.0, 400.0),
+            force: None,
+            id: 1,
+        });
+    }
+    let la = menu(&app).into_iter().map(|e| e.0);
+    assert_eq!(la.filter(|a| *a == MenuAction::Enregistrer).count(), 1);
 }

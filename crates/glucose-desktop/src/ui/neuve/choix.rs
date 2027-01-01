@@ -19,6 +19,7 @@ use super::super::couleurs::contours;
 use super::super::{ActiveTool, UiAction, UiState};
 use super::rangee::{Case, Forme, Geste, CASE, LARGE, MARGE};
 use super::Boite;
+use crate::commandes::applique::au_seul_choix;
 use crate::commandes::Commande;
 use crate::icons::IconType;
 use crate::interactions::geste_de_photo::{arme, GesteDePhoto};
@@ -110,10 +111,21 @@ fn gestes(store: &Store, ui: &UiState) -> Vec<Dite> {
             mot,
             geste: Geste::Choix(clic),
             active,
-            eteinte: false,
+            eteinte: !active && refuse_par_le_verrou(store, clic),
         }
     })
     .collect()
+}
+
+/// Verrouillées, les photos refusent qu'on les tourne et qu'on les recadre : le bouton garde sa place, pâle, et dit pourquoi si on le
+/// presse, comme dans l'ancienne barre (fiche 744).
+fn refuse_par_le_verrou(store: &Store, clic: ActionBarClick) -> bool {
+    match clic {
+        ActionBarClick::Faire(c @ (Commande::TournerDUnQuart | Commande::ArmerLaPhoto(_))) => {
+            !au_seul_choix(store, c)
+        }
+        _ => false,
+    }
 }
 
 /// Celui qui détruit. Il s'offre pour tout ce qui se choisit.
