@@ -7,7 +7,7 @@
 use super::super::journal::Edit;
 use super::super::pousser::pousser_en_ecrivant;
 use super::super::Store;
-use super::lire::{habiller, lire, Touche, Touches};
+use super::lire::{dans_l_ordre, habiller, lire, Touche, Touches};
 use super::rendre::{calculer, partis, Retour};
 use super::vue::{Noeud, Vue};
 use super::{Lien, Pose, Poussees, Tableau};
@@ -85,7 +85,7 @@ fn origines_connues(
         return origines;
     };
     let mut des_siens: Vec<&Lien> = Vec::new();
-    for (id, t) in touches {
+    for (id, t) in dans_l_ordre(touches) {
         let Some(avant) = &t.avant else { continue };
         let ici = (avant.boite, avant.membrane.as_deref());
         let lien = (table.lien(id, ici, u64::MAX))
@@ -110,7 +110,7 @@ fn rejouer(
     id: &str,
     origines: &HashMap<String, (Rect, u64)>,
 ) -> HashMap<String, Lien> {
-    let noeuds: Vec<Noeud<'_>> = (touches.iter())
+    let noeuds: Vec<Noeud<'_>> = (dans_l_ordre(touches).into_iter())
         .filter_map(|(qui, t)| {
             let (avant, _) = t.boites()?;
             Some(Noeud {

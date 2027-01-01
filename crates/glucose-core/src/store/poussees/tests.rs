@@ -7,6 +7,7 @@ mod etages;
 mod hasard;
 pub(super) use hasard::Tirage;
 mod hauteurs;
+mod ordre;
 mod passe;
 mod places;
 mod tenus;

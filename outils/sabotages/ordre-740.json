@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "740 — la poussée se rejoue dans l'ordre d'une table de noms, tiré au sort",
+  "fichier": "crates/glucose-core/src/store/poussees/lire.rs",
+  "avant": "    tous.sort_unstable_by_key(|(id, t)| (t.rang.is_none(), t.rang, *id));",
+  "apres": "    tous.sort_unstable_by_key(|_| 0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "poussees_740"
+  ]
+ }
+]

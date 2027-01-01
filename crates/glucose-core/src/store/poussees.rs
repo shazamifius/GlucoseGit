@@ -18,7 +18,7 @@ use super::journal::UNDO_DEPTH;
 use super::pousser::Deplace;
 use crate::geometry::Rect;
 use crate::monde::{meme_boite, meme_place};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 mod hauteurs;
 mod lire;
@@ -64,7 +64,7 @@ struct Tableau {
     /// Les liens de chaque poussé, du plus ancien au plus neuf.
     liens: HashMap<String, Vec<Lien>>,
     /// Qui chaque pousseur a poussé.
-    pousses: HashMap<String, HashSet<String>>,
+    pousses: HashMap<String, BTreeSet<String>>,
     poses: HashMap<String, Pose>,
     /// Les hauteurs de chaque texte, de la plus ancienne à la plus neuve.
     hauteurs: HashMap<String, Vec<hauteurs::Hauteur>>,
