@@ -320,6 +320,25 @@ class SaboteurInterrompu(unittest.TestCase):
     def test_bug_150_tue_net_sigkill_le_code_revient(self):
         self.tuer_au_milieu(signal.SIGKILL)
 
+    def test_aucun_commit_n_emporte_un_sabotage(self):
+        """Le 01/01, un `commit -a` lancé pendant un sabotage l'a emporté. Le sabotage parti, on commite de nouveau."""
+        def git(*args):
+            moi = ["-c", "user.name=x", "-c", "user.email=x@x", "-c", "commit.gpgsign=false"]
+            return subprocess.run(["git", "-C", self.racine, *moi, *args], capture_output=True, text=True)
+        self.assertEqual(git("init", "-q").returncode, 0)
+        git("add", "garde.rs")
+        self.assertEqual(git("commit", "-qm", "intact").returncode, 0)
+        p = self.saboteur()
+        self.assertTrue(attendre(lambda: "SABOTE" in self.lire()), "le sabotage ne s'est pas écrit")
+        refus = git("commit", "-qam", "emporté")
+        os.killpg(p.pid, signal.SIGKILL)
+        p.wait()
+        self.assertNotEqual(refus.returncode, 0, "le commit est passé")
+        self.assertIn("index.lock", refus.stderr)
+        self.assertTrue(attendre(lambda: not os.path.exists(self.journal)), "le journal est resté")
+        self.assertEqual(git("show", "HEAD:garde.rs").stdout, INTACT.replace("\r\n", "\n"))
+        self.assertEqual(git("commit", "-q", "--allow-empty", "-m", "après").returncode, 0, "le verrou est resté")
+
     def test_bug_150_tue_poliment_sigterm_le_code_revient(self):
         self.tuer_au_milieu(signal.SIGTERM)
 
