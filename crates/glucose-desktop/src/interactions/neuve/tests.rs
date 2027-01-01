@@ -234,7 +234,7 @@ fn neuve_708_le_menu_porte_les_tableaux() {
     assert_eq!(app.store.onglets().count(), 1);
 }
 
-/// **Un panneau se lit** : six lignes au plus, à la taille du doigt, dans l'écran, au PC, au téléphone debout et couché.
+/// **Un panneau se lit** : sept lignes au plus (la septième, « Ranger », fiche 753), à la taille du doigt, dans l'écran, au PC, au téléphone debout et couché.
 #[test]
 fn neuve_708_le_panneau_tient_et_se_touche() {
     use crate::ui::onglets::MenuDesOnglets as M;
@@ -255,7 +255,7 @@ fn neuve_708_le_panneau_tient_et_se_touche() {
         assert!(x >= 0.0 && x + w <= l && y >= app.ui.marges.haut && y + haut <= h + 0.01);
         assert!(y >= app.ui.header_height(), "sous la bande, à {l} sur {h}");
         let lignes: Vec<_> = p.groupes.iter().flat_map(|g| &g.lignes).collect();
-        assert!((5..=6).contains(&lignes.len()));
+        assert!((6..=7).contains(&lignes.len()));
         let mut bas = y;
         for ligne in lignes {
             let b = ligne.boite;

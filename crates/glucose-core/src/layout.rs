@@ -9,6 +9,7 @@ mod boites;
 pub mod colonnes;
 mod ordre;
 pub mod resserrer;
+pub(crate) mod reunis;
 mod zones;
 pub use boites::ranger_les_boites;
 use ordre::trier;

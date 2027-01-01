@@ -11,6 +11,7 @@
 //!    respecte n'est plus petit, dans aucun des deux sens.
 //! 3. **Dans la place qui reste**, chacun revient vers où il était ; en hauteur, il s'aligne d'abord sur un bloc déjà posé.
 //! 4. On recommence tant que la surface baisse : une paire écartée en biais peut changer d'axe.
+//! 5. **Ce qui était côte à côte le reste** : deux voisins que cela éloignerait voyagent d'un bloc ([`voisins`]).
 //!
 //! # Ce qui est déjà rangé ne bouge pas
 //!
@@ -20,6 +21,7 @@
 //! Aucune boucle ne passe par toutes les paires : ce qui retient un bloc se lit dans un arbre ([`devant`], fiche 592).
 
 mod devant;
+mod voisins;
 
 use crate::geometry::{Rect, RIEN};
 use devant::{proches, Bords, Devant};
@@ -205,24 +207,19 @@ impl Niveau {
     /// Le niveau de ces blocs, tel qu'il est, et leurs tailles neuves.
     fn de(blocs: &[ASerrer]) -> (Self, Vec<(f64, f64)>) {
         let niveau = Self {
-            boites: blocs.iter().map(|b| en_boite(&b.avant)).collect(),
-            airs: blocs.iter().map(|b| b.air).collect(),
+            boites: blocs.iter().map(|b| juste(en_boite(&b.avant))).collect(),
+            airs: blocs.iter().map(|b| juste([b.air])[0]).collect(),
         };
-        (niveau, blocs.iter().map(|b| b.taille).collect())
+        let tailles = blocs.iter().map(|b| juste([b.taille.0, b.taille.1]));
+        (niveau, tailles.map(|t| (t[0], t[1])).collect())
     }
 
     fn coins(&self) -> Vec<(f64, f64)> {
         self.boites.iter().map(|b| (b[0], b[1])).collect()
     }
 
-    /// La règle entière, à ces tailles.
+    /// Serré, chacun pour soi : deux voisins peuvent s'y éloigner ([`Self::range`] les retient).
     fn resserre(&self, tailles: &[(f64, f64)]) -> Self {
-        if self.propre() {
-            let ecarte = self.serre(tailles, true);
-            if ecarte.bien_range() {
-                return ecarte;
-            }
-        }
         let mut niveau = self.clone().a_l_origine();
         let mut aire = f64::MAX;
         loop {
@@ -276,12 +273,6 @@ impl Niveau {
             airs: self.airs.clone(),
         }
     }
-
-    /// Propre, et trop peu à gagner pour déranger.
-    fn bien_range(&self) -> bool {
-        let tailles: Vec<(f64, f64)> = self.boites.iter().map(|b| (b[2], b[3])).collect();
-        self.propre() && self.serre(&tailles, false).aire() >= (1.0 - VAUT_LA_PEINE) * self.aire()
-    }
 }
 
 fn demi_tour(boites: &[Boite]) -> Vec<Boite> {
@@ -317,6 +308,15 @@ pub fn couples_proches(boites: &[Rect], airs: &[f64], mut dire: impl FnMut(usize
     });
 }
 
+/// **Le calcul se fait au 1/1024 d'unité.** Toutes les places sont des sommes de celles qu'on reçoit : arrondies ainsi, ces sommes
+/// sont exactes. Sans cela, déplacer un tableau changeait ses égalités d'un dix-billionième, un départage basculait, et un second
+/// « Ranger » bougeait encore (🐞 610, fiche 753). Un demi-millième d'unité ne se voit pas, et compte pour rien ([`RIEN`]).
+const GRAIN: f64 = 1_024.0;
+
+fn juste<const N: usize>(nombres: [f64; N]) -> [f64; N] {
+    nombres.map(|v| (v * GRAIN).round() / GRAIN)
+}
+
 fn en_boite(r: &Rect) -> Boite {
     [r.left, r.top, r.width, r.height]
 }
@@ -325,7 +325,7 @@ fn en_boite(r: &Rect) -> Boite {
 /// le niveau était déjà rangé.
 pub fn resserrer(blocs: &[ASerrer]) -> Vec<(f64, f64)> {
     let (depart, tailles) = Niveau::de(blocs);
-    depart.resserre(&tailles).coins()
+    depart.range(&tailles).coins()
 }
 
 /// **[`resserrer`], sans toucher à ce qui ne bouge pas.** Le dernier bloc sert de repère : il garde sa place, et le reste vient
@@ -335,19 +335,22 @@ pub fn resserrer_autour(blocs: &[ASerrer], murs: &[(Rect, f64)]) -> Vec<(f64, f6
     let Some(repere) = depart.boites.last().copied() else {
         return Vec::new();
     };
-    let mut murs: Vec<(Boite, f64)> = murs.iter().map(|(r, air)| (en_boite(r), *air)).collect();
+    let mut murs: Vec<(Boite, f64)> = (murs.iter())
+        .map(|(r, air)| (juste(en_boite(r)), juste([*air])[0]))
+        .collect();
     murs.push((repere, depart.airs[blocs.len() - 1]));
-    let poser = |n: Niveau| n.ramene_a(&repere).contourne(&murs);
     let descendu = depart.contourne(&murs);
-    let en_place = |(a, b): (&Boite, &Boite)| (a[1] - b[1]).abs() < RIEN;
+    // Égaux au chiffre près : tout est au même grain ([`juste`]).
+    let en_place = |(a, b): (&Boite, &Boite)| a[1] == b[1];
+    let poser = |n: Niveau| n.ramene_a(&repere).contourne(&murs);
     let propre = depart.propre() && descendu.boites.iter().zip(&depart.boites).all(en_place);
     let mut ici = poser(match propre {
         true => depart.serre(&tailles, true),
-        false => depart.resserre(&tailles),
+        false => depart.range(&tailles),
     });
     // Contourner un mur rouvre un vide, qu'un tour de plus peut fermer : jusqu'à ce qu'il n'y ait plus de quoi déranger.
     loop {
-        let suivant = poser(ici.resserre(&tailles));
+        let suivant = poser(ici.range(&tailles));
         if suivant.aire() >= (1.0 - VAUT_LA_PEINE) * ici.aire() {
             return ici.coins();
         }
