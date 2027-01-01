@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "744 — « Coller » pousse les autres lignes d'un rang, tout en haut",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "avant": "    let y = y.max(haut + sa_place);",
+  "apres": "    let y = y.max(haut + if coller == Some(true) { sa_place } else { 0.0 });",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — « Coller » change les colonnes des autres",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "avant": "bas - haut - pad * 2.0 - sa_place, (rangee, filet)",
+  "apres": "bas - haut - pad * 2.0 - if coller == Some(true) { sa_place * 3.0 } else { 0.0 }, (rangee, filet)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — rien de copié, « Coller » s'offre",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "avant": "    if coller == Some(true) {\n",
+  "apres": "    if coller.is_some() {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — « Coller » est aussi à sa place d'avant",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "    if super::coller::en_tete(store, ui, menu).is_some() {",
+  "apres": "    if false && super::coller::en_tete(store, ui, menu).is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — « Coller » s'offre sur un choix",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/coller.rs",
+  "avant": "        && store.compte_de_la_selection() == 0\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — au doigt, personne ne demande s'il y a de quoi coller",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "        self.ui.menu_au_doigt = true;\n        self.voir_s_il_y_a_de_quoi_coller();\n",
+  "apres": "        self.ui.menu_au_doigt = true;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — au clic droit, personne ne demande s'il y a de quoi coller",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "        self.ui.menu_au_doigt = false;\n        self.voir_s_il_y_a_de_quoi_coller();\n",
+  "apres": "        self.ui.menu_au_doigt = false;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ },
+ {
+  "nom": "744 — sous Wayland, une image copiée n'est pas vue",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland.rs",
+  "avant": "t.starts_with(\"image/\") || ",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744"
+  ]
+ }
+]

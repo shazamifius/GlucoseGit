@@ -61,6 +61,7 @@ fn raccourci((action, indication): (MenuAction, &str), clavier: &Clavier, doigt:
 use glucose_core::store::Store;
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
+mod coller;
 mod colonnes;
 mod commande;
 mod entrees;
@@ -306,7 +307,10 @@ pub fn layout_context_menu(
         (screen.0 - m.droite).max(gauche),
         (screen.1 - m.sous()).max(haut),
     );
-    let mut colonnes = en_colonnes(defs, bas - haut - pad * 2.0, (rangee, filet));
+    // « Coller » a sa place au-dessus des autres, montré ou non : elles ne bougent pas.
+    let coller = coller::en_tete(store, ui, onglet);
+    let sa_place = coller.map_or(0.0, |_| rangee + filet);
+    let mut colonnes = en_colonnes(defs, bas - haut - pad * 2.0 - sa_place, (rangee, filet));
     let largeurs = largeurs_des_colonnes(&mut colonnes, typography, (font, s), droite - gauche);
     let largeur = largeurs.iter().sum::<f32>();
     let hauteur = pad * 2.0
@@ -327,14 +331,20 @@ pub fn layout_context_menu(
     let y = if ay + hauteur <= bas {
         ay
     } else {
-        (ay - hauteur).max(haut)
+        ay - hauteur
     };
+    let y = y.max(haut + sa_place);
 
-    Some(ContextMenu {
+    let mut menu = ContextMenu {
         rect: (x, y, largeur, hauteur),
         rows: poser(colonnes, &largeurs, (x, y), (pad, rangee, filet)),
         font,
-    })
+    };
+    if coller == Some(true) {
+        let accord = raccourci((MenuAction::Paste, ""), &ui.clavier, doigt);
+        coller::poser_au_dessus(&mut menu, accord, (pad, rangee, filet));
+    }
+    Some(menu)
 }
 
 /// **La largeur de chaque colonne** : celle de sa plus longue entrée, libellé, raccourci et marges

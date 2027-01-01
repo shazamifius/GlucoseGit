@@ -83,6 +83,7 @@ impl GlucoseApp {
         };
         self.ui.context_menu_at = Some((x, y));
         self.ui.menu_au_doigt = false;
+        self.voir_s_il_y_a_de_quoi_coller();
         self.sonder();
     }
 
@@ -92,7 +93,14 @@ impl GlucoseApp {
         self.ui.onglets.menu = None;
         self.ui.context_menu_at = Some((self.mouse_pos.0 as f32, self.mouse_pos.1 as f32));
         self.ui.menu_au_doigt = true;
+        self.voir_s_il_y_a_de_quoi_coller();
         self.sonder();
+    }
+
+    /// Demandé à l'ouverture, sans rien lire : ni message d'Android, ni attente d'une autre application.
+    fn voir_s_il_y_a_de_quoi_coller(&mut self) {
+        let acces = crate::interactions::presse_papiers::ouvrir().ok();
+        self.ui.a_coller = acces.and_then(|a| a.porte_quelque_chose());
     }
 
     /// Le menu contextuel prend le clic gauche avant toute autre couche : tant qu'il est

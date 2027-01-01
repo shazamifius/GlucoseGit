@@ -197,8 +197,8 @@ Déposer autre chose qu'une image marche aussi :
 **Le menu du clic droit.** Un clic droit *sans glisser* ouvre un menu sur place. Sur une
 sélection : copier, couper, dupliquer, la cadrer, la dater, y répondre, montrer ses liens, la grouper
 dans une membrane, la passer devant ou derrière, la supprimer ; sur une image, aussi la verrouiller,
-retirer ses bordures, la retourner, la griser, la détourer. Dans le vide : écrire ici, relier deux
-blocs, entourer des blocs, puis coller, tout sélectionner. Une entrée qui ne ferait rien ne se montre
+retirer ses bordures, la retourner, la griser, la détourer. Dans le vide : *Coller* d'abord, si quelque
+chose est copié ; puis écrire ici, relier deux blocs, entourer des blocs, tout sélectionner. Une entrée qui ne ferait rien ne se montre
 pas. `Échap` ou un clic ailleurs le referme.
 
 **La barre d'action.** Quand quelque chose est sélectionné, une barre apparaît en bas de

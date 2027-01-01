@@ -104,6 +104,18 @@ impl Acces {
         }
     }
 
+    /// **Porte-t-il de quoi coller** : un texte, une image, des fichiers, un lot de Glucose ? Sans le lire ; `None` si le système ne
+    /// le dit pas (fiche 744).
+    pub fn porte_quelque_chose(&self) -> Option<bool> {
+        match self {
+            Acces::Systeme => crate::plateforme::presse_papiers::porte_quelque_chose(),
+            Acces::ASoi => Some(A_SOI.with(|c| {
+                let c = c.borrow();
+                c.texte.is_some() || c.lot.is_some() || c.image.is_some()
+            })),
+        }
+    }
+
     /// Le texte qu'il porte ; aucun : `Ok(None)` ; un échec, sa cause (🐞 151).
     pub fn texte(&mut self) -> Lu<String> {
         match self {

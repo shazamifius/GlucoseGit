@@ -1,4 +1,4 @@
-//! Les places du dessus, au téléphone (fiche 744) : « Copier », « Rétablir », et le menu que les messages nomment.
+//! Les places du dessus, au téléphone (fiche 744) : « Copier », « Rétablir », le menu que les messages nomment, et « Coller » en tête de ce menu.
 
 use super::*;
 
@@ -108,12 +108,23 @@ fn neuve_744_retablir_pendant_qu_on_ecrit() {
 /// **Le chemin que disent les messages existe** : deux touchers dans le vide ouvrent le menu où est « Enregistrer ».
 #[test]
 fn neuve_744_deux_touchers_dans_le_vide_menent_a_enregistrer() {
-    use winit::event::{DeviceId, Touch, TouchPhase};
     let mut app = etroite();
+    vider(&mut app);
+    deux_touchers(&mut app, (700.0, 400.0));
+    let la = menu(&app).into_iter().map(|e| e.0);
+    assert_eq!(la.filter(|a| *a == MenuAction::Enregistrer).count(), 1);
+}
+
+/// Une feuille vide.
+fn vider(app: &mut GlucoseApp) {
     let b = app.store.project.active_board_id.clone();
     app.store.select_annotation("fond".into(), false);
     app.store.delete_selected(&b);
-    image(&mut app);
+    image(app);
+}
+
+fn deux_touchers(app: &mut GlucoseApp, (x, y): (f64, f64)) {
+    use winit::event::{DeviceId, Touch, TouchPhase};
     for phase in [
         TouchPhase::Started,
         TouchPhase::Ended,
@@ -123,11 +134,47 @@ fn neuve_744_deux_touchers_dans_le_vide_menent_a_enregistrer() {
         app.toucher(&Touch {
             device_id: DeviceId::dummy(),
             phase,
-            location: PhysicalPosition::new(700.0, 400.0),
+            location: PhysicalPosition::new(x, y),
             force: None,
             id: 1,
         });
     }
-    let la = menu(&app).into_iter().map(|e| e.0);
-    assert_eq!(la.filter(|a| *a == MenuAction::Enregistrer).count(), 1);
+}
+
+/// **« Coller », en tête du menu du vide, s'il y a de quoi** : demandé à chaque ouverture, au doigt comme au clic droit.
+#[test]
+fn neuve_744_coller_est_en_tete_du_menu_du_vide() {
+    use crate::interactions::presse_papiers;
+    let mut app = etroite();
+    vider(&mut app);
+    presse_papiers::oublier_le_sien();
+    deux_touchers(&mut app, (700.0, 400.0));
+    assert!(
+        menu(&app).iter().all(|e| e.0 != MenuAction::Paste),
+        "rien de copié"
+    );
+    app.ui.context_menu_at = None;
+
+    let mut acces = presse_papiers::ouvrir().expect("le sien");
+    acces.ecrire("à coller".into()).expect("écrit");
+    app.boutons.droit_appuye_a = Some((700.0, 400.0));
+    app.mouse_pos = (700.0, 400.0);
+    app.open_context_menu_if_still();
+    assert_eq!(menu(&app)[0].0, MenuAction::Paste, "au clic droit");
+    app.ui.context_menu_at = None;
+
+    app.last_click = None;
+    deux_touchers(&mut app, (700.0, 400.0));
+    let at = app.ui.context_menu_at.expect("ouvert");
+    let kit = (&app.renderer.typography, &app.ui);
+    let (echelle, doigt) = (app.ui.scale_factor, app.ui.menu_au_doigt);
+    let pose = layout_context_menu(&app.store, kit, (at, None), ECRAN, echelle, doigt);
+    let MenuRow::Item { action, rect, .. } = pose.expect("un menu").rows.swap_remove(0) else {
+        panic!("une ligne d'abord");
+    };
+    assert_eq!(action, MenuAction::Paste, "au doigt");
+    let avant = combien(&app);
+    toucher(&mut app, (rect.0 + rect.2 / 2.0, rect.1 + rect.3 / 2.0));
+    app.suivre_les_echanges(true);
+    assert_eq!(combien(&app), avant + 1, "et il colle");
 }

@@ -257,6 +257,8 @@ pub struct UiState {
     /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
     pub ancien_du_script: bool,
     pub script_a_son_fichier: bool,
+    /// Y a-t-il de quoi coller ? Demandé à l'ouverture du menu ; `None`, le système ne le dit pas sans qu'on le lise.
+    pub a_coller: Option<bool>,
     /// **Le mode de la fenêtre** (FENETRE-1, fiche 120) : normale, plein écran, ou référence —
     /// sans cadre, sans interface, toujours devant (fiche 51 § 5).
     pub fenetre: fenetre::ModeDeFenetre,
@@ -364,6 +366,7 @@ impl UiState {
             suppression: None,
             context_menu_at: None,
             menu_au_doigt: false,
+            a_coller: None,
             au_doigt: false,
             au_passe: false,
             coller: None,
