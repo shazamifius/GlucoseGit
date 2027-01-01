@@ -27,7 +27,9 @@ fn relire(fichier: File, reperes: Reperes, gestes: usize) -> Option<Receiver<Pas
             if let Some(passe) = lire(fichier, reperes, gestes) {
                 let _ = envoi.send(passe);
             }
-            // Le document y a été rejoué en entier, et vient de mourir : sa place revient au système (fiche 740).
+            // Le document y a été rejoué en entier, et vient de mourir : sa place revient au système (fiche 740). Pas sous Android,
+            // dont l'allocateur la rend de lui-même : l'appel n'y gagnait rien (fiche 738 § 5).
+            #[cfg(not(target_os = "android"))]
             crate::plateforme::tas::rendre();
         })
         .ok()?;

@@ -20,8 +20,26 @@
  {
   "nom": "740 : la relecture ne rend rien",
   "fichier": "crates/glucose-desktop/src/persist/poussees.rs",
-  "avant": "            crate::plateforme::tas::rendre();\n",
+  "avant": "            #[cfg(not(target_os = \"android\"))]\n            crate::plateforme::tas::rendre();\n",
   "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "tas_740"
+  ]
+ },
+ {
+  "nom": "740 : Android rend le tas aussi",
+  "fichier": "crates/glucose-desktop/src/persist/poussees.rs",
+  "avant": "            #[cfg(not(target_os = \"android\"))]\n            crate::plateforme::tas::rendre();\n",
+  "apres": "            crate::plateforme::tas::rendre();\n",
   "cmd": [
    "nix",
    "develop",

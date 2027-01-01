@@ -66,5 +66,10 @@ mod tests {
         let lu = source.find("= lire(fichier, reperes, gestes)");
         let rendu = source.find("crate::plateforme::tas::rendre();");
         assert!(lu.expect("lue") < rendu.expect("rendue"));
+        // Sous Android l'appel ne rendait rien : il ne s'y compile pas.
+        let ailleurs = source.find(
+            "#[cfg(not(target_os = \"android\"))]\n            crate::plateforme::tas::rendre();",
+        );
+        assert!(ailleurs.is_some(), "Android l'appelle aussi");
     }
 }
