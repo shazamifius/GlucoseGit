@@ -48,7 +48,7 @@ pub struct Tombes {
 
 impl Tombes {
     /// Ceux qui ne sont pas arrivés à l'écran, et qui existent encore.
-    fn lire(&self) -> Vec<PathBuf> {
+    pub(super) fn lire(&self) -> Vec<PathBuf> {
         self.fichier.as_deref().map(lire).unwrap_or_default()
     }
 

@@ -3,7 +3,7 @@
 //! l'ouvrir. Rangé d'abord, demandé ensuite : une question fermée par mégarde ne le perd pas.
 
 use super::gestion::nom_valide;
-use super::{nom_de, NOM};
+use super::nom_de;
 use crate::app::GlucoseApp;
 use crate::persist::atomic::renommer_sans_ecraser;
 use crate::ui::question::{Question, Reponse, Suite};
@@ -21,7 +21,7 @@ pub(crate) fn est_un_glucose(nom: &Path) -> bool {
 /// entier, d'un seul geste : aucun autre n'est écrasé, et rien ne se copie.
 fn ranger(recu: &Path, dossier: &Path) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dossier)?;
-    let nom = nom_valide(&nom_de(recu)).unwrap_or_else(|_| NOM.to_string());
+    let nom = nom_valide(&nom_de(recu)).unwrap_or_else(|_| crate::persist::UNTITLED.to_string());
     let mut rang = 1u32;
     loop {
         let place = dossier.join(match rang {

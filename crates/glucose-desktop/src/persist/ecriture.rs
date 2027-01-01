@@ -50,6 +50,7 @@ mod sceller;
 mod tenue;
 pub mod trace;
 pub mod versement;
+mod vide;
 
 use super::frappe::illisible::{relire, Illisible};
 use super::objets::Objets;

@@ -4,10 +4,8 @@
 use super::*;
 use crate::boite_noire::bilan::{bilan, Fin};
 use crate::epreuve::Dossier;
-use crate::interactions::question::tests::repondre;
 use crate::persist::close::tests::{dirty_app, fermer};
 use crate::persist::read_project_file;
-use crate::ui::question::Reponse;
 use std::path::{Path, PathBuf};
 
 /// Les documents du dossier des brouillons.
@@ -71,18 +69,16 @@ fn test_fin_1_finir_ecrit_le_travail_sans_question_et_clot_la_boite_noire() {
     assert_eq!(fin_de(&app, &journal), Fin::Propre);
 }
 
-/// **FIN-1 : un brouillon abandonné ne renaît pas à la sortie.** « Ne pas enregistrer » a réglé
-/// son sort ; un geste qui arrive encore avant que la boucle parte (un agent, par exemple) ne le
-/// fait pas revenir au lancement suivant.
+/// **FIN-1 : un travail rangé ne renaît pas à la sortie.** La croix a réglé son sort ; un geste qui arrive encore avant que la
+/// boucle parte (un agent, par exemple) ne fait pas naître un brouillon, que le lancement suivant rouvrirait avant lui.
 #[test]
-fn test_fin_1_un_brouillon_abandonne_ne_renait_pas() {
-    let d = Dossier::nouveau("fin-1-abandon");
+fn test_fin_1_un_travail_range_ne_renait_pas() {
+    let d = Dossier::nouveau("fin-1-range");
     let (mut app, _) = travail_en_cours(&d);
     app.consigner();
     assert_eq!(brouillons(&d).len(), 1, "le brouillon est né");
-    assert!(!fermer(&mut app), "la croix demande");
-    repondre(&mut app, Reponse::Non);
-    assert!(brouillons(&d).is_empty(), "« Ne pas enregistrer » l'efface");
+    assert!(fermer(&mut app), "la croix range, et ferme");
+    assert!(brouillons(&d).is_empty(), "il a pris son nom");
     let tableau = app.store.project.active_board_id.clone();
     let mut encore = app
         .store
@@ -111,7 +107,6 @@ mod windows_seulement {
     use super::*;
     use crate::plateforme::fin::tests::{detruire, envoyer_la_fin, fenetre_temoin, temoin};
     use crate::plateforme::fin::Session;
-    use crate::ui::question::Suite;
     use winit::event::WindowEvent;
 
     /// **FIN-SESSION-1, par le vrai chemin** : Windows annonce la fin, la fenêtre transmet la
@@ -141,10 +136,9 @@ mod windows_seulement {
         detruire(fenetre);
     }
 
-    /// **À l'envers : la croix, elle, demande toujours** — sur la même fenêtre veillée, quand
-    /// l'extinction est annulée.
+    /// **À l'envers : la croix, elle, range** — sur la même fenêtre veillée, quand l'extinction est annulée.
     #[test]
-    fn test_fin_session_1_sans_fin_de_session_la_croix_demande() {
+    fn test_fin_session_1_sans_fin_de_session_la_croix_range() {
         let _seule = crate::plateforme::une_fenetre_a_la_fois();
         let d = Dossier::nouveau("fin-session-1-croix");
         let (mut app, journal) = travail_en_cours(&d);
@@ -152,11 +146,8 @@ mod windows_seulement {
         app.lancement.session = Session::de_la_poignee(fenetre);
         envoyer_la_fin(fenetre, false);
         app.aiguiller(WindowEvent::CloseRequested);
-        assert!(
-            matches!(app.ui.question, Some((_, Suite::Fermer(_)))),
-            "la question du travail non enregistré"
-        );
-        assert!(!app.ui.fermer_la_fenetre, "la fenêtre attend la réponse");
+        assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
+        assert!(brouillons(&d).is_empty(), "rangé, pas laissé en brouillon");
         assert_eq!(fin_de(&app, &journal), Fin::Interrompue, "rien n'est clos");
         detruire(fenetre);
     }

@@ -377,8 +377,8 @@
  {
   "nom": "ACCES-3 — un nom neuf garde l'ancien numéro",
   "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-  "avant": "        self.fichier = nouveau;\n        self.noter_son_numero();\n",
-  "apres": "        self.fichier = nouveau;\n",
+  "avant": "        let ancien = std::mem::replace(&mut self.chemin, vers);\n        self.noter_son_numero();\n",
+  "apres": "        let ancien = std::mem::replace(&mut self.chemin, vers);\n",
   "cmd": [
    "cargo",
    "test",

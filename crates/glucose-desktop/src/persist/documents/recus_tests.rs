@@ -92,7 +92,7 @@ fn arrive_1_un_document_partage_se_range_puis_s_ouvre() {
     assert!(lu.contains("écrit sur l'ordinateur"), "{lu}");
     assert_eq!(
         ranges(&bac),
-        ["Canevas 1", "Carnet"],
+        ["Carnet", "mon travail d'ici"],
         "le travail d'ici est gardé"
     );
 }

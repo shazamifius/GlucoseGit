@@ -304,7 +304,7 @@ impl GlucoseApp {
     /// Relié, un document la retient en se fermant ; mais nommé tant qu'elle ne répond pas, ou
     /// renommé fermé, il oubliait son code.
     ///
-    /// **Et rien d'autre n'y reste** (🐞 270) : un nom libéré se reprend (« Canevas 1 »). Un
+    /// **Et rien d'autre n'y reste** (🐞 270) : un nom libéré se reprend. Un
     /// document qui n'est dans aucune salle entrait au lancement suivant dans celle de l'ancien.
     pub(crate) fn la_salle_suit(&mut self, ancien: Option<&str>, nouveau: &Path) {
         let salle = ancien.and_then(|d| lire(&self.disque.canevas, d));

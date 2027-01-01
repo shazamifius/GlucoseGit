@@ -1,15 +1,9 @@
-//! **DOCUMENTS-1 — les documents du téléphone** (fiche 56).
+//! **DOCUMENTS-1 — les documents que Glucose range** (fiche 56 ; au bureau aussi depuis la 743).
 //!
-//! Au bureau, un travail sans nom vit dans un brouillon, et le quitter pose la question
-//! habituelle — enregistrer (où ?), ne pas enregistrer, annuler (BROUILLON-1). Au téléphone,
-//! il n'y a pas de sélecteur de fichiers à qui demander « où », et cette question ne mène nulle
-//! part : sous Android, elle répondait « annuler », et un document sans nom ne pouvait jamais
-//! être quitté — « Nouveau document » ne faisait rien.
-//!
-//! Le téléphone fait donc comme les applications de dessin qu'on y trouve (Infinite Painter,
+//! Glucose fait comme les applications de dessin du téléphone (Infinite Painter,
 //! Concepts, Procreate) : **rien ne se demande, tout se garde**. Un travail sans nom qu'on quitte
-//! se range dans le dossier des documents de Glucose, sous le premier nom libre — « Canevas 1 »,
-//! « Canevas 2 »… —, et il s'y écrit désormais geste après geste comme tout document nommé.
+//! se range dans le dossier des documents de Glucose, sous ses premiers mots (fiche 743), et il s'y écrit désormais geste après
+//! geste comme tout document nommé.
 
 use crate::app::GlucoseApp;
 use glucose_core::persist::FILE_EXTENSION;
@@ -20,21 +14,46 @@ pub(crate) mod jeter;
 pub(crate) mod recus;
 pub mod sortir;
 
-/// Le nom des documents que le téléphone range d'office, suivi de leur numéro.
-const NOM: &str = "Canevas";
-
-/// **Les noms où ranger, dans l'ordre** : `Canevas 1.glucose`, puis 2, puis 3… Ceux qu'on voit pris sont sautés d'avance, sans
-/// que la sûreté en dépende ([`GlucoseApp::ranger_sous`]).
-fn noms_libres(dossier: &Path) -> impl Iterator<Item = PathBuf> {
-    let dossier = dossier.to_path_buf();
+/// **Les noms où ranger, dans l'ordre** : `Courses.glucose`, puis « Courses 2 », « Courses 3 »… Ceux qu'on voit pris sont sautés
+/// d'avance, sans que la sûreté en dépende ([`GlucoseApp::ranger_sous`]).
+pub(crate) fn noms_libres(dossier: &Path, nom: &str) -> impl Iterator<Item = PathBuf> {
+    let (dossier, nom) = (dossier.to_path_buf(), nom.to_string());
     (1u32..)
-        .map(move |n| dossier.join(format!("{NOM} {n}.{FILE_EXTENSION}")))
+        .map(|n| match n {
+            1 => format!(".{FILE_EXTENSION}"),
+            n => format!(" {n}.{FILE_EXTENSION}"),
+        })
+        .map(move |suite| dossier.join(crate::persist::atomic::nom_suivi_de(&nom, &suite)))
         .filter(|chemin| !chemin.exists())
 }
 
-/// Le poids de ce fichier, s'il est là.
-fn taille(chemin: &Path) -> Option<u64> {
-    std::fs::metadata(chemin).ok().map(|m| m.len())
+/// Le nom d'un travail qui n'a aucun mot : le jour de cet instant, « 1er janvier 2027 ».
+pub(crate) fn nom_du_jour(instant: i64) -> String {
+    crate::plateforme::heure::heure_locale(instant)
+        .map_or_else(|| super::UNTITLED.to_string(), |h| h.jour_en_mots())
+}
+
+/// Ces deux fichiers sont-ils la copie l'un de l'autre ? Le poids seul confondait deux fenêtres qui se rangent au même instant.
+fn memes_octets(a: &Path, b: &Path) -> bool {
+    use std::io::{BufRead, BufReader};
+    let (Ok(a), Ok(b)) = (std::fs::File::open(a), std::fs::File::open(b)) else {
+        return false;
+    };
+    let (mut a, mut b) = (BufReader::new(a), BufReader::new(b));
+    loop {
+        let (Ok(x), Ok(y)) = (a.fill_buf(), b.fill_buf()) else {
+            return false;
+        };
+        let n = x.len().min(y.len());
+        if x[..n] != y[..n] || (n == 0 && x.len() != y.len()) {
+            return false;
+        }
+        if n == 0 {
+            return true;
+        }
+        a.consume(n);
+        b.consume(n);
+    }
 }
 
 /// Prend ce nom d'un seul geste, d'un fichier vide ; un nom pris est refusé.
@@ -146,6 +165,24 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le nom d'un travail qui n'en a pas** : celui du document d'où il vient (un import), sinon ses premiers mots.
+    pub(crate) fn nom_propose(&self) -> Option<String> {
+        let projet = &self.store.project;
+        let neufs = ["", super::UNTITLED, crate::chemins::NOM_D_UN_DOCUMENT_NEUF];
+        let donne = projet.name.trim();
+        (!neufs.contains(&donne))
+            .then(|| glucose_core::copie_md::nom_sur(donne))
+            .or_else(|| glucose_core::store::premiers_mots(projet))
+    }
+
+    /// Celui sous lequel il se range. Un document qu'on n'écrivait plus à sa place garde le sien, et dit que c'est notre version.
+    pub(super) fn nom_a_prendre(&self) -> String {
+        match &self.project_path {
+            Some(p) => format!("{} (ma version)", nom_de(p)),
+            None => (self.nom_propose()).unwrap_or_else(|| nom_du_jour(super::now_millis())),
+        }
+    }
+
     /// **Range le travail sans nom dans les documents**, sous le premier nom libre, et rend
     /// `true` s'il y est en sûreté — sinon le document reste celui qu'on regarde, et
     /// l'échec s'est dit.
@@ -153,7 +190,7 @@ impl GlucoseApp {
         let dossier = self.disque.documents.clone();
         // Un dossier qui ne se crée pas, l'écriture le dira : c'est elle qui rend compte.
         let _ = std::fs::create_dir_all(&dossier);
-        self.ranger_sous(noms_libres(&dossier))
+        self.ranger_sous(noms_libres(&dossier, &self.nom_a_prendre()))
     }
 
     /// **DOCUMENTS-3 — ranger n'écrase jamais** (fiche 693) : le document prend le premier de ces noms que rien ne porte, et
@@ -175,7 +212,7 @@ impl GlucoseApp {
             // Refusé, et rien ne porte ce nom, ou seulement notre copie, posée et pas reprise : c'est le disque qui refuse. C'est
             // dit, et un autre nom n'y changerait rien.
             let brouillon = self.disque.ecriture.as_ref().map(|e| e.chemin.as_path());
-            let la_notre = taille(&place) == brouillon.and_then(taille);
+            let la_notre = brouillon.is_some_and(|b| memes_octets(b, &place));
             if la_notre || std::fs::symlink_metadata(&place).is_err() {
                 return false;
             }

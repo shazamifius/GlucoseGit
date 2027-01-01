@@ -144,6 +144,24 @@ impl Plume {
         };
     }
 
+    /// **Un brouillon change de nom au lieu de se recopier** (fiche 743) : rien ne se lit ni ne s'écrit, un disque plein l'accepte,
+    /// et il n'existe jamais deux fois. `false` : il faut le recopier — un autre disque, ou Windows, qui ne renomme pas un fichier
+    /// ouvert.
+    pub(super) fn changer_de_nom(&self, vers: &Path) -> Result<bool, String> {
+        // Son verrou est peut-être à côté de lui, sous son ancien nom (🐞 453).
+        if !self.son_nom_est_a_lui() || self.fichier.d_ici_seulement() {
+            return Ok(false);
+        }
+        match crate::persist::atomic::renommer_sans_ecraser(&self.chemin, vers) {
+            Ok(()) => Ok(true),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                Err(crate::persist::verrou::dire(vers, &e))
+            }
+            // Renommé, mais ce dossier ne sait pas se pousser : il a changé de nom quand même.
+            Err(_) => Ok(vers.exists() && !self.chemin.exists()),
+        }
+    }
+
     /// Le document tel qu'il est écrit, de la poignée qu'on tient, dans `temp`, poussé à son tour.
     pub(super) fn verser(&self, temp: &Path) -> std::io::Result<()> {
         let mut source = &*self.fichier;

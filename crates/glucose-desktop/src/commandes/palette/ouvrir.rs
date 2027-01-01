@@ -46,7 +46,8 @@ impl GlucoseApp {
         // Une liste qui n'a pas pu se lire se montre vide ; vide, elle n'apprend rien, et ne se récrit pas (🐞 499).
         let connus = self.disque.recenseur.la_liste().unwrap_or_default();
         let voisins = connus.iter().filter_map(|c| c.chemin.parent());
-        let dossiers = voisins.chain(std::iter::once(self.disque.documents.as_path()));
+        let ranges = [&self.disque.documents, &self.disque.documents_d_avant];
+        let dossiers = voisins.chain(ranges.map(|d| d.as_path()));
         let mut trouves = recents::dans_ces_dossiers(dossiers);
         trouves.extend(self.disque.fouille.trouves());
         let (documents, a_recrire) = recents::composer(connus, &trouves);

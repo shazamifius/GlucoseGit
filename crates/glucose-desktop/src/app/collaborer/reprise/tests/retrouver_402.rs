@@ -1,12 +1,10 @@
-//! 🐞 402 : « Rejoindre » avec le code de la salle que ce document connaît déjà, et ce que « Ne pas enregistrer » efface.
+//! 🐞 402 : « Rejoindre » avec le code de la salle que ce document connaît déjà.
 
 use super::*;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::app::collaborer::REJOINDRE;
-use crate::persist::close::Ensuite;
 use crate::ui::question::{reponse_en_evidence, Reponse, Suite};
 use glucose_core::curtain_model::CurtainOwner;
-use glucose_core::persist::histoire::Genre;
 use glucose_core::types::Annotation;
 
 fn texte(app: &GlucoseApp) -> String {
@@ -232,45 +230,4 @@ fn salle_402_a_part_ouvre_un_second_document() {
     repondre(&mut app, &code, Reponse::Non);
     assert_eq!(dans(&app), Some((code.salle(), Entree::AttendLaBase)));
     assert_ne!(app.disque.objets.document(), Some(chemin));
-}
-
-/// **« Ne pas enregistrer » dit ce qu'il efface** quand la salle ne l'a jamais eu ; un document d'aucune salle n'en dit rien.
-#[test]
-fn salle_402_ne_pas_enregistrer_dit_ce_que_la_salle_n_a_pas() {
-    let d = dossier("402-efface");
-    let mut app = lancer(&d);
-    noter(&mut app, "c1", "sans nom");
-    image_suivante(&mut app);
-    app.laisser_puis(Ensuite::Vierge);
-    let dit = texte(&app);
-    assert!(dit.contains("non enregistrées"), "la prémisse : {dit}");
-    assert!(!dit.contains("canevas partagé"), "{dit}");
-    app.ui.question = None;
-    app.partager_ce_canevas();
-    assert!(app.lancement.agents.partage.is_some(), "partagé");
-    app.repondre_a_collaborer(QUITTER);
-    noter(&mut app, "seul", "écrit seul");
-    let projet = app.store.project.clone();
-    let e = app.disque.ecriture.as_mut().unwrap();
-    e.jalon(&projet, Genre::Nomme, "monjalon", 1).unwrap();
-    app.laisser_puis(Ensuite::Vierge);
-    let dit = texte(&app);
-    let attendu = "« Ne pas enregistrer » efface ce que les autres n'ont pas : ce que tu as écrit ici, tes jalons.";
-    assert!(dit.contains(attendu), "{dit}");
-    app.ui.question = None;
-    let t = app.store.active_board_id().to_string();
-    let bulle = Annotation::membrane("m", 0.0, 600.0, 400.0, 300.0);
-    app.store.add_annotation(&t, bulle);
-    let moi = CurtainOwner {
-        id: "moi".into(),
-        name: "moi".into(),
-        color: "#ff0000".into(),
-    };
-    app.store.creer_un_rideau("m", moi, 1).expect("un rideau");
-    app.laisser_puis(Ensuite::Vierge);
-    let dit = texte(&app);
-    assert!(
-        dit.contains("ce que tu as écrit ici, tes rideaux personnels, tes jalons."),
-        "{dit}"
-    );
 }

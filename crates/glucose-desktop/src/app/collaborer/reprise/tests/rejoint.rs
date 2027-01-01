@@ -49,8 +49,8 @@ fn entre(d: &Path) -> GlucoseApp {
     app
 }
 
-/// 🐞 279 — **ce qu'on écrit en attendant la salle ne cède pas sa place à la base** : dans un brouillon que le disque prend,
-/// dans un brouillon qu'il refuse ensuite, la question vient d'abord, et tout est encore là.
+/// 🐞 279 — **ce qu'on écrit en attendant la salle ne cède pas sa place à la base** : dans un brouillon que le disque prend, il se
+/// range d'abord ; dans un brouillon qu'il refuse ensuite, la question vient, et tout est encore là.
 #[test]
 fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
     for refuse in [false, true] {
@@ -65,10 +65,16 @@ fn naissance_279_la_base_d_une_salle_ne_remplace_pas_ce_qu_on_ecrit() {
         }
         noter(&mut app, "deux", "deux");
         app.entrer_par_la_base(3, "base".into(), base);
-        assert!(app.ui.question.is_some(), "la question vient d'abord");
+        let demande = matches!(&app.ui.question, Some((_, Suite::Laisser(_))));
+        assert_eq!(demande, refuse, "rien d'autre ne demande");
+        assert_eq!(texte_de(&app, "s1"), None);
+        if !refuse {
+            let range = app.disque.documents.join("un.glucose");
+            drop(app);
+            app = crate::persist::disque::tests::rouvrir(&d, &range);
+        }
         assert_eq!(texte_de(&app, "un").as_deref(), Some("un"));
         assert_eq!(texte_de(&app, "deux").as_deref(), Some("deux"));
-        assert_eq!(texte_de(&app, "s1"), None);
     }
 }
 
@@ -164,16 +170,32 @@ fn rejoint_530_fermer_glucose_sans_y_avoir_ecrit_ne_demande_rien() {
     assert_eq!(entree(&relancer(&d)), Some(Entree::Revient));
 }
 
-/// Dès qu'un mot est écrit d'ici, la question est à sa place.
+/// **Un canevas rejoint encore vide n'est pas un travail vide** : lui seul sait revenir dans sa salle.
 #[test]
-fn rejoint_530_un_mot_ecrit_et_le_bureau_demande() {
+fn rejoint_743_un_canevas_vide_garde_sa_salle() {
+    let d = dossier("canevas-rejoint-vide");
+    let (mut app, mut base) = attend_la_base(&d);
+    base.boards[0].annotations.clear();
+    app.entrer_par_la_base(3, "base".into(), base);
+    app.fermer_puis(crate::persist::close::Apres::Quitter);
+    assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
+    drop(app);
+    assert_eq!(entree(&relancer(&d)), Some(Entree::Revient));
+}
+
+/// Un mot écrit d'ici que la salle n'a pas ne se demande pas non plus : il se range avec son code, et part au retour.
+#[test]
+fn rejoint_743_un_mot_ecrit_le_range_avec_sa_salle() {
     let d = dossier("canevas-rejoint-ecrit");
     let mut app = entre(&d);
     noter(&mut app, "m1", "un mot");
     app.suivre_le_canevas_partage();
-    app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
-    let question = app.ui.question.as_ref().map(|(_, s)| s);
-    assert!(matches!(question, Some(Suite::Laisser(_))));
+    let range = quitter(&mut app, &d);
+    app.laisser_puis(Ensuite::Ouvrir(range));
+    drop(app);
+    let revenu = relancer(&d);
+    assert_eq!(texte_de(&revenu, "m1").as_deref(), Some("un mot"));
+    assert_eq!(entree(&revenu), Some(Entree::Revient));
 }
 
 /// **🐞 269 — un nom donné pendant que des lettres attendent les garde, et la salle avec elles** :
@@ -216,14 +238,14 @@ fn rejoint_269_un_nom_donne_hors_ligne_garde_la_salle_et_ce_qui_attend() {
     }
 }
 
-/// Un canevas rejoint, écrit, rangé sous « Canevas 1 » comme au téléphone, puis quitté.
+/// Un canevas rejoint, écrit, rangé sous le nom qu'il avait chez l'autre comme au téléphone, puis quitté.
 fn range_puis_quitte(d: &Path) -> (GlucoseApp, PathBuf) {
     let mut app = entre(d);
     app.ui.documents_ranges = true;
     app.disque.documents = d.join("documents");
     noter(&mut app, "m1", "un mot");
     app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
-    let range = d.join("documents").join("Canevas 1.glucose");
+    let range = d.join("documents").join("salle.glucose");
     assert!(souvenir(d, &range).is_some_and(|s| s.dedans));
     (app, range)
 }
@@ -240,7 +262,7 @@ fn rejoint_269_renommer_un_document_ferme_garde_sa_salle() {
 }
 
 /// 🐞 270 — **un nom libéré n'emmène personne dans la salle de l'ancien** : supprimé ou renommé,
-/// « Canevas 1 » se redonne au document suivant, qui n'est partagé avec personne. Le souvenir est d'une
+/// il se redonne au document suivant, qui n'est partagé avec personne. Le souvenir est d'une
 /// version d'avant, sans trace : lui seul irait encore demander la salle.
 #[test]
 fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
@@ -256,6 +278,7 @@ fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
         app.ui.question = None;
         app.adopter_un_document_vierge();
         noter(&mut app, "p1", "rien qu'à moi");
+        app.store.project.name = "salle".into();
         assert!(app.ranger_dans_les_documents());
         assert_eq!(app.project_path.as_deref(), Some(range.as_path()));
         image_suivante(&mut app);
@@ -282,7 +305,7 @@ fn jeter_732_repris_il_retrouve_sa_salle() {
     assert_eq!(souvenir(&d, &range), None);
     std::fs::write(&range, "un autre").unwrap();
     app.repondre_a_la_question(Some(crate::persist::documents::jeter::REPRENDRE));
-    let place = range.with_file_name("Canevas 1 2.glucose");
+    let place = range.with_file_name("salle 2.glucose");
     assert!(place.exists());
     app.open_from(place.clone());
     assert!(souvenir(&d, &place).is_some_and(|s| s.dedans));

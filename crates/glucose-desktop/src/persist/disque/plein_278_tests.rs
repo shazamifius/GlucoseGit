@@ -501,6 +501,9 @@ mod chute_286_tests;
 mod corbeille_455_tests;
 #[path = "quitter_280_tests.rs"]
 mod quitter_280_tests;
+#[cfg(test)]
+#[path = "quitter_743_tests.rs"]
+mod quitter_743_tests;
 #[cfg(unix)]
 #[path = "remplace_281_tests.rs"]
 mod remplace_281_tests;

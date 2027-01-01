@@ -249,8 +249,8 @@
   {
     "nom": "Renommer efface leur version",
     "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-    "avant": "        Ok(encore_a_nous.then_some(ancien))",
-    "apres": "        let _ = encore_a_nous;\n        Ok(Some(ancien))",
+    "avant": "Ok((encore_a_nous && !renomme).then_some(ancien))",
+    "apres": "Ok((!renomme || !encore_a_nous).then_some(ancien))",
     "cmd": [
       "bash",
       "outils/borne.sh",

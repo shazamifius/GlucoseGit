@@ -77,7 +77,7 @@ pub struct Disque {
     pub(crate) recues: Option<(crate::persist::ecriture::trace::Trace, HashMap<u64, usize>)>,
     /// Ce qu'on touche pendant que la salle se relit (🐞 417). `None` : elle ne se relit pas, ou on ne sait pas le dire.
     pub(crate) touches: Option<glucose_core::store::Touches>,
-    /// Il a dit de le quitter sans l'enregistrer : fait quand un autre document prendra sa place.
+    /// Il a dit de le quitter sans attendre le disque : fait quand un autre document prendra sa place.
     pub sans_le_garder: bool,
     /// Des images à sceller dès qu'un fichier existera : celles, en base64, d'un vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
@@ -107,9 +107,11 @@ pub struct Disque {
     /// épreuves, les bancs, les exemples — habite un dossier temporaire qui n'appartient à
     /// personne.
     pub brouillons: PathBuf,
-    /// **Les documents du téléphone** (DOCUMENTS-1) : là où un travail sans nom se range
-    /// d'office quand on le quitte. Le vrai lancement seul y met le dossier de l'utilisateur.
+    /// **Là où un travail sans nom se range** quand on le quitte (DOCUMENTS-1, fiche 743) : dans le dossier de Glucose au
+    /// téléphone, `Documents/Glucose` au bureau. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub documents: PathBuf,
+    /// Où le bureau les rangeait avant : ceux qui y sont se lisent toujours.
+    pub documents_d_avant: PathBuf,
     /// Le dernier document jeté, qui se reprend de la liste (fiche 732).
     pub jete: Option<super::documents::jeter::DernierJete>,
     /// Ceux qu'une autre application a donnés et qui ne se sont pas encore ouverts : l'original est chez elle (🐞 332).
@@ -203,6 +205,7 @@ impl Disque {
             sortie: None,
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
+            documents_d_avant: PathBuf::new(),
             jete: None,
             recus: Default::default(),
             partages: PathBuf::new(),
@@ -245,6 +248,7 @@ impl Disque {
         use crate::chemins as c;
         self.brouillons = dossier.join(c::BROUILLONS);
         self.documents = dossier.join(c::DOCUMENTS);
+        self.documents_d_avant.clone_from(&self.documents);
         self.partages = dossier.join(c::PARTAGES);
         self.raccourcis = dossier.join(c::RACCOURCIS);
         self.theme = dossier.join(c::THEME);

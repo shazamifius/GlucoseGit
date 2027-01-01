@@ -80,6 +80,8 @@ mod ordonner;
 pub mod participation;
 pub mod poussees;
 pub mod pousser;
+mod premiers_mots;
+pub use premiers_mots::{est_vierge, premiers_mots};
 mod ranger;
 mod rassembler;
 pub mod redresser;

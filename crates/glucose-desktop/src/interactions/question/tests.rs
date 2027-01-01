@@ -117,12 +117,12 @@ fn test_popup_1_echap_sans_annuler_ne_repond_rien() {
     );
 }
 
-/// **Échap donne « Annuler »** quand la question l'a : la croix sur un travail modifié, puis
+/// **Échap donne « Annuler »** quand la question l'a : la croix sur un travail que le disque refuse, puis
 /// Échap — la fenêtre reste, le travail aussi. Et le retour d'Android fait de même.
 #[test]
 fn test_popup_1_echap_donne_annuler() {
     let mut app = GlucoseApp::new();
-    crate::persist::disque::tests::noter(&mut app, "n", "du travail");
+    crate::persist::close::tests::rien_ne_s_ecrit(&mut app);
     for touche in [NamedKey::Escape, NamedKey::BrowserBack] {
         app.fermer_puis(Apres::Quitter);
         assert!(matches!(app.ui.question, Some((_, Suite::Fermer(_)))));
@@ -192,38 +192,28 @@ fn test_popup_1_un_clic_droit_d_avant_n_ouvre_rien_dessous() {
     assert!(!app.boutons.droit_ou_milieu, "le geste s'est terminé");
 }
 
-/// **BROUILLON-1, dessiné** : `Ctrl+N` sur un travail sans nom demande ce qu'il devient.
-/// « Annuler » le garde tel quel ; « Ne pas enregistrer » le laisse, et le vierge le remplace.
+/// **NOUVEAU-1 devant un travail sans nom** : `Ctrl+N` demande s'il faut créer, pas ce qu'il devient. « Annuler » le garde tel
+/// quel ; « Créer » le range, et le vierge le remplace.
 #[test]
-fn test_popup_1_le_travail_sans_nom_qu_on_quitte_pose_la_question() {
+fn test_popup_1_le_travail_sans_nom_se_range_quand_on_en_cree_un_autre() {
     let mut app = GlucoseApp::new();
     crate::persist::disque::tests::noter(&mut app, "n", "du travail sans nom");
     app.nouveau_document();
-    assert!(
-        matches!(
-            app.ui.question,
-            Some((_, Suite::Laisser(crate::persist::close::Ensuite::Vierge)))
-        ),
-        "la question du travail est posée"
-    );
+    let Some((q, Suite::NouveauDocument)) = &app.ui.question else {
+        panic!("la question du nouveau document");
+    };
+    assert!(q.texte.contains("« du travail sans nom » se rangera"));
     repondre(&mut app, Reponse::Annuler);
     assert!(app.is_dirty(), "Annuler garde le travail");
-    assert!(!app
-        .store
-        .active_board()
-        .expect("un tableau")
-        .annotations
-        .is_empty());
+    let notes = |app: &GlucoseApp| app.store.active_board().map_or(0, |b| b.annotations.len());
+    assert!(notes(&app) > 0);
 
     app.nouveau_document();
-    repondre(&mut app, Reponse::Non);
-    assert!(!app.is_dirty(), "le vierge a remplacé le travail");
-    assert!(app
-        .store
-        .active_board()
-        .expect("un tableau")
-        .annotations
-        .is_empty());
+    repondre(&mut app, Reponse::Oui);
+    assert!(app.ui.question.is_none() && !app.is_dirty());
+    assert_eq!(notes(&app), 0, "le vierge a remplacé le travail");
+    let ranges = crate::persist::documents::les_documents(&app.disque.documents);
+    assert_eq!(ranges.len(), 1, "qui est rangé");
 }
 
 /// **Un rang ne veut dire qu'une chose sous une même suite**, dans tout le code : une question se compose à

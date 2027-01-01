@@ -241,20 +241,24 @@ fn test_un_fichier_en_lecture_seule_tape_dans_un_brouillon() {
     assert!(toast(&relance).contains("tapais"), "{}", toast(&relance));
 }
 
-/// **« Ne pas enregistrer » ne laisse rien** : ni le brouillon, ni le texte qu'on y tapait.
+/// **Un travail sans nom fermé en pleine frappe** : elle se valide d'abord, le document porte ses derniers mots, et rien n'attend.
 #[test]
-fn test_abandonner_un_brouillon_efface_aussi_sa_frappe() {
-    let d = dossier("frappe-abandon");
+fn fermer_743_la_frappe_se_valide_avant_de_ranger() {
+    let d = dossier("frappe-range");
     let mut app = application(&d);
-    noter(&mut app, "c1", "sans nom");
-    image_suivante(&mut app);
-    app.start_text_edit("c1".into(), "sans nom".into());
-    taper(&mut app, ", et une suite");
+    noter(&mut app, "c1", "");
+    app.start_text_edit("c1".into(), String::new());
+    taper(&mut app, "Ma liste");
     image_suivante(&mut app);
     assert_eq!(saisies(&d), 1);
-    assert!(app.close_with(crate::persist::close::CloseChoice::Discard));
-    let restants = std::fs::read_dir(d.join("brouillons")).unwrap().count();
-    assert_eq!(restants, 0, "plus rien à rouvrir");
+    assert!(crate::persist::close::tests::fermer(&mut app));
+    let range = app.project_path.clone().expect("rangé");
+    assert_eq!(crate::persist::documents::nom_de(&range), "Ma liste");
+    drop(app);
+    let restants = std::fs::read_dir(d.join("brouillons")).unwrap();
+    let noms: Vec<_> = restants.flatten().map(|f| f.file_name()).collect();
+    assert_eq!(noms, ["dernier-document.txt"], "plus rien à rouvrir");
+    assert_eq!(texte_de(&rouvrir(&d, &range), "c1"), "Ma liste");
 }
 
 /// **Fermer la fenêtre pendant une frappe valide le texte** — comme un clic ailleurs. Il ne

@@ -22,18 +22,16 @@ impl Drop for Bac {
     }
 }
 
-/// **Le premier nom libre** : « Canevas 1 », puis le suivant que personne ne porte.
+/// **Le premier nom libre** : « Courses », puis le suivant que personne ne porte.
 #[test]
 fn test_le_premier_nom_libre() {
     let bac = Bac::neuf("noms");
-    assert_eq!(
-        noms_libres(&bac.0).next(),
-        Some(bac.0.join("Canevas 1.glucose"))
-    );
-    std::fs::write(bac.0.join("Canevas 1.glucose"), b"x").expect("écrire");
-    std::fs::write(bac.0.join("Canevas 3.glucose"), b"x").expect("écrire");
-    let premiers: Vec<_> = noms_libres(&bac.0).take(2).collect();
-    let attendus = ["Canevas 2.glucose", "Canevas 4.glucose"].map(|n| bac.0.join(n));
+    let noms = || noms_libres(&bac.0, "Courses");
+    assert_eq!(noms().next(), Some(bac.0.join("Courses.glucose")));
+    std::fs::write(bac.0.join("Courses.glucose"), b"x").expect("écrire");
+    std::fs::write(bac.0.join("Courses 3.glucose"), b"x").expect("écrire");
+    let premiers: Vec<_> = noms().take(2).collect();
+    let attendus = ["Courses 2.glucose", "Courses 4.glucose"].map(|n| bac.0.join(n));
     assert_eq!(premiers, attendus);
 }
 
@@ -51,14 +49,14 @@ fn telephone(bac: &Bac) -> GlucoseApp {
 }
 
 /// **Au téléphone, « Nouveau document » ne demande rien et ne perd rien** : le travail sans
-/// nom se range sous « Canevas 1 », puis le document vierge le remplace. Avant, la question
+/// nom se range sous « à garder », puis le document vierge le remplace. Avant, la question
 /// répondait « annuler » et rien ne se passait.
 #[test]
 fn test_au_telephone_le_travail_sans_nom_se_range_sous_un_nom_libre() {
     let bac = Bac::neuf("ranger");
     let mut app = telephone(&bac);
     app.nouveau_document();
-    let range = bac.0.join("documents").join("Canevas 1.glucose");
+    let range = bac.0.join("documents").join("à garder.glucose");
     assert!(range.exists(), "le travail est rangé, sous un nom libre");
     assert!(app.ui.question.is_none(), "rien ne s'est demandé");
     assert!(
@@ -116,9 +114,9 @@ fn test_la_liste_du_telephone_rouvre_un_document_range() {
     let chemins: Vec<_> = etat.documents.iter().map(|d| d.chemin.clone()).collect();
     assert_eq!(
         chemins,
-        vec![bac.0.join("documents").join("Canevas 1.glucose")]
+        vec![bac.0.join("documents").join("à garder.glucose")]
     );
-    assert_eq!(question.choix[0].0, "Canevas 1", "nommé sans son extension");
+    assert_eq!(question.choix[0].0, "à garder", "nommé sans son extension");
 
     let (w, h) = app.taille_de_la_fenetre();
     let placee = placer(
@@ -131,7 +129,7 @@ fn test_la_liste_du_telephone_rouvre_un_document_range() {
         .boutons
         .iter()
         .find(|(_, _, r)| *r == Reponse::Choix(0))
-        .expect("Canevas 1")
+        .expect("à garder")
         .clone();
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
         f64::from(x + bw / 2.0),
@@ -144,10 +142,10 @@ fn test_la_liste_du_telephone_rouvre_un_document_range() {
     let ouvert = app.store.active_board().expect("un tableau");
     assert!(
         ouvert.annotations.iter().any(|a| a.id() == "t1"),
-        "Canevas 1 est ouvert"
+        "à garder est ouvert"
     );
     assert!(
-        bac.0.join("documents").join("Canevas 2.glucose").exists(),
+        bac.0.join("documents").join("le second.glucose").exists(),
         "et le second travail s'est rangé avant"
     );
 }
@@ -182,7 +180,7 @@ fn test_acces_1_au_telephone_enregistrer_range_le_travail_sans_nom() {
     let bac = Bac::neuf("menu-enregistrer");
     let mut app = telephone(&bac);
     app.enregistrer_depuis_le_menu();
-    let range = bac.0.join("documents").join("Canevas 1.glucose");
+    let range = bac.0.join("documents").join("à garder.glucose");
     assert_eq!(app.project_path.as_deref(), Some(range.as_path()));
     assert!(!app.is_dirty(), "le travail est en sureté");
 }
@@ -194,7 +192,7 @@ fn test_acces_1_au_telephone_enregistrer_sous_donne_un_autre_nom() {
     let bac = Bac::neuf("menu-sous");
     let mut app = telephone(&bac);
     app.enregistrer_sous_depuis_le_menu();
-    let range = bac.0.join("documents").join("Canevas 1.glucose");
+    let range = bac.0.join("documents").join("à garder.glucose");
     assert_eq!(
         suite(&app),
         Some(crate::ui::question::Suite::Renommer(range)),
@@ -257,7 +255,7 @@ fn ranger_693_un_raccourci_debranche_n_est_pas_ecrase() {
     let mut app = telephone(&bac);
     let documents = bac.0.join("documents");
     std::fs::create_dir_all(&documents).expect("dossier");
-    let raccourci = documents.join("Canevas 1.glucose");
+    let raccourci = documents.join("à garder.glucose");
     std::os::unix::fs::symlink(bac.0.join("debranche/x.glucose"), &raccourci).expect("raccourci");
     assert!(app.ranger_dans_les_documents());
     let reste = std::fs::symlink_metadata(&raccourci).expect("il est là");
@@ -265,7 +263,7 @@ fn ranger_693_un_raccourci_debranche_n_est_pas_ecrase() {
     assert!(garde_le_texte(
         app,
         &bac,
-        &documents.join("Canevas 2.glucose")
+        &documents.join("à garder 2.glucose")
     ));
 }
 
@@ -282,4 +280,40 @@ fn ranger_693_un_dossier_qui_refuse_garde_le_travail() {
         brouillon.is_some_and(|b| b.exists()),
         "son brouillon est là"
     );
+}
+
+/// **Sans un mot, il prend le jour** ; venu d'un autre document, il en garde le nom (fiche 743).
+#[test]
+fn nom_743_sans_mot_le_jour_et_le_sien_s_il_vient_d_ailleurs() {
+    let mut app = GlucoseApp::new();
+    let jour = nom_du_jour(crate::persist::now_millis());
+    assert!(!jour.is_empty() && app.nom_a_prendre() == jour, "{jour}");
+    assert_eq!(app.document_label(), crate::persist::UNTITLED);
+    app.sync_window_title();
+    let board = app.store.project.active_board_id.clone();
+    (app.store).add_annotation(&board, Annotation::text("t", 0.0, 0.0, "# Courses"));
+    assert_eq!(app.nom_a_prendre(), "Courses");
+    app.sync_window_title();
+    assert!(app.titre.dit.contains("Courses"), "la fenêtre le dit");
+    app.store.project.name = "Venu de Tauri".into();
+    assert_eq!(app.nom_a_prendre(), "Venu de Tauri");
+    app.project_path = Some("carnet.glucose".into());
+    assert_eq!(app.nom_a_prendre(), "carnet (ma version)");
+}
+
+/// L'ancien dossier du bureau se lit toujours : ce qui y est rangé reste dans la liste.
+#[test]
+fn nom_743_l_ancien_dossier_se_lit_encore() {
+    let bac = Bac::neuf("ancien-743");
+    let mut app = GlucoseApp::new();
+    app.habiter(&bac.0);
+    app.disque.documents = bac.0.join("Documents/Glucose");
+    let ancien = bac.0.join("documents/d-avant.glucose");
+    std::fs::create_dir_all(bac.0.join("documents")).expect("dossier");
+    std::fs::write(&ancien, b"x").expect("écrire");
+    app.choisir_un_document();
+    let Some((_, crate::ui::question::Suite::Palette(etat))) = &app.ui.question else {
+        panic!("la liste");
+    };
+    assert!(etat.documents.iter().any(|d| d.chemin == ancien));
 }

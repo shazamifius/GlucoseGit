@@ -18,10 +18,11 @@ impl GlucoseApp {
         let Some(dossier) = self.disque.brouillons.parent().map(PathBuf::from) else {
             return;
         };
-        let rangs = vec![
-            self.disque.brouillons.clone(),
-            self.disque.documents.clone(),
-        ];
+        let d = &self.disque;
+        let mut rangs = [&d.brouillons, &d.documents, &d.documents_d_avant]
+            .map(Clone::clone)
+            .to_vec();
+        rangs.dedup();
         // Le document rouvert vit déjà ici : sans le dire, la première passe le relisait en entier (fiche 720).
         self.dire_le_fichier_ouvert_au_recensement();
         self.disque.recenseur.demarrer(&dossier, rangs, reveil);

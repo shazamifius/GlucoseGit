@@ -21,8 +21,8 @@
   {
     "nom": "Ouvrir un autre document abandonne celui que le disque refuse",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "        if let Some(question) = self.ce_qui_retient() {\n            self.demander(question, Suite::Laisser(ensuite));\n            return;\n        }\n",
-    "apres": "",
+    "avant": "        if let Some(question) = self.garder_ou_demander() {\n            self.demander(question, Suite::Laisser(ensuite));\n            return;\n        }\n",
+    "apres": "        let _ = self.garder_ou_demander();\n",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -114,9 +114,9 @@
     ]
   },
   {
-    "nom": "Le brouillon qu'on n'a pas gardé reste, caché",
+    "nom": "« Quitter quand même » attend le disque muet",
     "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
-    "avant": "            self.abandonner_le_brouillon();\n",
+    "avant": "            self.lacher_le_document();\n",
     "apres": "",
     "cmd": [
       "bash",
@@ -129,7 +129,7 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "test_quitter_un_document_sans_nom"
+      "bug_492_ouvrir"
     ]
   },
   {
@@ -209,10 +209,10 @@
     ]
   },
   {
-    "nom": "Un canevas partagé sans nom ne se ferme plus",
+    "nom": "Un travail sans nom échappe à la question du disque",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "ecriture.filter(|e| !e.brouillon || !self.is_dirty())?",
-    "apres": "ecriture.filter(|e| !e.brouillon)?",
+    "avant": "        let e = self.disque.ecriture.as_ref()?;\n        let reponse",
+    "apres": "        let e = self.disque.ecriture.as_ref().filter(|e| !e.brouillon)?;\n        let reponse",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -230,8 +230,8 @@
   {
     "nom": "« Réessayer » lui demande un nom",
     "fichier": "crates/glucose-desktop/src/persist/close.rs",
-    "avant": "                false => self.fermer_puis(apres),\n",
-    "apres": "                false => self.enregistrer_puis(Puis::Fermer(apres)),\n",
+    "avant": "return self.fermer_puis(apres); // « Réessayer »",
+    "apres": "return self.enregistrer_puis(Puis::Fermer(apres)); // « Réessayer »",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -249,8 +249,8 @@
   {
     "nom": "« Quitter quand même » efface le canevas partagé",
     "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
-    "avant": "e.brouillon && a_soi",
-    "apres": "e.brouillon && (a_soi || true)",
+    "avant": "                e.laisser();\n            }\n",
+    "apres": "                e.laisser();\n            } else {\n                e.abandonner();\n            }\n",
     "cmd": [
       "bash",
       "outils/borne.sh",

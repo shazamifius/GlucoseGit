@@ -52,7 +52,7 @@ peut entrer. Gardez pour vous *Copier le code pour administrer*. Pour montrer sa
 
 - **En ouvrir un autre** : `Ctrl+O`. Au téléphone, un appui long dans le vide, puis *Ouvrir un document…*. Dans l'interface neuve, le
   nom du document, en haut, puis *Mes documents*.
-- **En commencer un** : `Ctrl+N`, ou *Nouveau document* aux mêmes endroits. L'ancien reste où il est.
+- **En commencer un** : `Ctrl+N`, ou *Nouveau document* aux mêmes endroits. L'ancien reste où il est ; sans nom, il se range parmi tes documents.
 - **En jeter un** : Glucose n'a pas de bouton pour cela sur un ordinateur. Ouvrez-en un autre, puis mettez son fichier `.glucose` à la
   corbeille.
 
@@ -390,8 +390,10 @@ leur poignée `⠿⠿` ; les tirer hors de l'écran les ferme.
 ## 9. Enregistrer et exporter
 
 **Glucose enregistre à chaque geste.** Un document qui a un nom s'écrit au fil de l'eau, sans
-jamais figer l'écran ; un document sans nom vit dans un **brouillon**, et Glucose demande quoi en
-faire avant de le quitter. Un texte en cours de frappe survit même à un plantage.
+jamais figer l'écran ; un document sans nom vit dans un **brouillon**. **Fermer ne demande rien** : il se
+range alors dans le dossier `Glucose` de tes documents, sous ses premiers mots (la date, s'il n'en a pas),
+et se retrouve en tête de `Ctrl+O`. Une question ne vient que si le disque refuse et que partir perdrait
+quelque chose. Un texte en cours de frappe survit même à un plantage.
 
 | Pour… | Faites… |
 |---|---|

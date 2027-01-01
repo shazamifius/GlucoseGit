@@ -26,7 +26,7 @@ impl Drop for Bac {
     }
 }
 
-/// Glucose au téléphone, dans ce dossier, avec « Canevas 1 » rangé et **ouvert**, qui porte
+/// Glucose au téléphone, dans ce dossier, avec « à garder » rangé et **ouvert**, qui porte
 /// un texte.
 fn avec_un_document_ouvert(bac: &Bac) -> (GlucoseApp, PathBuf) {
     let mut app = GlucoseApp::new();
@@ -37,7 +37,7 @@ fn avec_un_document_ouvert(bac: &Bac) -> (GlucoseApp, PathBuf) {
         .add_annotation(&board, Annotation::text("t1", 0.0, 0.0, "à garder"));
     app.consigner();
     app.nouveau_document();
-    let chemin = bac.documents().join("Canevas 1.glucose");
+    let chemin = bac.documents().join("à garder.glucose");
     assert!(chemin.exists(), "rangé");
     app.open_from(chemin.clone());
     assert_eq!(app.project_path.as_deref(), Some(chemin.as_path()));
@@ -197,7 +197,7 @@ fn test_documents_2_dupliquer_porte_le_dernier_geste() {
     app.store
         .add_annotation(&board, Annotation::text("t2", 0.0, 50.0, "le dernier"));
     app.dupliquer_le_document(&chemin);
-    let copie = bac.documents().join("Canevas 1 copie.glucose");
+    let copie = bac.documents().join("à garder copie.glucose");
     assert!(porte(&copie, "t2"), "la copie porte le dernier geste");
     assert_eq!(
         app.project_path.as_deref(),
@@ -239,7 +239,7 @@ fn test_documents_2_l_appui_long_sur_la_liste_demande_quoi_faire() {
         .boutons
         .iter()
         .find(|(_, _, r)| *r == Reponse::Choix(0))
-        .expect("Canevas 1")
+        .expect("à garder")
         .clone();
     let ici = winit::dpi::PhysicalPosition::new(f64::from(x + bw / 2.0), f64::from(y + bh / 2.0));
     let doigt = |phase| winit::event::Touch {
@@ -261,7 +261,7 @@ fn test_documents_2_l_appui_long_sur_la_liste_demande_quoi_faire() {
         panic!("la question de l'appui long est posée");
     };
     assert_eq!(vise, &chemin);
-    assert_eq!(question.titre, "« Canevas 1 »");
+    assert_eq!(question.titre, "« à garder »");
     assert!(app.project_path.is_none(), "rien ne s'est ouvert");
 }
 
@@ -278,10 +278,10 @@ fn test_documents_2_le_nom_du_champ_va_jusqu_au_fichier() {
         panic!("le nom se demande");
     };
     let champ = question.champ.as_mut().expect("un champ");
-    assert_eq!(champ.texte, "Canevas 1");
+    assert_eq!(champ.texte, "à garder");
     assert_eq!(
         champ.selection,
-        Selection::all("Canevas 1"),
+        Selection::all("à garder"),
         "tout sélectionné"
     );
     champ.texte = "Neuf".into();
@@ -322,7 +322,7 @@ fn test_documents_2_dupliquer_attend_le_scribe() {
     });
     app.dupliquer_le_document(&chemin);
     let _ = lacher.join();
-    let copie = bac.documents().join("Canevas 1 copie.glucose");
+    let copie = bac.documents().join("à garder copie.glucose");
     assert!(porte(&copie, "t3"), "la copie a attendu le scribe");
 }
 
@@ -339,7 +339,7 @@ fn bug_115_dupliquer_s_arrete_si_le_scribe_echoue() {
         .expect("une écriture")
         .faire_tomber(crate::persist::scribe::chute::Lieu::Tour, usize::MAX);
     app.dupliquer_le_document(&chemin);
-    let copie = bac.documents().join("Canevas 1 copie.glucose");
+    let copie = bac.documents().join("à garder copie.glucose");
     assert!(
         !copie.exists(),
         "aucune copie d'un document peut-être incomplet"
@@ -389,7 +389,7 @@ fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
     geste(&mut app, "t-refuse-2");
     app.dupliquer_le_document(&chemin);
     assert!(
-        !bac.documents().join("Canevas 1 copie.glucose").exists(),
+        !bac.documents().join("à garder copie.glucose").exists(),
         "aucune copie d'un document dont une écriture a raté"
     );
 }

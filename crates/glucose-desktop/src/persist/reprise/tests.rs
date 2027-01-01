@@ -124,10 +124,9 @@ fn test_un_brouillon_passe_avant_un_document_plus_recent() {
     );
 }
 
-/// **Les autres brouillons se disent**, et chacun reparaît à son tour : aucun n'attend en
-/// silence.
+/// **Les autres brouillons se rangent parmi les documents**, sous leur date (fiche 743) : aucun n'attend en silence.
 #[test]
-fn test_les_autres_brouillons_se_disent_et_reparaissent_a_leur_tour() {
+fn test_les_autres_brouillons_se_rangent_et_se_disent() {
     let d = dossier("reprise-deux-brouillons");
     let premier = un_plantage_sans_nom(&d, "b1");
     std::thread::sleep(std::time::Duration::from_millis(20));
@@ -137,31 +136,25 @@ fn test_les_autres_brouillons_se_disent_et_reparaissent_a_leur_tour() {
     let mut relance = application(&d);
     relance.retrouver_le_travail(None);
     assert_eq!(relance.store.project, second, "le plus récent d'abord");
+    let dit = toast(&relance);
     assert!(
-        toast(&relance).contains("un autre brouillon attend"),
-        "{}",
-        toast(&relance)
+        dit.contains("un ancien travail sans nom est rangé"),
+        "{dit}"
     );
-    relance.project_path = Some(d.join("nomme.glucose"));
-    assert!(relance.close_with(crate::persist::close::CloseChoice::Save));
-    drop(relance);
-
-    let mut encore = application(&d);
-    encore.retrouver_le_travail(None);
-    assert_eq!(encore.store.project, premier, "puis l'autre, à son tour");
-    assert!(
-        !toast(&encore).contains("autre brouillon"),
-        "{}",
-        toast(&encore)
-    );
+    assert_eq!(brouillons(&d), 1);
+    let ranges = crate::persist::documents::les_documents(&relance.disque.documents);
+    let [ancien] = ranges.as_slice() else {
+        panic!("un seul : {ranges:?}");
+    };
+    relance.open_from(ancien.clone());
+    assert_eq!(relance.store.project, premier, "entier");
 }
 
-/// **Quitter un document sans nom pose la question** (BROUILLON-1), et aucune réponse ne
-/// laisse de brouillon caché : « Annuler » garde tout ; « Ne pas enregistrer » l'efface ;
-/// « Enregistrer » lui donne un nom.
+/// **Quitter un document sans nom ne laisse pas de brouillon caché** : « Annuler » garde tout ; quitté, il a un nom, et la liste
+/// le montre.
 #[test]
 fn test_quitter_un_document_sans_nom_ne_laisse_rien_de_cache() {
-    use crate::persist::close::CloseChoice;
+    use crate::persist::close::{CloseChoice, Ensuite};
     let d = dossier("reprise-quitter");
     let autre = d.join("autre.glucose");
     let mut a = application(&d);
@@ -172,24 +165,15 @@ fn test_quitter_un_document_sans_nom_ne_laisse_rien_de_cache() {
     let mut app = application(&d);
     noter(&mut app, "s1", "sans nom");
     image_suivante(&mut app);
+    let travail = app.store.project.clone();
     assert!(!app.laisser_avec(CloseChoice::Cancel), "Annuler reste");
     assert_eq!(brouillons(&d), 1, "et garde tout");
-    assert!(app.laisser_avec(CloseChoice::Discard));
-    app.open_from(autre.clone());
-    assert_eq!(brouillons(&d), 0, "abandonné : effacé, pas caché");
-    drop(app);
-
-    let mut app = application(&d);
-    noter(&mut app, "s2", "à nommer");
-    image_suivante(&mut app);
-    let travail = app.store.project.clone();
-    let nom = d.join("nomme.glucose");
-    app.project_path = Some(nom.clone()); // ce que le dialogue répondrait
-    assert!(app.laisser_avec(CloseChoice::Save));
-    app.open_from(autre);
+    app.laisser_puis(Ensuite::Ouvrir(autre.clone()));
+    assert_eq!(app.project_path.as_deref(), Some(autre.as_path()));
     assert_eq!(brouillons(&d), 0, "nommé : il n'est plus un brouillon");
+    let range = app.disque.documents.join("sans nom.glucose");
     drop(app);
-    let relu = crate::persist::disque::tests::rouvrir(&d, &nom);
+    let relu = crate::persist::disque::tests::rouvrir(&d, &range);
     assert_eq!(relu.store.project, travail);
 }
 

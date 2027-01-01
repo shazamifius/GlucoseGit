@@ -32,7 +32,7 @@ impl GlucoseApp {
             // Ce qui n'est pas encore confié l'est d'abord : resté dans la file, il ferait naître un brouillon.
             self.terminer_les_gestes_en_cours();
             self.consigner();
-            self.abandonner_le_brouillon();
+            self.lacher_le_document();
         }
         if !self.fermer_le_document() {
             self.disque.ecriture = None;
