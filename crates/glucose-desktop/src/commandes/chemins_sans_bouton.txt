@@ -1,72 +1,67 @@
 == l'ancienne, au PC
-agents.oublier : son nom ou sa touche
 aligner.* : son nom ou sa touche
 annuler : menu caché
 arbre : son nom ou sa touche
 arriere-plan : menu caché
-barre-du-systeme : jamais en scène ici
+barre-du-systeme : sous Windows seulement
 cadrer-la-selection : menu caché
 chercher : menu caché
 chercher.precedent : son nom ou sa touche
 chercher.suivant : son nom ou sa touche
 choisir-les-relies : menu caché
 coller : menu caché
-contour.libre : jamais en scène ici
+contour.libre : son nom ou sa touche
 copier : menu caché
 couper : menu caché
 dater : menu caché
-defaire-le-rangement : jamais en scène ici
 disposer-en-colonnes : menu caché
 distribuer.* : son nom ou sa touche
 dossier-du-disque : menu caché
 dupliquer : menu caché
-echap : son nom ou sa touche
+echap : menu caché
 empiler : son nom ou sa touche
-emplacement : jamais en scène ici
+emplacement : son nom ou sa touche
 enregistrer : menu caché
 enregistrer-l-image : menu caché
-enregistrer-le-script : jamais en scène ici
-enregistrer-le-script-sous : jamais en scène ici
+enregistrer-le-script : menu caché
+enregistrer-le-script-sous : menu caché
 enregistrer-sous : menu caché
 entrer-dans-la-membrane : menu caché
 fleche.moins-epaisse : son nom ou sa touche
 fleche.redresser : menu caché
 frise-chronologique : son nom ou sa touche
-garder-les-photos : jamais en scène ici
-halo.allumer : jamais en scène ici
-image.cadre-d-origine : jamais en scène ici
-image.detourer : jamais en scène ici
+garder-les-photos : menu caché
+image.cadre-d-origine : menu caché
+image.detourer : menu caché
 image.gris : menu caché
 image.opacite : menu caché
 image.opaque : menu caché
 image.origine : menu caché
 image.pixels-nets : menu caché
 image.precedente : son nom ou sa touche
-image.retirer-le-fond : jamais en scène ici
+image.retirer-le-fond : menu caché
 image.retourner-h : menu caché
 image.retourner-v : menu caché
 image.suivante : son nom ou sa touche
 importer-des-fichiers : menu caché
 importer-un-document : menu caché
 interface.agrandir : menu caché
-interface.cent : jamais en scène ici
+interface.cent : son nom ou sa touche
 interface.reduire : menu caché
 jeter-le-document : menu caché
-journal-technique : jamais en scène ici
+journal-technique : dans une version publiée seulement
 lien.suivre : menu caché
-liens.aller : jamais en scène ici
+liens.aller : menu caché
 liens.montrer : menu caché
 mode-reference : menu caché
 mode-zen : menu caché
-montrer-l-ancien-script : jamais en scène ici
+montrer-l-ancien-script : menu caché
 naviguer : son nom ou sa touche
-ne-plus-regarder-le-domaine : jamais en scène ici
 noeud.precedent : son nom ou sa touche
 noeud.suivant : son nom ou sa touche
 normaliser.* : son nom ou sa touche
 nouveau-document : menu caché
-onglets.liste : jamais en scène ici
-operateur.* : jamais en scène ici
+operateur.* : menu caché
 ouvrir : menu caché
 palette : menu caché
 plein-ecran : menu caché
@@ -74,18 +69,16 @@ pousser.* : son nom ou sa touche
 premier-plan : menu caché
 preset.choisir : son nom ou sa touche
 preset.enregistrer : son nom ou sa touche
-quoi-de-neuf : jamais en scène ici
+quoi-de-neuf : son nom ou sa touche
 raccourci.changer : son nom ou sa touche
 raccourcis.retablir : son nom ou sa touche
 relation.aucune : son nom ou sa touche
-remplacer-par-l-image : jamais en scène ici
+remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché
-reponse-suivante : jamais en scène ici
 retablir : menu caché
 retirer-les-bordures : menu caché
-retrouver-le-fichier : jamais en scène ici
-rideau.qui-le-voit : jamais en scène ici
-rideau.revenir : jamais en scène ici
+retrouver-le-fichier : menu caché
+rideau.qui-le-voit : son nom ou sa touche
 signet.aller.* : son nom ou sa touche
 signet.poser.* : son nom ou sa touche
 signets : menu caché
@@ -95,102 +88,96 @@ theme.couleur : son nom ou sa touche
 tiroirs.remettre : son nom ou sa touche
 tout-cadrer : menu caché
 tout-choisir : menu caché
-video.dans-le-document : jamais en scène ici
+video.dans-le-document : menu caché
 video.lecture-auto : menu caché
-voir-ce-qui-part : jamais en scène ici
-vue.precedente : jamais en scène ici
-vue.suivante : jamais en scène ici
-zoom.cent : jamais en scène ici
+voir-ce-qui-part : dans une version publiée seulement
+vue.precedente : menu caché
+vue.suivante : son nom ou sa touche
+zoom.cent : son nom ou sa touche
 zoom.moins : son nom ou sa touche
 zoom.plus : son nom ou sa touche
 == l'ancienne, au téléphone
-agents.oublier : son nom ou sa touche
+agents.oublier : n'existe pas au téléphone
 aligner.* : son nom ou sa touche
 annuler : menu caché
 arbre : son nom ou sa touche
 arriere-plan : menu caché
-barre-du-systeme : jamais en scène ici
+barre-du-systeme : n'existe pas au téléphone
 cadrer-la-selection : menu caché
 chercher : menu caché
 chercher.precedent : son nom ou sa touche
 chercher.suivant : son nom ou sa touche
 choisir-les-relies : menu caché
 coller : menu caché
-contour.libre : jamais en scène ici
+contour.libre : son nom ou sa touche
 copier : menu caché
 couper : menu caché
 dater : menu caché
-defaire-le-rangement : jamais en scène ici
 disposer-en-colonnes : menu caché
 distribuer.* : son nom ou sa touche
-dossier-du-disque : menu caché
+dossier-du-disque : n'existe pas au téléphone
 dupliquer : menu caché
-echap : son nom ou sa touche
+echap : menu caché
 empiler : son nom ou sa touche
-emplacement : jamais en scène ici
+emplacement : son nom ou sa touche
 enregistrer : menu caché
 enregistrer-l-image : menu caché
-enregistrer-le-script : jamais en scène ici
-enregistrer-le-script-sous : jamais en scène ici
+enregistrer-le-script : menu caché
+enregistrer-le-script-sous : menu caché
 enregistrer-sous : menu caché
 entrer-dans-la-membrane : menu caché
 fleche.moins-epaisse : son nom ou sa touche
 fleche.redresser : menu caché
 frise-chronologique : son nom ou sa touche
-garder-les-photos : jamais en scène ici
-halo.allumer : jamais en scène ici
-image.cadre-d-origine : jamais en scène ici
-image.detourer : jamais en scène ici
+garder-les-photos : menu caché
+image.cadre-d-origine : menu caché
+image.detourer : menu caché
 image.gris : menu caché
 image.opacite : menu caché
 image.opaque : menu caché
 image.origine : menu caché
 image.pixels-nets : menu caché
 image.precedente : son nom ou sa touche
-image.retirer-le-fond : jamais en scène ici
+image.retirer-le-fond : menu caché
 image.retourner-h : menu caché
 image.retourner-v : menu caché
 image.suivante : son nom ou sa touche
 importer-des-fichiers : menu caché
 importer-un-document : menu caché
 interface.agrandir : menu caché
-interface.cent : jamais en scène ici
+interface.cent : son nom ou sa touche
 interface.reduire : menu caché
 jeter-le-document : menu caché
-journal-technique : jamais en scène ici
+journal-technique : dans une version publiée seulement
 lien.suivre : menu caché
-liens.aller : jamais en scène ici
+liens.aller : menu caché
 liens.montrer : menu caché
-mode-reference : menu caché
+mode-reference : n'existe pas au téléphone
 mode-zen : menu caché
-montrer-l-ancien-script : jamais en scène ici
+montrer-l-ancien-script : menu caché
 naviguer : son nom ou sa touche
-ne-plus-regarder-le-domaine : jamais en scène ici
 noeud.precedent : son nom ou sa touche
 noeud.suivant : son nom ou sa touche
 normaliser.* : son nom ou sa touche
 nouveau-document : menu caché
-onglets.liste : jamais en scène ici
-operateur.* : jamais en scène ici
+operateur.* : menu caché
 ouvrir : menu caché
 palette : menu caché
-plein-ecran : menu caché
+plein-ecran : n'existe pas au téléphone
 pousser.* : son nom ou sa touche
 premier-plan : menu caché
 preset.choisir : son nom ou sa touche
 preset.enregistrer : son nom ou sa touche
-quoi-de-neuf : jamais en scène ici
+quoi-de-neuf : son nom ou sa touche
 raccourci.changer : son nom ou sa touche
 raccourcis.retablir : son nom ou sa touche
 relation.aucune : son nom ou sa touche
-remplacer-par-l-image : jamais en scène ici
+remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché
-reponse-suivante : jamais en scène ici
 retablir : menu caché
 retirer-les-bordures : menu caché
-retrouver-le-fichier : jamais en scène ici
-rideau.qui-le-voit : jamais en scène ici
-rideau.revenir : jamais en scène ici
+retrouver-le-fichier : n'existe pas au téléphone
+rideau.qui-le-voit : son nom ou sa touche
 signet.aller.* : son nom ou sa touche
 signet.poser.* : son nom ou sa touche
 signets : menu caché
@@ -200,83 +187,78 @@ theme.couleur : son nom ou sa touche
 tiroirs.remettre : son nom ou sa touche
 tout-cadrer : menu caché
 tout-choisir : menu caché
-video.dans-le-document : jamais en scène ici
+video.dans-le-document : menu caché
 video.lecture-auto : menu caché
-voir-ce-qui-part : jamais en scène ici
-vue.precedente : jamais en scène ici
-vue.suivante : jamais en scène ici
-zoom.cent : jamais en scène ici
+voir-ce-qui-part : n'existe pas au téléphone
+vue.precedente : menu caché
+vue.suivante : son nom ou sa touche
+zoom.cent : son nom ou sa touche
 zoom.moins : son nom ou sa touche
 zoom.plus : son nom ou sa touche
 == la neuve, au PC
-agents.oublier : son nom ou sa touche
 aimant : son nom ou sa touche
 aligner.* : son nom ou sa touche
 arbre : son nom ou sa touche
 arriere-plan : menu caché
-barre-du-systeme : jamais en scène ici
+barre-du-systeme : sous Windows seulement
 cadrer-la-selection : menu caché
 chercher.precedent : son nom ou sa touche
 chercher.suivant : son nom ou sa touche
 choisir-les-relies : menu caché
 coller : menu caché
-contour.libre : jamais en scène ici
 copier : menu caché
 couper : menu caché
 dater : menu caché
-defaire-le-rangement : jamais en scène ici
 disposer-en-colonnes : menu caché
 distribuer.* : son nom ou sa touche
 dossier-du-disque : menu caché
 dupliquer : menu caché
-echap : son nom ou sa touche
+echap : menu caché
 empiler : son nom ou sa touche
-emplacement : jamais en scène ici
+emplacement : son nom ou sa touche
 enregistrer : menu caché
 enregistrer-l-image : menu caché
-enregistrer-le-script : jamais en scène ici
-enregistrer-le-script-sous : jamais en scène ici
+enregistrer-le-script : menu caché
+enregistrer-le-script-sous : menu caché
 enregistrer-sous : menu caché
 entrer-dans-la-membrane : menu caché
-exporter-les-planches : jamais en scène ici
+exporter-les-planches : son nom ou sa touche
 fleche.moins-epaisse : son nom ou sa touche
 fleche.redresser : menu caché
 frise-chronologique : son nom ou sa touche
-garder-les-photos : jamais en scène ici
+garder-les-photos : menu caché
 groupe.origine : son nom ou sa touche
-halo.allumer : jamais en scène ici
-image.cadre-d-origine : jamais en scène ici
-image.detourer : jamais en scène ici
+image.cadre-d-origine : menu caché
+image.detourer : menu caché
 image.gris : menu caché
 image.opacite : menu caché
 image.opaque : menu caché
 image.origine : menu caché
 image.pixels-nets : menu caché
 image.precedente : son nom ou sa touche
-image.retirer-le-fond : jamais en scène ici
+image.retirer-le-fond : menu caché
 image.retourner-h : menu caché
 image.retourner-v : menu caché
 image.suivante : son nom ou sa touche
 importer-des-fichiers : menu caché
 importer-un-document : menu caché
 interface.agrandir : menu caché
-interface.cent : jamais en scène ici
+interface.cent : son nom ou sa touche
 interface.reduire : menu caché
-journal-technique : jamais en scène ici
+journal-technique : dans une version publiée seulement
 lien.suivre : menu caché
-liens.aller : jamais en scène ici
+liens.aller : menu caché
 liens.montrer : menu caché
-lire-le-storyboard : jamais en scène ici
+lire-le-storyboard : son nom ou sa touche
 mode-reference : menu caché
 mode-zen : menu caché
-montrer-l-ancien-script : jamais en scène ici
+montrer-l-ancien-script : menu caché
 naviguer : son nom ou sa touche
-ne-plus-regarder-le-domaine : jamais en scène ici
+ne-plus-regarder-le-domaine : son nom ou sa touche
 noeud.precedent : son nom ou sa touche
 noeud.suivant : son nom ou sa touche
-normaliser.* : jamais en scène ici
-onglets.liste : jamais en scène ici
-operateur.* : jamais en scène ici
+normaliser.* : son nom ou sa touche
+operateur.* : menu caché
 outil.dossier : son nom ou sa touche
 outil.main : son nom ou sa touche
 outil.post-it : son nom ou sa touche
@@ -288,19 +270,17 @@ pousser.* : son nom ou sa touche
 premier-plan : menu caché
 preset.choisir : son nom ou sa touche
 preset.enregistrer : son nom ou sa touche
-quoi-de-neuf : jamais en scène ici
+quoi-de-neuf : son nom ou sa touche
 raccourci.changer : son nom ou sa touche
 raccourcis.retablir : son nom ou sa touche
 ranger : menu caché
 relation.aucune : son nom ou sa touche
-remplacer-par-l-image : jamais en scène ici
+remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché
-reponse-suivante : jamais en scène ici
 retablir : menu caché
 retirer-les-bordures : menu caché
-retrouver-le-fichier : jamais en scène ici
-rideau.qui-le-voit : jamais en scène ici
-rideau.revenir : jamais en scène ici
+retrouver-le-fichier : menu caché
+rideau.qui-le-voit : son nom ou sa touche
 signet.aller.* : son nom ou sa touche
 signet.poser.* : son nom ou sa touche
 signets : menu caché
@@ -316,107 +296,101 @@ tiroir.trier : son nom ou sa touche
 tiroirs.remettre : son nom ou sa touche
 tout-cadrer : menu caché
 tout-choisir : menu caché
-video.dans-le-document : jamais en scène ici
+video.dans-le-document : menu caché
 video.lecture-auto : menu caché
-voir-ce-qui-part : jamais en scène ici
-vue.precedente : jamais en scène ici
-vue.suivante : jamais en scène ici
-zoom.cent : jamais en scène ici
+voir-ce-qui-part : dans une version publiée seulement
+vue.precedente : menu caché
+vue.suivante : son nom ou sa touche
+zoom.cent : son nom ou sa touche
 zoom.moins : son nom ou sa touche
 zoom.plus : son nom ou sa touche
 == la neuve, au téléphone
-agents.oublier : son nom ou sa touche
+agents.oublier : n'existe pas au téléphone
 aimant : son nom ou sa touche
 aligner.* : son nom ou sa touche
 arbre : son nom ou sa touche
 arriere-plan : menu caché
-barre-du-systeme : jamais en scène ici
+barre-du-systeme : n'existe pas au téléphone
 cadrer-la-selection : menu caché
 chercher.precedent : son nom ou sa touche
 chercher.suivant : son nom ou sa touche
 choisir-les-relies : menu caché
 coller : menu caché
-contour.libre : jamais en scène ici
 copier : menu caché
 couper : menu caché
 dater : menu caché
-defaire-le-rangement : jamais en scène ici
 disposer-en-colonnes : menu caché
 distribuer.* : son nom ou sa touche
-dossier-du-disque : menu caché
+dossier-du-disque : n'existe pas au téléphone
 dupliquer : menu caché
-echap : son nom ou sa touche
+echap : menu caché
 empiler : son nom ou sa touche
-emplacement : jamais en scène ici
+emplacement : son nom ou sa touche
 enregistrer : menu caché
 enregistrer-l-image : menu caché
-enregistrer-le-script : jamais en scène ici
-enregistrer-le-script-sous : jamais en scène ici
+enregistrer-le-script : menu caché
+enregistrer-le-script-sous : menu caché
 enregistrer-sous : menu caché
 entrer-dans-la-membrane : menu caché
-exporter-les-planches : jamais en scène ici
+exporter-les-planches : son nom ou sa touche
 fleche.moins-epaisse : son nom ou sa touche
 fleche.redresser : menu caché
 frise-chronologique : son nom ou sa touche
-garder-les-photos : jamais en scène ici
+garder-les-photos : menu caché
 groupe.origine : son nom ou sa touche
-halo.allumer : jamais en scène ici
-image.cadre-d-origine : jamais en scène ici
-image.detourer : jamais en scène ici
+image.cadre-d-origine : menu caché
+image.detourer : menu caché
 image.gris : menu caché
 image.opacite : menu caché
 image.opaque : menu caché
 image.origine : menu caché
 image.pixels-nets : menu caché
 image.precedente : son nom ou sa touche
-image.retirer-le-fond : jamais en scène ici
+image.retirer-le-fond : menu caché
 image.retourner-h : menu caché
 image.retourner-v : menu caché
 image.suivante : son nom ou sa touche
 importer-des-fichiers : menu caché
 importer-un-document : menu caché
 interface.agrandir : menu caché
-interface.cent : jamais en scène ici
+interface.cent : son nom ou sa touche
 interface.reduire : menu caché
-journal-technique : jamais en scène ici
+journal-technique : dans une version publiée seulement
 lien.suivre : menu caché
-liens.aller : jamais en scène ici
+liens.aller : menu caché
 liens.montrer : menu caché
-lire-le-storyboard : jamais en scène ici
-mode-reference : menu caché
+lire-le-storyboard : son nom ou sa touche
+mode-reference : n'existe pas au téléphone
 mode-zen : menu caché
-montrer-l-ancien-script : jamais en scène ici
+montrer-l-ancien-script : menu caché
 naviguer : son nom ou sa touche
-ne-plus-regarder-le-domaine : jamais en scène ici
+ne-plus-regarder-le-domaine : son nom ou sa touche
 noeud.precedent : son nom ou sa touche
 noeud.suivant : son nom ou sa touche
-normaliser.* : jamais en scène ici
-onglets.liste : jamais en scène ici
-operateur.* : jamais en scène ici
+normaliser.* : son nom ou sa touche
+operateur.* : menu caché
 outil.dossier : son nom ou sa touche
 outil.main : son nom ou sa touche
 outil.post-it : son nom ou sa touche
 outil.selection : son nom ou sa touche
-plein-ecran : menu caché
+plein-ecran : n'existe pas au téléphone
 plugin.gerer : son nom ou sa touche
 plugin.installer : son nom ou sa touche
 pousser.* : son nom ou sa touche
 premier-plan : menu caché
 preset.choisir : son nom ou sa touche
 preset.enregistrer : son nom ou sa touche
-quoi-de-neuf : jamais en scène ici
+quoi-de-neuf : son nom ou sa touche
 raccourci.changer : son nom ou sa touche
 raccourcis.retablir : son nom ou sa touche
 ranger : menu caché
 relation.aucune : son nom ou sa touche
-remplacer-par-l-image : jamais en scène ici
+remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché
-reponse-suivante : jamais en scène ici
 retablir : menu caché
 retirer-les-bordures : menu caché
-retrouver-le-fichier : jamais en scène ici
-rideau.qui-le-voit : jamais en scène ici
-rideau.revenir : jamais en scène ici
+retrouver-le-fichier : n'existe pas au téléphone
+rideau.qui-le-voit : son nom ou sa touche
 signet.aller.* : son nom ou sa touche
 signet.poser.* : son nom ou sa touche
 signets : menu caché
@@ -432,11 +406,11 @@ tiroir.trier : son nom ou sa touche
 tiroirs.remettre : son nom ou sa touche
 tout-cadrer : menu caché
 tout-choisir : menu caché
-video.dans-le-document : jamais en scène ici
+video.dans-le-document : menu caché
 video.lecture-auto : menu caché
-voir-ce-qui-part : jamais en scène ici
-vue.precedente : jamais en scène ici
-vue.suivante : jamais en scène ici
-zoom.cent : jamais en scène ici
+voir-ce-qui-part : n'existe pas au téléphone
+vue.precedente : menu caché
+vue.suivante : son nom ou sa touche
+zoom.cent : son nom ou sa touche
 zoom.moins : son nom ou sa touche
 zoom.plus : son nom ou sa touche

@@ -66,6 +66,20 @@ pub(crate) struct NonLu {
     depuis: Instant,
 }
 
+#[cfg(test)]
+impl NonLu {
+    /// Une réponse à ce nœud, venue à l'instant.
+    pub(crate) fn une_reponse(id: &str) -> Self {
+        Self {
+            tableau: String::new(),
+            id: id.to_string(),
+            date: 1,
+            reponse: true,
+            depuis: Instant::now(),
+        }
+    }
+}
+
 /// **Ce que cette fenêtre sait de ce qui est lu** dans le document ouvert.
 #[derive(Default)]
 pub(crate) struct NonLus {
