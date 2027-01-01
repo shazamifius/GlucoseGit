@@ -212,7 +212,7 @@ fn bug_305_le_fil_lit_le_lot_puis_le_reste() {
 fn place_540_des_blocs_trop_grands_ne_se_collent_pas() {
     let mut blocs = glucose_core::types::Project::new("lot");
     for i in 0..10 {
-        let t = Annotation::text(&format!("t{i}"), 0.0, 0.0, "copié");
+        let t = Annotation::text(format!("t{i}"), 0.0, 0.0, "copié");
         blocs.boards[0].annotations.push(t);
     }
     let octets = glucose_core::persist::encode(&blocs, &Default::default(), 0);

@@ -77,7 +77,7 @@
  {
   "nom": "532 — un seul refus, même vieux, suffit à perdre la carte",
   "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-  "avant": "                self.lancement.place_refaite &= !self.la_vue_est_entiere();\n",
+  "avant": "                self.lancement.place_refaite &= !entiere;\n",
   "apres": "",
   "cmd": [
    "cargo",

@@ -255,7 +255,7 @@ fn place_540_un_canevas_trop_grand_n_entre_pas() {
     use glucose_core::salle::lettre::{Corps, Lettre};
     let mut base = glucose_core::types::Project::new("la salle");
     for i in 0..10 {
-        let t = glucose_core::types::Annotation::text(&format!("t{i}"), 0.0, 0.0, "une idée");
+        let t = glucose_core::types::Annotation::text(format!("t{i}"), 0.0, 0.0, "une idée");
         base.boards[0].annotations.push(t);
     }
     let octets = Lettre {

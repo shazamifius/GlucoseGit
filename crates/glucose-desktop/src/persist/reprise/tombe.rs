@@ -18,6 +18,7 @@
 
 use super::Interrompu;
 use crate::app::GlucoseApp;
+use crate::persist::close::Ensuite;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::path::{Path, PathBuf};
 
@@ -141,11 +142,19 @@ impl GlucoseApp {
         chemin.starts_with(&self.disque.brouillons)
     }
 
-    /// « Le rouvrir ».
-    pub(crate) fn rouvrir_le_tombe(&mut self, chemin: PathBuf) {
+    /// **Le document qu'une question proposait d'ouvrir** : un reçu d'une autre application, ou un tombé. Sans un oui, il attend.
+    pub(crate) fn ouvrir_le_propose(&mut self, suite: Suite, oui: bool) {
+        match suite {
+            Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
+            Suite::Rouvrir(chemin) if oui => self.rouvrir_le_tombe(chemin),
+            _ => {}
+        }
+    }
+
+    fn rouvrir_le_tombe(&mut self, chemin: PathBuf) {
         match self.est_un_brouillon(&chemin) {
             true => self.reprendre_un_brouillon_libere(&chemin),
-            false => self.laisser_puis(crate::persist::close::Ensuite::Ouvrir(chemin)),
+            false => self.laisser_puis(Ensuite::Ouvrir(chemin)),
         }
     }
 }

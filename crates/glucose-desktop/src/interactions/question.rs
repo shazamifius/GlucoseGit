@@ -323,8 +323,7 @@ impl GlucoseApp {
             Suite::PorteDuCanevas(_) | Suite::UnAcces(_) => self.guichet(suite, reponse, champ),
             Suite::SesDocuments { .. } | Suite::RetirerUneIa => self.guichet(suite, reponse, champ),
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
-            Suite::OuvrirLeRecu(recu) if oui => self.laisser_puis(Ensuite::Ouvrir(recu)),
-            Suite::Rouvrir(chemin) if oui => self.rouvrir_le_tombe(chemin),
+            Suite::OuvrirLeRecu(_) | Suite::Rouvrir(_) => self.ouvrir_le_propose(suite, oui),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
             Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
             Suite::Jetes(_) | Suite::ViderLesJetes => self.suivre_les_jetes(suite, reponse),
@@ -372,8 +371,7 @@ impl GlucoseApp {
                 champ: vu,
             } => self.repondre_au_champ((&board, &storyboard), vu, (reponse, champ)),
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
-            Suite::NouveauDocument | Suite::RetablirLesRaccourcis | Suite::OuvrirLeRecu(_) => {}
-            Suite::Rouvrir(_) => {}
+            Suite::NouveauDocument | Suite::RetablirLesRaccourcis => {}
         }
     }
 }

@@ -136,7 +136,7 @@
  },
  {
   "nom": "590 : un geste ne le rouvre pas",
-  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/tombe.rs",
   "avant": "Suite::Rouvrir(chemin) if oui => self.rouvrir_le_tombe(chemin),",
   "apres": "Suite::Rouvrir(chemin) if oui => drop(chemin),",
   "cmd": [
