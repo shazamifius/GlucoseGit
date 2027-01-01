@@ -108,5 +108,27 @@
    "741",
    "main_1"
   ]
+ },
+ {
+  "nom": "744 — le premier choix garde l'ancienne barre",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "        self.mesurer_la_neuve(fenetre);\n",
+  "apres": "        let _ = Self::mesurer_la_neuve;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
  }
 ]

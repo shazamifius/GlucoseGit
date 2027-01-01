@@ -648,3 +648,22 @@ fn test_bug_53_l_image_decalee_ne_differe_que_d_un_sous_echantillon_sur_les_cont
         }
     }
 }
+
+/// **Le premier choix après un lancement a ses gestes tout de suite, dans la neuve** (fiche 744) : une image par régions gardait sous lui
+/// l'ancienne barre, jusqu'à la première image entière.
+#[test]
+fn regions_744_le_premier_choix_a_les_gestes_de_la_neuve() {
+    let mut app = application((300.0, 200.0));
+    app.store.clear_selection();
+    app.basculer_l_interface();
+    app.ui.current_toast = None;
+    for _ in 0..3 {
+        app.une_image_sans_fenetre(TAILLE);
+    }
+    app.peindre_ce_qui_a_change(TAILLE, false);
+    app.store.select_annotation("m".into(), false);
+    app.sonder();
+    let par_regions = peindre_par_regions(&mut app, "le premier choix");
+    assert!(app.ui.neuve.as_ref().is_some_and(|n| n.choisi));
+    assert_eq!(comparer(&mut app, &par_regions), None);
+}

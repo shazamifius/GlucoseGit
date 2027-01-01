@@ -150,9 +150,10 @@ impl GlucoseApp {
     /// Storyboard suit le document (ses cases, la case choisie, ses champs : STORYBOARD-2, fiche
     /// 67), la palette, la date, et la boîte du texte qu'on écrit, que ses flèches liront
     /// (FLECHE-EDITION).
-    fn suivre_avant_l_image(&mut self) {
+    fn suivre_avant_l_image(&mut self, fenetre: (u32, u32)) {
         self.oublier_le_geste_perime();
         self.recevoir_les_poussees();
+        self.mesurer_la_neuve(fenetre);
         self.suivre_l_interface_neuve();
         self.tenir_le_depart();
         self.faire_glisser_les_revenus();
@@ -189,8 +190,15 @@ impl GlucoseApp {
         self.click_epoch.elapsed().as_secs_f64() * 1000.0
     }
 
+    /// **L'interface neuve se mesure avant la sonde** : une image par régions ne repasse pas par les caches de la scène, et gardait
+    /// l'ancienne barre sous le premier choix (fiche 744).
+    fn mesurer_la_neuve(&mut self, fenetre: (u32, u32)) {
+        let ecran = (fenetre.0 as f32, fenetre.1 as f32);
+        crate::ui::neuve::decider(&mut self.ui, &self.renderer.typography, &self.store, ecran);
+    }
+
     pub(crate) fn peindre_ce_qui_a_change(&mut self, fenetre: (u32, u32), tampon_neuf: bool) {
-        self.suivre_avant_l_image();
+        self.suivre_avant_l_image(fenetre);
         // La salissure est **consommee** : ce qui est redessine maintenant cesse d'etre sale,
         // et une nouvelle demande arrivee pendant le rendu appartient a l'image suivante.
         let Some(sale) = self.ce_quil_faut_repeindre(tampon_neuf) else {
