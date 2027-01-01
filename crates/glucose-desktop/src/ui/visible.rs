@@ -27,6 +27,8 @@ pub struct Visible {
     pub minicarte_dessous: Option<f32>,
     /// Les gestes d'un choix et ses couleurs sont dans la rangée de l'interface neuve : leurs barres s'effacent.
     pub en_ligne: bool,
+    /// Ce que « Supprimer » y prend, au-dessus de la rangée étroite, en pixels : ce qui se pose là monte au-dessus de lui (🐞 591).
+    pub supprimer: f32,
     /// Ce que la minicarte redescend : son coin est resté libre à côté de la rangée du bas (fiche 708).
     pub coin_libre: f32,
     /// Le clavier du téléphone est sorti : ni barre de sélection, ni minicarte.
@@ -52,6 +54,7 @@ impl Visible {
             minicarte_opacite: 1.0,
             minicarte_dessous: Some(0.0),
             en_ligne: false,
+            supprimer: 0.0,
             coin_libre: 0.0,
             clavier: false,
             au_doigt: false,
@@ -82,6 +85,7 @@ impl UiState {
             minicarte_dessous: self.minicarte.presence.dessous(),
             coin_libre: 0.0,
             en_ligne: choisi.is_some(),
+            supprimer: super::neuve::rangee::supprimer_au_dessus(self),
             clavier: self.marges.clavier > 0.0,
             au_doigt: self.au_doigt,
         };

@@ -344,8 +344,8 @@
  {
   "nom": "MESSAGE-100 l'appui sur lui va plus loin",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            });\n        }\n        true\n",
-  "apres": "            });\n        }\n        false\n",
+  "avant": "self.annuler_la_suppression(),\n            }\n        }\n        true\n",
+  "apres": "self.annuler_la_suppression(),\n            }\n        }\n        false\n",
   "cmd": [
    "cargo",
    "test",

@@ -38,6 +38,8 @@ pub enum Bouton {
     Revenir,
     /// Remettre à sa place le document déplacé ou jeté (🐞 455).
     Remettre,
+    /// Défaire la suppression qu'il raconte (🐞 591), et elle seule.
+    Annuler,
 }
 
 impl Bouton {
@@ -45,6 +47,7 @@ impl Bouton {
         match self {
             Self::Revenir => "Revenir",
             Self::Remettre => "L'enregistrer ici de nouveau",
+            Self::Annuler => "Annuler",
         }
     }
 }
@@ -136,6 +139,14 @@ impl Toast {
         Self {
             bouton: Some(Bouton::Remettre),
             ..Self::alerte(message)
+        }
+    }
+
+    /// **Plusieurs nœuds supprimés**, et le bouton qui les rend (🐞 591) : il reste tant que la main n'écrit rien.
+    pub fn a_annuler(message: impl Into<String>) -> Self {
+        Self {
+            bouton: Some(Bouton::Annuler),
+            ..Self::a_lire(message)
         }
     }
 
@@ -305,10 +316,19 @@ impl super::UiState {
         }
     }
 
-    /// **La main vient d'écrire** : elle a vu le rangement, et l'accepte. Son message part ; « Défaire le rangement » reste.
+    /// **La main vient d'écrire** : elle a vu le rangement, ou la suppression, et l'accepte. Son message part ; « Défaire le
+    /// rangement » reste.
     pub fn la_main_a_ecrit(&mut self) {
         self.current_toast
             .take_if(|t| t.bouton == Some(Bouton::Revenir));
+        self.oublier_la_suppression();
+    }
+
+    /// La suppression ne se défait plus d'un appui : son message part.
+    pub fn oublier_la_suppression(&mut self) {
+        self.suppression = None;
+        self.current_toast
+            .take_if(|t| t.bouton == Some(Bouton::Annuler));
     }
 
     /// Le bouton d'un message ne vaut que sur le tableau qu'on regarde : ailleurs, il déferait ce qu'on ne voit pas.

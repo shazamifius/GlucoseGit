@@ -434,7 +434,7 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
         (
             &["t"],
             [
-                &["Écrire", "Répondre", "Supprimer"][..],
+                &["Supprimer", "Écrire", "Répondre"][..],
                 &teintes,
                 &["Contour"],
             ]
@@ -444,11 +444,11 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
         (
             &["i"],
             vec![
+                "Supprimer",
                 "Répondre",
                 "Verrouiller",
                 "Tourner",
                 "Recadrer",
-                "Supprimer",
             ],
         ),
         (
@@ -457,7 +457,7 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
         ),
         (
             &["m"],
-            vec!["Entrer", "Nommer", "Répondre", "Couleur", "Supprimer"],
+            vec!["Supprimer", "Entrer", "Nommer", "Répondre", "Couleur"],
         ),
     ];
     for (choisis, ligne) in attendus {
@@ -498,26 +498,22 @@ fn neuve_708_au_pc_un_choix_a_sa_ligne() {
 #[test]
 fn neuve_708_au_telephone_un_choix_prend_le_milieu() {
     for (choisis, milieu) in [
-        (&[][..], ["Texte", "Photo", "Flèche", "Entourer"]),
-        (&["t"][..], ["Écrire", "Répondre", "Couleur", "Supprimer"]),
-        (&["m"][..], ["Entrer", "Nommer", "Couleur", "Supprimer"]),
-        (&["f"][..], ["Texte", "Photo", "Flèche", "Supprimer"]),
-        (
-            &["t", "u"][..],
-            ["Texte", "Entourer", "Couleur", "Supprimer"],
-        ),
-        (
-            &["i"][..],
-            ["Répondre", "Verrouiller", "Tourner", "Supprimer"],
-        ),
-        // À plusieurs, on entoure d'abord : tout ne tient pas, et ce geste-là reste.
-        (
-            &["i", "j"][..],
-            ["Entourer", "Verrouiller", "Tourner", "Supprimer"],
-        ),
+        (&[][..], ["Texte", "Photo", "Flèche"]),
+        (&["t"][..], ["Écrire", "Répondre", "Couleur"]),
+        (&["m"][..], ["Entrer", "Nommer", "Couleur"]),
+        (&["f"][..], ["Texte", "Photo", "Flèche"]),
+        (&["t", "u"][..], ["Texte", "Photo", "Couleur"]),
+        (&["i"][..], ["Répondre", "Verrouiller", "Tourner"]),
+        (&["i", "j"][..], ["Verrouiller", "Tourner", "Recadrer"]),
     ] {
         let (mots, r, visible) = mots_du_choix((360.0, 780.0), choisis);
-        assert_eq!(mots, [&["Annuler"][..], &milieu, &["Chercher"]].concat());
+        let a_part: &[&str] = if choisis.is_empty() {
+            &[]
+        } else {
+            &["Supprimer"]
+        };
+        let rangee = [&["Annuler"][..], &milieu, &["Entourer", "Chercher"]].concat();
+        assert_eq!(mots, [a_part, &rangee].concat());
         assert_eq!(r.plaque.3, 66.0, "pas une rangée de plus");
         let carte = crate::ui::minimap::place(visible, 1.0);
         assert_eq!(carte.is_none(), !choisis.is_empty(), "{choisis:?}");
@@ -561,3 +557,5 @@ fn neuve_708_les_reponses_suivent_le_nom() {
         assert!(etroite || onglets[0].x >= x + w);
     }
 }
+
+mod places;

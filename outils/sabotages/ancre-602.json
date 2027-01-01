@@ -212,8 +212,8 @@
  {
   "nom": "602 — le message reste quand la main écrit",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "        self.current_toast\n            .take_if(|t| t.bouton == Some(Bouton::Revenir));\n    }\n\n    /// Le bouton",
-  "apres": "    }\n\n    /// Le bouton",
+  "avant": "        self.current_toast\n            .take_if(|t| t.bouton == Some(Bouton::Revenir));\n        self.oublier_la_suppression();",
+  "apres": "        self.oublier_la_suppression();",
   "cmd": [
    "cargo",
    "test",

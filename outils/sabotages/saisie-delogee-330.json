@@ -46,9 +46,9 @@
  },
  {
   "nom": "Supprimer soi-même ne valide plus",
-  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "        self.commit_editing();\n        let board = self.store.project.active_board_id.clone();\n        if !self.demander",
-  "apres": "        let board = self.store.project.active_board_id.clone();\n        if !self.demander",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "        self.commit_editing();\n        let tableau = self.store.project.active_board_id.clone();\n        if !self.demander",
+  "apres": "        let tableau = self.store.project.active_board_id.clone();\n        if !self.demander",
   "cmd": [
    "cargo",
    "test",

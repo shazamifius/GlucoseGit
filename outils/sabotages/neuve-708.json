@@ -720,10 +720,10 @@
   ]
  },
  {
-  "nom": "708 — « Supprimer » n'est plus au bout",
+  "nom": "708 — large, « Supprimer » n'est plus en tête",
   "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
-  "avant": "    dites.truncate(3);\n    dites.push(supprimer);",
-  "apres": "    dites.truncate(3);\n    dites.insert(0, supprimer);",
+  "avant": "let mut ici = x + CASE * s;",
+  "apres": "let mut ici = x + CASE * s;\n    cases.clear();",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -740,10 +740,10 @@
   ]
  },
  {
-  "nom": "708 — plusieurs choisis, « Entourer » se perd",
+  "nom": "708 — étroite, les gestes d'un choix ne viennent pas",
   "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
-  "avant": "    if store.compte_de_la_selection() > 1 {",
-  "apres": "    if store.compte_de_la_selection() > 1 && ui.zen {",
+  "avant": "    dites.truncate(3);",
+  "apres": "    dites.truncate(0);",
   "cmd": [
    "bash",
    "outils/borne.sh",
