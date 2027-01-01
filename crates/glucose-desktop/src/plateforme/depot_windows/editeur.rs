@@ -14,7 +14,7 @@ use super::{adresse_large, fichiers_reels, formats, Moisson, Recu, OCTETS_MAX};
 use crate::plateforme::chromium::{
     self, chemin_de_windows, combien_de_vscode, meme_contenu, sans_lien,
 };
-use crate::plateforme::disque_d_ici::si_c_est_ici;
+use crate::plateforme::disque_d_ici::{si_c_est_ici, CheminDAutrui};
 use std::path::{Path, PathBuf};
 use windows::core::Interface;
 use windows::Win32::Foundation::S_OK;
@@ -81,7 +81,7 @@ fn copie_livree(objet: &IDataObject) -> Option<(String, Vec<u8>)> {
     // SAFETY: l'objet vit pendant tout l'appel, et l'opération commencée ici s'y finit.
     unsafe { attente.StartOperation(None) }.ok()?;
     let copie = fichiers_reels(objet).into_iter().next();
-    let lue = copie.and_then(|chemin| {
+    let lue = copie.and_then(CheminDAutrui::branche).and_then(|chemin| {
         let petite = std::fs::metadata(&chemin).ok()?.len() <= OCTETS_MAX as u64;
         let nom = chemin.file_name()?.to_string_lossy().into_owned();
         Some((nom, petite.then(|| std::fs::read(&chemin).ok())??))

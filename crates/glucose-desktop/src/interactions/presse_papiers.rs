@@ -168,7 +168,9 @@ impl Acces {
 
     /// **Les fichiers qu'il porte**, copiés dans un gestionnaire de fichiers (fiche 100) : un
     /// `Ctrl+V` les pose comme s'ils étaient déposés. Celui d'une épreuve n'en porte jamais.
-    pub fn fichiers(&mut self) -> Result<Vec<std::path::PathBuf>, String> {
+    pub fn fichiers(
+        &mut self,
+    ) -> Result<Vec<crate::plateforme::disque_d_ici::CheminDAutrui>, String> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::lire_les_fichiers(),
             Acces::ASoi => panne("fichiers").map(|()| Vec::new()),

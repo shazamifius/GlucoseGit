@@ -360,7 +360,7 @@ impl GlucoseApp {
                 ancienne,
             } => self.repondre_a_la_fleche_en_double((board, source, cible, ancienne), reponse),
             Suite::Script(attend) => self.repondre_au_script(attend, reponse),
-            Suite::OuvrirLaTuile(chemin) => self.repondre_a_la_tuile(&chemin, reponse),
+            Suite::OuvrirLaTuile(_) | Suite::Ailleurs(_) => self.suivre_un_chemin(suite, reponse),
             Suite::Videos { poses } => self.repondre_aux_videos(&poses, reponse),
             Suite::RenommerLeDossier { board, id } => {
                 self.repondre_au_dossier((&board, &id), reponse, champ);

@@ -7,6 +7,7 @@ use crate::plateforme::disque_d_ici::si_c_est_ici;
 use glucose_core::types::BoardImage;
 use std::path::{Path, PathBuf};
 
+pub(crate) mod ailleurs;
 pub(crate) mod collage;
 mod formes;
 pub(crate) mod lot;

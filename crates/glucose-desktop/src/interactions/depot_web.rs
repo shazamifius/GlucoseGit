@@ -79,6 +79,9 @@ pub struct Arrivees {
     pub attendues: attendues::Attendues,
     /// **Les partages posés dont le document s'écrit** (🐞 554).
     pub accueil: accueil::Posees,
+    /// **Les machines d'où l'on a dit oui pour coller**, en minuscules, jusqu'à la fermeture
+    /// ([`crate::interactions::clipboard::ailleurs`]).
+    pub machines: HashSet<String>,
     /// Les numéros annoncés dans un document qu'on a quitté : leur livraison ne se pose nulle part.
     quittes: HashSet<u64>,
 }

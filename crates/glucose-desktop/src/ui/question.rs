@@ -241,6 +241,8 @@ pub enum Suite {
     },
     /// Montrer le fichier d'une tuile posée par un autre.
     OuvrirLaTuile(String),
+    /// Coller des fichiers rangés sur un autre ordinateur.
+    Ailleurs(Box<crate::interactions::clipboard::ailleurs::EnAttente>),
     /// Écrire un script dans son fichier (fiche 486).
     Script(crate::interactions::script_disque::EnAttente),
     /// L'un des textes d'une case du storyboard, écrit dans le champ (STORYBOARD-1, fiche 67).

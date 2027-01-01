@@ -210,9 +210,8 @@ fn bug_305_le_fil_lit_le_lot_puis_le_reste() {
 fn endroit_un_collage_lent_reste_sur_son_tableau() {
     let formes: [fn() -> Forme; 4] = [
         || {
-            Forme::Fichiers(vec![
-                concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into()
-            ])
+            let ici = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
+            Forme::Fichiers(vec![ici.into()])
         },
         || Forme::Texte("bonjour".into()),
         || {

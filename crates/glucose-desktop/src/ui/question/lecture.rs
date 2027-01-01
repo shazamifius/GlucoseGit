@@ -69,6 +69,7 @@ impl Suite {
             | Suite::ArreterLExport
             | Suite::FlecheEnDouble { .. }
             | Suite::OuvrirLaTuile(_)
+            | Suite::Ailleurs(_)
             | Suite::EcrireLaCase { .. }
             | Suite::Dater { .. }
             | Suite::Palette(_)
