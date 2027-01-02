@@ -11,12 +11,14 @@ T() { bash "$ICI/telephone_virtuel.sh" "$@"; }
 sh_() { T adb shell "$@" 2> /dev/null | tr -d '\r'; }
 faux=0
 juge() { if [ "$1" = "$2" ]; then echo "OUI  $3"; else echo "NON  $3 ($1)"; faux=1; fi; }
-attendre() { for _ in $(seq 20); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
+attendre() { for _ in $(seq 40); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
 vit() { sh_ pidof $P | grep -q .; }
+# Devant, et pas seulement en vie : sur une machine chargée, l'accueil d'Android l'était encore, et prenait les lettres (02/01).
+devant() { sh_ dumpsys window | grep -a mCurrentFocus | grep -q $P; }
 porte() { sh_ "grep -rlaqs '$1' $F && echo oui" | grep -q oui; }
 range() { sh_ "ls $F/documents" | grep -q "^$1"; }
-pose() { T adb install -r -d "$1" > "$D/$2.txt" 2>&1 || cat "$D/$2.txt"; T adb logcat -c; sh_ am start -n $P/.MainActivity > /dev/null; sleep 7; T capture "$D/$2.png"; T adb logcat -d > "$D/$2-journal.txt"; }
-ecrire() { sh_ "input keyevent 48; sleep 0.5; input tap 400 1500; sleep 2; input text $1; sleep 1.5; input keyevent 111; sleep 1; input tap 1000 2000"; sleep 1; }
+pose() { T adb install -r -d "$1" > "$D/$2.txt" 2>&1 || cat "$D/$2.txt"; T adb logcat -c; sh_ am start -n $P/.MainActivity > /dev/null; attendre devant > /dev/null; sleep 5; T capture "$D/$2.png"; T adb logcat -d > "$D/$2-journal.txt"; }
+ecrire() { devant || { echo "NON  Glucose n'est pas devant"; faux=1; }; sh_ "input keyevent 48; sleep 0.5; input tap 400 1500; sleep 2; input text $1; sleep 1.5; input keyevent 111; sleep 1; input tap 1000 2000"; sleep 1; }
 
 T adb root > /dev/null; sleep 2; T adb wait-for-device; echo "Android $(sh_ getprop ro.build.version.release)"
 T adb uninstall $P > /dev/null 2>&1

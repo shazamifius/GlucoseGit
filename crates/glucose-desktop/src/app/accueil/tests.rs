@@ -199,6 +199,16 @@ fn accueil_725_il_se_replace_quand_la_fenetre_apprend_son_ecran() {
 
 #[test]
 fn accueil_725_la_fenetre_le_replace_a_chaque_changement() {
-    let evenements = include_str!("../evenements.rs");
-    assert_eq!(evenements.matches("self.replacer_l_accueil(").count(), 2);
+    // L'échelle dans l'un, la taille dans l'autre.
+    for source in [
+        include_str!("../evenements.rs"),
+        include_str!("../fenetre.rs"),
+    ] {
+        assert_eq!(source.matches("self.replacer_l_accueil(").count(), 1);
+    }
+    let retaille = "self.fenetre_retaillee((size.width.max(1), size.height.max(1)))";
+    assert_eq!(
+        include_str!("../evenements.rs").matches(retaille).count(),
+        1
+    );
 }

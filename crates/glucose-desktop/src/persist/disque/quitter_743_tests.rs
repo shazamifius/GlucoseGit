@@ -320,3 +320,21 @@ fn quitter_672_la_carte_d_accueil_seulement_lue_ne_laisse_rien() {
     drop(app);
     assert!(brouillons(&d).is_empty() && ranges(&d).is_empty());
 }
+
+/// Jetée sans qu'on y ait touché, elle n'est toujours le travail de personne ; récrite puis jetée, ses mots restent à reprendre.
+#[test]
+fn quitter_672_la_carte_d_accueil_jetee_intacte_ne_laisse_rien() {
+    let accueil = crate::mots_d_accueil::ses_textes()[1];
+    for (dit, reste) in [(accueil, 0), ("Mes courses", 1)] {
+        let (mut app, d) = dans_la_carte_d_accueil(&format!("quitter-672-jetee-{reste}"), dit);
+        let t = app.store.project.active_board_id.clone();
+        let carte = glucose_core::store::BIENVENUE;
+        app.store.select_annotation(carte.into(), false);
+        app.delete_selection();
+        assert!(app.store.project.annotation(&t, carte).is_none(), "jetée");
+        app.fermer_puis(Apres::Quitter);
+        drop(app);
+        let la = brouillons(&d).len() + ranges(&d).len();
+        assert_eq!(la, reste, "« {dit} »");
+    }
+}

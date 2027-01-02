@@ -12,7 +12,6 @@ use crate::error::{DesktopError, DesktopResult};
 use crate::ui::fenetre::ModeDeFenetre;
 use std::num::{NonZeroU32, NonZeroUsize};
 use std::sync::Arc;
-use tiny_skia::Pixmap;
 use winit::dpi::LogicalSize;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
@@ -393,6 +392,7 @@ fn ouvrir_la_presentation(
 mod tests {
     use super::*;
     use crate::boite_noire::enregistrement::Carte;
+    use tiny_skia::Pixmap;
 
     /// Une présentation qui ne présente rien, et dit sa carte.
     struct Factice;

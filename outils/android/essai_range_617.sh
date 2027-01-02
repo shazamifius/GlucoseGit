@@ -15,7 +15,6 @@ B() { GLUCOSE_EXE=$EXE PILOTE_ETAT=/tmp/glucose-pilote-617-tel bash "$ICI/../pil
 faux=0
 juge() { if [ "$1" = oui ]; then echo "OUI  $2"; else echo "NON  $2"; faux=1; fi; }
 attendre() { for _ in $(seq 40); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
-b_a() { grep -aqrs "$1" "$D/b/state/glucose"; }
 a_a() { sh_ "grep -aqrs '$1' $F && echo oui" | grep -q oui; }
 toucher() { sh_ input tap $1 $2; }
 palette() { sh_ "input keycombination 113 59 44; sleep 1.2; input text '$1'; sleep 1.2; input keyevent 66; sleep 1.8"; }
@@ -48,7 +47,7 @@ sh_ 'input keyevent 61; sleep 0.3; input keyevent 66; sleep 2; input keyevent 66
 T capture "$D/d-entre.png"
 juge "$(attendre a_a motduposte617)" "A a rejoint"
 
-id_de() { B porte lire cherche="$1" | python3 -I -c 'import json, sys; n = json.load(sys.stdin)["noeuds"]; print(n[0]["id"] if n else "")'; }
+id_de() { B porte lire cherche="$@" | python3 -I -c 'import json, sys; n = json.load(sys.stdin)["noeuds"]; print(n[0]["id"] if n else "")'; }
 # Le bloc reste choisi quand le clavier rentre : « Écrire », dans sa barre, le rouvre où que la vue l'ait laissé.
 ECRIRE=${ECRIRE:-input tap 527 2105}
 b_lit() { [ -n "$(id_de "$1")" ]; }
@@ -60,7 +59,10 @@ sh_ "$ECRIRE; sleep 2.5; input keycombination 113 123; input text milieu"; sleep
 B porte ranger ids="$BLOC" nouveau=Archives > "$D/ranger.txt"; sleep 2; T capture "$D/2-range.png"
 sh_ 'input text apres'; sleep 1.5; T capture "$D/3-suite.png"
 sh_ 'input keyevent 4; sleep 1; input keyevent 4'; sleep 2
-entier() { b_a avantrangemilieuapres; }
+# Lu par sa porte, jamais dans les octets du fichier : il n'y garde que ce que chaque geste ajoute (« apres »), et les deux dernières
+# questions ont répondu non trois fois pour un texte entier (02/01).
+entier() { [ -n "$(id_de avantrangemilieuapres tableau="$ARCHIVES")" ]; }
+ARCHIVES=$(grep -o '"ouvre":"[^"]*' "$D/ranger.txt" | cut -d'"' -f4)
 juge "$(attendre entier)" "tout ce qu'A a tapé est dans le même bloc, chez B aussi"
 sh_ input keycombination 57 54; sleep 2; T capture "$D/4-alt-z.png"
 
@@ -70,6 +72,6 @@ juge "$(attendre b_lit seconde)" "le second texte est chez B"; BLOC=$(id_de seco
 sh_ "$ECRIRE; sleep 2.5; input keycombination 113 123; input text encore"; sleep 1
 B porte retirer ids="$BLOC" > "$D/retirer.txt"; sleep 2; T capture "$D/5-supprime.png"
 sh_ 'input text toujours'; sleep 1.5; T capture "$D/6-suite.png"; sh_ 'input keyevent 4; sleep 1; input keyevent 4'; sleep 2
-juge "$(attendre b_a secondeencoretoujours)" "supprimé pendant qu'A l'écrit : rien de ce qu'il a tapé ne se perd"
+juge "$(attendre b_lit secondeencoretoujours)" "supprimé pendant qu'A l'écrit : rien de ce qu'il a tapé ne se perd"
 T capture "$D/7-fin.png"; T adb logcat -d -s Glucose > "$D/journal.txt"; grep -i panic "$D/journal.txt" && faux=1
 sh_ am force-stop $P; exit $faux
