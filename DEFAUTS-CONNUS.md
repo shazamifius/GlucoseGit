@@ -10,8 +10,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 
 1. **Mettez tous vos appareils à jour ensemble**, et fermez un document sur l'un avant de l'ouvrir sur l'autre.
 2. **Si Glucose affiche « pas enregistré », agissez avant de le fermer** : libérez de la place, ou enregistrez sous un autre nom.
-3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, « Glucose », en
-   haut à gauche, puis « Garder mes documents hors de Glucose… ».
+3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, la flèche au
+   bord gauche, puis « Réglages » (dans l'interface neuve : le nom du document, puis « Réglages »), puis « Garder mes documents hors
+   de Glucose… ».
 4. **Pour donner un document, choisissez d'abord ce que vous donnez, puis donnez une image** (`Ctrl+E`, un nom en `.png`), ou
    copiez-le dans un document neuf (`Ctrl+N`) : le fichier `.glucose` garde ce que vous avez effacé. Sans choix, l'image porte
    tout le tableau que vous regardez.
@@ -36,6 +37,10 @@ Chacun s'explique plus bas, avec le reste.
 - **Dupliquer une membrane qui a un rideau (`Ctrl+D`) ne duplique pas son rideau.** Les deux membranes montrent le même : effacer
   ce qu'il porte dans la copie l'efface aussi dans l'original.
   *En attendant* : copiez et collez la membrane (`Ctrl+C`, `Ctrl+V`). Si c'est arrivé, `Ctrl+Z` le rend.
+- **Supprimer une membrane supprime aussi son rideau et tout ce qui y est écrit, sans le dire.** Ce qui est posé dans la membrane
+  elle-même reste. *En attendant* : si son rideau porte quelque chose, sortez-le d'abord. Si c'est arrivé, `Ctrl+Z` rend tout.
+- **L'IA du tiroir (Gemini) peut lire vos rideaux, même jamais ouverts aux autres.** Ce qu'elle lit part chez Google.
+  *En attendant* : ne lui parlez pas dans un document dont un rideau porte un secret.
 - **Dans un document partagé, `Ctrl+Z` peut retirer les mots d'un autre.** S'il a écrit dans le bloc que vous veniez de changer,
   annuler votre changement emporte aussi le sien. Ses mots restent dans la Time Machine (`Ctrl+H`).
   *En attendant* : si un autre y a écrit après vous, corrigez à la main au lieu d'annuler.

@@ -32,7 +32,7 @@ réseau. Mais il **se connecte** à Internet dans les cas ci-dessous, et seuleme
 |---|---|---|---|
 | **La télémétrie** | seulement après votre « oui » à sa question ; un « non » efface ce qui a été envoyé | des mesures et les plantages ([TELEMETRIE.md](../TELEMETRIE.md)), jamais vos documents ; le serveur les oublie après 90 jours | un serveur Cloudflare de l'auteur |
 | **Les mises à jour** | au lancement, puis au retour au premier plan, au plus une fois par heure ; l'installeur seulement après votre accord | une demande de `latest.json` | GitHub ; l'installeur n'est utilisé que si sa **signature** est valide |
-| **Le canevas partagé** | quand vous partagez ou rejoignez | vos gestes, curseurs et photos, **chiffrés** (ChaCha20-Poly1305) par la clé du code d'invitation | un relais Cloudflare, **qui ne peut pas les lire** et garde les gestes, pas les photos, pour les retardataires, tant que celui qui l'a partagé ne les efface pas (« Effacer ce canevas du relais… ») ou n'en change pas les codes ; il voit leur taille, leur heure et votre adresse IP |
+| **Le canevas partagé** | quand vous partagez ou rejoignez | vos gestes, curseurs et photos, **chiffrés** (ChaCha20-Poly1305) par la clé du code d'invitation | un relais Cloudflare, **qui ne peut pas les lire** et garde les gestes, pas les photos, pour les retardataires, tant que celui qui l'a partagé ne les efface pas (« Arrêter de partager… ») ou n'en change pas les codes ; il voit leur taille, leur heure et votre adresse IP |
 | **La porte aux IA du nuage** | fermée par défaut ; ouverte par vous, puis votre accord pour chaque IA | ce que l'IA lit **des documents et des membranes que vous lui ouvrez** (rien d'autre) | le même relais, qui **voit passer ces lectures en clair** (le chiffrement s'arrête chez Cloudflare ; son code ne garde rien), puis l'IA elle-même |
 | **L'identité d'une IA** | porte ouverte, quand une IA demande à entrer, avant la question qui vous est posée | une demande de la page où elle dit qui elle est | l'adresse `https://` que l'IA donne, refusée si elle mène à votre appareil ou à votre réseau local ; aucun renvoi n'est suivi |
 | **Parler à Gemini** (Google AI Studio) | seulement si vous donnez une clé, à chaque message | **toute la conversation**, avec tout ce que le modèle a lu du document, jamais l'image d'une photo ([le détail](../GUIDE.md#parler-à-lia-du-tiroir)) | Google |
@@ -53,8 +53,8 @@ Ce qui reste à surveiller, sans réseau :
 - **la porte des agents de cette machine** (`glucose --mcp`, pour Claude Code et les autres) : une prise
   locale réservée à votre compte, et votre accord au premier appel.
 
-**Une limite du canevas partagé** : quand deux personnes changent **le même champ** d'un même élément
-(son texte, sa couleur…) en même temps, **une seule valeur l'emporte**, dans l'ordre où le relais
+**Une limite du canevas partagé** : un texte récrit des deux côtés en même temps garde d'habitude ses deux versions, côte à
+côte. Pour tout autre champ d'un même élément (sa couleur, sa place…), **une seule valeur l'emporte**, dans l'ordre où le relais
 les a reçues ; celle ou celui dont la valeur est remplacée en est averti à l'écran, et l'ancienne valeur
 reste dans la Time Machine. Deux champs différents du même élément sont gardés tous les deux, en direct
 comme au retour d'une absence. Un appareil resté sur une version publiée avant la bêta 13 peut, sur un élément

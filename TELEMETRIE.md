@@ -7,16 +7,18 @@ part jamais. Le code est public : tout ce qui est écrit ici se vérifie.
 
 ## Le journal ne part pas sans ton accord
 
-À sa deuxième ouverture, Glucose te pose la question, une seule fois. Si tu réponds « non », le
+À sa deuxième ouverture, Glucose te pose la question ; fermée sans réponse, elle revient à l'ouverture suivante. Si tu réponds « non », le
 journal reste sur ton appareil, et rien d'autre ne change. **Pour l'éteindre, à tout moment** : clic droit sur le canevas, **Journal technique…**, puis « non ».
 Plus rien ne part, et ce qui était parti s'efface.
 
 **Un « oui » ne vaut que pour la suite** : la session en cours, depuis son ouverture, et les prochaines. Les journaux des sessions
-d'avant restent sur ton ordinateur, et n'en partent jamais.
+d'avant ne partent jamais. **Une exception, jusqu'à la bêta 58 comprise** : la session où tu dis « oui » dit aussi comment celle
+d'avant s'est finie, combien de temps elle a duré, la charge de la batterie, et son plantage s'il y en a eu un. Les vieux journaux
+d'une session finie sans faute s'effacent d'eux-mêmes de ton appareil.
 
 ## Ce qui part
 
-À la fin de chaque session, et seulement si tu as dit oui, Glucose envoie le journal de cette
+À la fin de chaque session (sous Android, au lancement suivant), et seulement si tu as dit oui, Glucose envoie le journal de cette
 session ; ce qui n'a pas pu partir, faute de réseau par exemple, part à son retour, ou au lancement suivant. On y
 trouve :
 
@@ -76,8 +78,10 @@ toi.
 
 Le contenu de tes documents, leurs noms, tes images, tes textes, tes fichiers, ton nom, ton
 adresse électronique. Les lignes du journal ne peuvent porter que des nombres et des mots
-choisis à l'avance dans le code de Glucose. Le serveur refuse tout envoi qui contient autre
-chose.
+choisis à l'avance dans le code de Glucose. **Une exception, sous Windows, après un plantage** : le nom du fichier
+de programme où il a eu lieu (`nvoglv64.dll`, par exemple), tel que Windows le donne, sans son dossier. Ce peut être celui d'un autre
+logiciel, ou Glucose lui-même, sous le nom que tu aurais donné à son fichier. Le serveur vérifie chaque ligne, et refuse tout envoi
+qui contient autre chose.
 
 **Ton adresse IP n'est pas gardée** : le serveur ne la lit pas, et sa base n'a aucune place pour
 elle. Cloudflare, qui l'héberge, la voit passer. Il note le jour où un journal arrive, pas l'heure ; le journal, lui, dit l'heure où Glucose s'est ouvert.
@@ -112,7 +116,8 @@ effacé.
 
 ## Où vont les données
 
-Sur un serveur Cloudflare Workers qui appartient à l'auteur de Glucose. Personne d'autre que lui
-n'y a accès, et rien n'est revendu ni partagé. **Il oublie de lui-même** : chaque nuit, toute session
+Sur un serveur Cloudflare Workers qui appartient à l'auteur de Glucose. Son auteur les lit, avec l'aide d'une IA (Claude,
+d'Anthropic). Cloudflare les héberge. Elles ne sont ni vendues, ni données à d'autres. Jusqu'au 2 janvier 2027, cette page disait que
+personne d'autre que lui n'y avait accès : c'était faux, l'IA les lisait déjà. **Il oublie de lui-même** : chaque nuit, toute session
 reçue il y a plus de 90 jours est effacée. Le code du serveur est dans
 [`outils/telemetrie/`](outils/telemetrie/).
