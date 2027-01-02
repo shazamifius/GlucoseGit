@@ -347,8 +347,8 @@
  {
   "nom": "REGLAGES-1 — la seule membrane se referme",
   "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
-  "avant": "if ses_membranes(ia).len() > 1 {",
-  "apres": "if true {",
+  "avant": "if ses_membranes(ia).len() > 1 && dehors.is_none() {",
+  "apres": "if dehors.is_none() {",
   "cmd": [
    "cargo",
    "test",

@@ -219,6 +219,12 @@ impl GlucoseApp {
         let titre =
             permis.map_or_else(String::new, |p| self.dire_la_membrane(&p.tableau, membrane));
         let apprennent = "Tes autres appareils l'apprennent dès qu'ils sont en ligne.";
+        // Rangée dans une autre qu'elle a aussi, la refermer ne la lui fermerait pas : le bouton ne se propose pas, et l'on dit pourquoi.
+        let dehors = self.la_membrane_qui_la_porte(ia, membrane);
+        let refermee = match &dehors {
+            None => "Refermée, elle ne la lira plus ;".to_string(),
+            Some(d) => format!("{titre} est rangée dans {d}, qu'elle a aussi : elle la garde tant que {d} lui reste ouverte ;"),
+        };
         let (titre, texte, premier) = match permis.is_some_and(|p| p.ecrire) {
             true => (
                 format!("{qui} ne fera plus que lire {titre} ?"),
@@ -235,8 +241,7 @@ impl GlucoseApp {
                 (
                     format!("{qui} lit {titre}"),
                     format!(
-                        "Elle n'y écrit pas. Refermée, elle ne la lira plus ; ce qu'elle a lu est déjà chez {}. \
-                         {apprennent}{}{passe}",
+                        "Elle n'y écrit pas. {refermee} ce qu'elle a lu est déjà chez {}. {apprennent}{}{passe}",
                         ia.hote(),
                         self.si_hors_ligne()
                     ),
@@ -246,11 +251,22 @@ impl GlucoseApp {
         };
         let mut choix = vec![premier];
         // La dernière ne se referme pas : ce serait reprendre l'accès, qui a sa propre question.
-        if ses_membranes(ia).len() > 1 {
+        if ses_membranes(ia).len() > 1 && dehors.is_none() {
             choix.push(("Ne plus la lui ouvrir".into(), FERMER));
         }
         choix.push(("Annuler".into(), Reponse::Annuler));
         question(titre, texte, choix)
+    }
+
+    /// Une autre membrane donnée à cette IA, et qui porte celle-ci ; son titre.
+    fn la_membrane_qui_la_porte(&self, ia: &Ia, membrane: &str) -> Option<String> {
+        let autres = ses_membranes(ia).iter().filter(|p| p.membrane != membrane);
+        let porte = |p: &&Permis| {
+            let seule = std::slice::from_ref(&p.membrane);
+            self.store.portes_par(&p.tableau, seule).contains(membrane)
+        };
+        let p = autres.clone().find(porte)?;
+        Some(self.dire_la_membrane(&p.tableau, &p.membrane))
     }
 
     /// Les membranes à ouvrir en plus : du même tableau, une IA ne travaille que sur un.
@@ -402,6 +418,11 @@ impl GlucoseApp {
     /// Celle-ci se referme, ou se lit seulement, ou s'écrit aussi ; les autres restent.
     fn regler_une_membrane(&mut self, ia: &Ia, membrane: &str, reponse: Reponse) {
         let mut membranes = ses_membranes(ia).to_vec();
+        // Rangée dans une autre depuis que la question s'est posée : elle se repose, et dit pourquoi.
+        if reponse == FERMER && self.la_membrane_qui_la_porte(ia, membrane).is_some() {
+            let (ia, membrane) = (ia.clone(), membrane.to_string());
+            return self.montrer_la_page(Page::Regler { ia, membrane });
+        }
         if reponse == FERMER {
             membranes.retain(|p| p.membrane != membrane);
         }

@@ -630,3 +630,45 @@ fn a_jour_648_pas_avant_que_le_retour_soit_pose() {
         assert!(!s.porte.app.canevas_a_jour(), "{entree:?}");
     }
 }
+
+/// 🐞 692 — **un bouton ne se propose que s'il fait ce qu'il dit** : rangée dans une autre membrane que l'IA a aussi, celle-ci ne se
+/// referme pas seule. La question le dit ; touché quand même, le bouton d'avant ne change rien.
+#[test]
+fn ecran_692_une_membrane_rangee_dans_une_autre_ne_se_referme_pas_seule() {
+    let d = dossier("ecran-692");
+    let mut s = page_de_nova(&d);
+    let nova = "Nova (nova.exemple)…";
+    for bouton in ["Lui ouvrir", "« Hôtels »", "Lire « Hôtels »"] {
+        toucher(&mut s, bouton);
+    }
+    let avant = a_nova(&s);
+    assert_eq!(
+        avant,
+        [("m".to_string(), true), ("hotels".to_string(), false)]
+    );
+    for bouton in [nova, "« Hôtels »"] {
+        toucher(&mut s, bouton);
+    }
+    assert!(boutons(&s).contains(&"Ne plus la lui ouvrir"), "à part, si");
+    // On la range dans « Missions » pendant que la question est ouverte.
+    let b = s
+        .porte
+        .app
+        .store
+        .project
+        .boards
+        .iter_mut()
+        .find(|b| b.id == enclos::T);
+    let hotels = b.and_then(|b| b.annotations.iter_mut().find(|a| a.id() == "hotels"));
+    hotels.expect("Hôtels").set_membrane_id(Some("m".into()));
+    toucher(&mut s, "Ne plus la lui ouvrir");
+    assert_eq!(a_nova(&s), avant, "rien n'a changé");
+    assert!(
+        !boutons(&s).contains(&"Ne plus la lui ouvrir"),
+        "{:?}",
+        boutons(&s)
+    );
+    let texte = a_l_ecran(&s).texte.clone();
+    assert!(texte.contains("rangée dans « Missions »"), "{texte}");
+    assert!(!texte.contains("ne la lira plus"), "{texte}");
+}
