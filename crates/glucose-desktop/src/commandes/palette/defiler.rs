@@ -75,7 +75,10 @@ impl GlucoseApp {
             _ => return false,
         };
         let total = self.total_de_la_palette(&etat);
-        etat.choisie = etat.choisie.saturating_add_signed(pas);
+        // Elle part de ce qu'on voit encadré.
+        let vue = self.a_conseiller(&etat).unwrap_or(etat.choisie);
+        etat.choisie = vue.saturating_add_signed(pas);
+        etat.a_la_main = true;
         suivre_l_evidence(&mut etat, total);
         self.poser_la_palette(etat);
         true
@@ -92,6 +95,7 @@ impl GlucoseApp {
         etat.debut = etat.debut.saturating_add_signed(rangees).min(dernier_debut);
         let derniere = etat.debut + page(&etat, etat.debut) - 1;
         etat.choisie = etat.choisie.clamp(etat.debut, derniere);
+        etat.a_la_main = false;
         suivre_l_evidence(&mut etat, total);
         self.poser_la_palette(etat);
     }

@@ -130,6 +130,8 @@ impl GlucoseApp {
         let question = Question {
             titre: "Remplacer un signet".into(),
             texte: "Les neuf sont posés : le signet choisi ramènera ici.".into(),
+            // Remplacer le premier, c'est le perdre : il se choisit (🐞 657).
+            focus: choix.len() - 1,
             choix,
             ..Default::default()
         };

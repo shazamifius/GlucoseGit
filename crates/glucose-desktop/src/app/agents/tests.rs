@@ -679,3 +679,14 @@ fn ia_319_la_portee_se_juge_ou_tout_passe() {
     assert!(!demander("glucose_poser_texte", texte, true));
     assert!(!demander("glucose_lire", "{}", false));
 }
+
+/// **Autoriser ou retirer un accord se choisit** (🐞 657) : Entrée n'y accorde rien, n'y retire rien.
+#[test]
+fn bug_657_les_agents_ne_conseillent_ni_d_accorder_ni_de_retirer() {
+    let mut app = GlucoseApp::new();
+    app.lancement.agents.en_attente.push("un programme".into());
+    app.demander_a_oublier_les_agents();
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    let encadree = crate::ui::question::reponse_en_evidence(q);
+    assert_eq!(encadree, Some(Reponse::Annuler), "{:?}", q.choix);
+}
