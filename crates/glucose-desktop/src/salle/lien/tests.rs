@@ -597,7 +597,7 @@ fn effacer_732_la_connexion_d_apres_dit_ce_qu_il_en_est() {
         let racine = format!("http://{}", porte.local_addr().expect("son adresse"));
         let boite = Boite::nouvelle(Arc::new(|| {}));
         let (lien, mut fil) = relier(&racine, Code::neuf([3; 32]), 0, boite);
-        fil.arret_demande = true;
+        fil.arret.demande = true;
         let etat = Arc::clone(&lien.etat);
         std::thread::spawn(move || fil.tourner(&etat));
         let (mut visite, _) = porte.accept().expect("une visite");
@@ -633,4 +633,97 @@ fn effacer_732_la_connexion_d_apres_dit_ce_qu_il_en_est() {
             "{reponse}"
         );
     }
+}
+
+/// Une salle qui compte ses gestes et répond comme la vraie : avant de lire un ordre d'effacer, elle reçoit un mot d'un autre tant qu'il
+/// lui en reste à taper, et refuse si elle a reçu quoi que ce soit depuis ce que l'ordre dit avoir lu.
+struct Salle {
+    /// Ce que l'autre tape, scellé, le dernier mot d'abord.
+    frappe: Vec<(String, String)>,
+    /// Ce qu'elle a donné, dans l'ordre : un trou l'a fait perdre en route, ou non.
+    gestes: Vec<String>,
+    trou: bool,
+    dites: VecDeque<String>,
+    ordres: Vec<String>,
+    effacee: bool,
+}
+
+impl Canal for Salle {
+    fn envoyer(&mut self, texte: &str) -> Result<(), String> {
+        let m = Json::lire(texte).expect("du JSON");
+        let nombre = |c: &str| m.get(c).and_then(Json::as_f64).map(|n| n as usize);
+        match m.get("t").and_then(Json::as_str) {
+            Some("depuis") => {
+                let n = nombre("n").unwrap_or(0);
+                self.dites.extend(self.gestes.iter().skip(n).cloned());
+            }
+            Some("effacer") => {
+                self.ordres.push(texte.into());
+                if let Some((l, o)) = self.frappe.pop() {
+                    let n = self.gestes.len() + 1;
+                    let g = message(vec![
+                        ("t", Json::texte("geste")),
+                        ("n", Json::from(n as f64)),
+                        ("l", Json::texte(l)),
+                        ("o", Json::texte(o)),
+                    ]);
+                    self.gestes.push(g.clone());
+                    if !std::mem::take(&mut self.trou) {
+                        self.dites.push_back(g);
+                    }
+                }
+                let n = self.gestes.len();
+                match nombre("lu").is_some_and(|lu| n > lu) {
+                    true => (self.dites).push_back(format!(r#"{{"t":"pas_efface","n":{n}}}"#)),
+                    false => self.effacee = true,
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn recevoir(&mut self, _: Duration) -> Result<Option<String>, String> {
+        Ok(self.dites.pop_front())
+    }
+}
+
+/// **🐞 598 — quelqu'un qui écrit sans s'arrêter ne retient pas un partage** : un seul « Arrêter », et il s'arrête, chacun de ses mots
+/// arrivé ici avant ; même un mot perdu en route. Une salle sans personne reçoit un seul ordre, qui dit ce qu'on a lu.
+#[test]
+fn effacer_598_un_autre_qui_ecrit_sans_s_arreter_ne_le_retient_pas() {
+    for (mots, trou, ordres) in [(0, false, 1), (1, false, 2), (40, false, 3), (40, true, 4)] {
+        let (lien, mut fil) = un_fil();
+        let mut frappe = Vec::new();
+        for n in 0..mots {
+            frappe.extend(fil.sceller(&format!("b0b-{n}"), &[n]).expect("scellée"));
+        }
+        let mut salle = Salle {
+            frappe,
+            gestes: Vec::new(),
+            trou,
+            dites: VecDeque::new(),
+            ordres: Vec::new(),
+            effacee: false,
+        };
+        lien.envoyer(Ordre::Effacer);
+        fil.un_tour(&mut salle, true).expect("un tour");
+        while let Some(dit) = salle.recevoir(Duration::ZERO).expect("la salle") {
+            fil.recevoir(&dit, &mut salle, &mut true).expect("lu");
+        }
+        assert!(salle.effacee, "{mots} mots : arrêté");
+        assert_eq!(salle.ordres.len(), ordres, "{:?}", salle.ordres);
+        assert_eq!(salle.ordres[0], r#"{"t":"effacer","lu":0}"#);
+        assert_eq!(fil.dernier as usize, salle.gestes.len(), "tout est ici");
+    }
+}
+
+/// Un refus d'effacer qu'on n'a pas demandé : rien ne part.
+#[test]
+fn effacer_598_un_refus_inattendu_n_efface_rien() {
+    let (_lien, mut fil) = un_fil();
+    let mut note = Note::default();
+    fil.recevoir(r#"{"t":"pas_efface","n":0}"#, &mut note, &mut true)
+        .expect("lu");
+    assert!(note.0.is_empty());
 }
