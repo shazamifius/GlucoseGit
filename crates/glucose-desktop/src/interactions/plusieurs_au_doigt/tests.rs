@@ -180,11 +180,16 @@ fn bug_594_le_vide_et_le_bouton_l_eteignent_et_gardent_le_choix() {
     }
 }
 
-/// Glisser dans le vide, ou dans une membrane, déplace la vue : rien ne s'éteint, rien ne se choisit.
+/// Glisser dans le vide, ou dans une membrane, choisie ou non, déplace la vue : rien ne s'éteint, rien ne se choisit, rien ne part.
 #[test]
 fn bug_594_glisser_dans_le_vide_deplace_la_vue() {
-    for depart in [VIDE, DEDANS] {
+    for (depart, choisie) in [(VIDE, false), (DEDANS, false), (DEDANS, true)] {
         let mut app = allume();
+        if choisie {
+            toucher(&mut app, DEDANS);
+        }
+        let choix = choisis(&app);
+        assert_eq!(choix.contains(&"m".to_string()), choisie);
         let avant = app.store.viewport().x;
         let membrane = place(&app, "m");
         glisser(&mut app, depart, (depart.0 - 90.0, depart.1));
@@ -200,7 +205,7 @@ fn bug_594_glisser_dans_le_vide_deplace_la_vue() {
         assert!(app.store.viewport().x < avant - 50.0, "{depart:?}");
         assert_eq!(place(&app, "m"), membrane);
         assert_eq!(app.ui.active_tool, ActiveTool::Plusieurs);
-        assert_eq!(choisis(&app), ["a"]);
+        assert_eq!(choisis(&app), choix);
     }
     // Un second doigt n'est pas un toucher non plus.
     let mut app = allume();
@@ -286,6 +291,13 @@ fn bug_594_a_la_souris() {
     assert_eq!(choisis(&app), ["a", "b", "c"], "le rectangle ajoute");
     geste(&mut app, A, A);
     assert_eq!(choisis(&app), ["b", "c"]);
+    // Dans une membrane, la main tire un rectangle : elle ne l'emporte pas.
+    let membrane = place(&app, "m");
+    geste(&mut app, DEDANS, (DEDANS.0 + 120.0, DEDANS.1 + 40.0));
+    assert_eq!(
+        (place(&app, "m"), choisis(&app)),
+        (membrane, vec!["b".into(), "c".into()])
+    );
     geste(&mut app, VIDE, VIDE);
     assert_eq!(app.ui.active_tool, ActiveTool::Select);
     assert_eq!(choisis(&app), ["b", "c"]);
