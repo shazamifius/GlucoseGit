@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "FILE — une version attend comme les autres",
+  "fichier": "outils/borne.sh",
+  "avant": "    flock -s -n 8 && { flock -u 8; return 0; }",
+  "apres": "    return 0",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_une_version_a_sortir_prend_la_prochaine_place"
+  ]
+ },
+ {
+  "nom": "FILE — qui cède la place perd son rang",
+  "fichier": "outils/borne.sh",
+  "avant": "        until la_machine && a_son_tour; do\n            flock -s 8\n            flock -u 8\n        done",
+  "apres": "        until la_machine && a_son_tour; do\n            flock -u $rang; flock -s 8; flock -u 8; sleep 0.4; flock $rang\n        done",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_une_version_a_sortir_prend_la_prochaine_place"
+  ]
+ },
+ {
+  "nom": "FILE — une version prend la file des autres",
+  "fichier": "outils/borne.sh",
+  "avant": "&& rang=8",
+  "apres": "&& rang=7",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_une_version_a_sortir_prend_la_prochaine_place"
+  ]
+ },
+ {
+  "nom": "FILE — une version n'attend pas celle qui tourne",
+  "fichier": "outils/borne.sh",
+  "avant": "    [ -n \"${GLUCOSE_VERSION:-}\" ] && return 0",
+  "apres": "    [ -n \"${GLUCOSE_VERSION:-}\" ] && { flock -u 9; return 0; }",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_une_version_a_sortir_prend_la_prochaine_place"
+  ]
+ },
+ {
+  "nom": "FILE — la porte des versions reste tenue",
+  "fichier": "outils/borne.sh",
+  "avant": "    exec 7>&- 8>&-\n",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_deux_arbres_une_seule_commande_a_la_fois"
+  ]
+ }
+]
