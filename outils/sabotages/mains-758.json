@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "624 — ce qui finit se pose sous la main",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.store.in_live_edit()\n",
+  "apres": "        false\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "main_624"
+  ]
+ },
+ {
+  "nom": "625 — un bouton agit dès que le doigt se pose",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            bouton: self.un_bouton_attend_sous(ici),",
+  "apres": "            bouton: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lever_625"
+  ]
+ },
+ {
+  "nom": "625 — un doigt parti du bouton le presse quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            Sous { bouton: true, .. } => self.changer_l_attente(a, Etat::Rien),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lever_625"
+  ]
+ },
+ {
+  "nom": "625 — une feuille répond au poser",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente/bouton.rs",
+  "avant": "        self.ui.context_menu_at.is_some()\n            || ",
+  "apres": "        ",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lever_625"
+  ]
+ },
+ {
+  "nom": "626 — le premier doigt valide la saisie",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "            dehors: self.hors_du_texte_ecrit(ici),",
+  "apres": "            dehors: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mot_626"
+  ]
+ },
+ {
+  "nom": "626 — le second doigt fait appuyer le premier",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.poser_sans_presser(a.id, a.depart);",
+  "apres": "                self.poser_un_doigt(a.id, a.depart);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mot_626"
+  ]
+ },
+ {
+  "nom": "627 — la case part au lieu du bloc",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "let un_noeud = self.store.compte_de_la_selection() > 0;",
+  "apres": "let un_noeud = false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "suppr_627"
+  ]
+ }
+]

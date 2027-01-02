@@ -182,8 +182,8 @@
  {
   "nom": "249 — un doigt du bord agit dès l'appui",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "!(sous.se_presse() || sous.bord)",
-  "apres": "!sous.se_presse()",
+  "avant": "!(sous.se_presse() || sous.bord || sous.dehors)",
+  "apres": "!(sous.se_presse() || sous.dehors)",
   "cmd": [
    "bash",
    "outils/borne.sh",
