@@ -383,9 +383,9 @@ mod tests {
             let lue = app.store.project.annotation(&board, "n").cloned().unwrap();
             if recrit {
                 (app.store).update_annotation(&board, "n", |a| nommer(a, "mon titre"));
-            } else {
-                (app.store).update_annotation(&board, "n", |a| a.translate(9.0, 0.0));
             }
+            // Déplacée aussi : « Bob » la supprime sans l'avoir vu, et sa suppression se croise.
+            (app.store).update_annotation(&board, "n", |a| a.translate(9.0, 0.0));
             app.store.partager_les_gestes();
             let mut siens = lue.clone();
             nommer(&mut siens, "le sien");

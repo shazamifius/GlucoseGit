@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "618 — le singe excuse toute flèche vers un autre tableau",
+  "fichier": "crates/glucose-desktop/src/singe_tests/coherence_tests.rs",
+  "avant": "    (p.boards.iter().filter(|b| ouverts.contains(b.id.as_str())))",
+  "apres": "    (p.boards.iter().filter(|b| ouverts.len() < 99 || b.id.is_empty()))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_618"
+  ]
+ },
+ {
+  "nom": "618 — le singe excuse la flèche même sans salle",
+  "fichier": "crates/glucose-desktop/src/singe_tests/coherence_tests.rs",
+  "avant": "    let ranges = match super::absence_tests::a_connu_une_salle() {",
+  "apres": "    let ranges = match super::absence_tests::a_connu_une_salle() || p.name.len() < 999 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_618"
+  ]
+ },
+ {
+  "nom": "618 — le singe excuse une flèche qui ne vise rien",
+  "fichier": "crates/glucose-desktop/src/singe_tests/coherence_tests.rs",
+  "avant": "                    if !vus.contains(bout.as_str()) && !ranges.contains(bout.as_str()) {",
+  "apres": "                    if !vus.contains(bout.as_str()) && ranges.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_618"
+  ]
+ },
+ {
+  "nom": "618 — le singe excuse un onglet revenu sans que l'autre y ait touché",
+  "fichier": "crates/glucose-desktop/src/singe_tests/retour_tests.rs",
+  "avant": " && de(la_bas).is_some() && de(la_bas) != de(r.base)",
+  "apres": " && de(la_bas).is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_618"
+  ]
+ },
+ {
+  "nom": "618 — le singe excuse un onglet perdu avec le travail de l'autre",
+  "fichier": "crates/glucose-desktop/src/singe_tests/retour_tests.rs",
+  "avant": "de(r.sans_les_partis).filter(|_| versions[1].is_some());\n",
+  "apres": "de(r.sans_les_partis).filter(|_| versions[1].is_some());\n        if ecart(de(r.sans_les_partis), de(apres)).is_none() {\n            return None;\n        }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_618"
+  ]
+ },
+ {
+  "nom": "596 — le singe accuse mon rideau personnel",
+  "fichier": "crates/glucose-desktop/src/singe_tests/retour_tests.rs",
+  "avant": "    let le_mien = projet_pour_la_salle(&s.project);",
+  "apres": "    let _ = projet_pour_la_salle;\n    let le_mien = s.project.clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_596"
+  ]
+ },
+ {
+  "nom": "596 — dès qu'un rideau est là, le singe n'accuse plus rien",
+  "fichier": "crates/glucose-desktop/src/singe_tests/retour_tests.rs",
+  "avant": "    let le_mien = projet_pour_la_salle(&s.project);",
+  "apres": "    let le_mien = match projet_pour_la_salle(&s.project) {\n        p if p.boards.len() < s.project.boards.len() => salle.clone(),\n        p => p,\n    };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_596"
+  ]
+ }
+]
