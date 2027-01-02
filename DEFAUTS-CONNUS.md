@@ -29,10 +29,6 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui peut perdre un texte, ou le montrer
 
-- **Sous Android 10 et avant, les versions de la bêta 13 à la bêta 58 ne s'ouvrent pas.** Elles demandent au téléphone une
-  fonction qu'Android n'a que depuis la version 11. Réparé dans la bêta 59.
-  *En attendant* : n'installez aucune de celles-là. Ne désinstallez rien : vos documents sont là, et la bêta 59, posée par-dessus,
-  les rouvre.
 - **Dupliquer une membrane qui a un rideau (`Ctrl+D`) ne duplique pas son rideau.** Les deux membranes montrent le même : effacer
   ce qu'il porte dans la copie l'efface aussi dans l'original.
   *En attendant* : copiez et collez la membrane (`Ctrl+C`, `Ctrl+V`). Si c'est arrivé, `Ctrl+Z` le rend.
@@ -86,9 +82,10 @@ Chacun s'explique plus bas, avec le reste.
 - **La copie d'un texte récrit à deux peut manquer si l'un de vous le supprime, puis le rend par `Ctrl+Z`.** Dans un document
   partagé, ce texte ou son onglet, au moment où l'autre l'écrit. *En attendant* : la version recouverte est dans la Time
   Machine (`Ctrl+H`).
-- **Une photo collée peut manquer si Glucose s'arrête net juste après.** Son bloc reste et le dit ; tout ce que vous avez écrit
-  ensuite est là. Partagée depuis une autre application au téléphone, elle est gardée dès que Glucose l'a lue, sauf disque
-  plein. *En attendant* : collez-la de nouveau.
+- **Une photo collée peut manquer si Glucose s'arrête net juste après.** Son bloc reste et le dit. Ce que vous écrivez pendant
+  qu'une grosse photo s'enregistre peut manquer aussi, si Glucose s'arrête net à ce moment-là. Partagée depuis une autre
+  application au téléphone, la photo est gardée dès que Glucose l'a lue, sauf disque plein.
+  *En attendant* : après une grosse photo, laissez passer quelques secondes avant d'écrire. Si elle manque, collez-la de nouveau.
 - **Un onglet supprimé pendant qu'une autre personne y écrit emporte ses mots.** Dans un document partagé, au même moment.
   Glucose lui dit qui l'a supprimé, et l'onglet ne revient pas tout seul. Un texte seul, lui, revient avec ses mots.
   *En attendant* : l'onglet s'ouvre dans sa Time Machine (`Ctrl+H`), tel qu'il était : copiez-y vos mots (`Ctrl+C`).

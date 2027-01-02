@@ -2,7 +2,8 @@
 
 Cette page est pour la personne qui doit dire oui ou non à Glucose sur les postes d'une institution. Elle
 dit ce qui sort de la machine, comment le couper, comment vérifier un fichier, et ce que nous ne
-garantissons pas. Tout s'y vérifie dans le code, et chaque ligne dit où.
+garantissons pas. Tout s'y vérifie dans le code, et chaque ligne dit où. Les
+numéros de fiche et de 🐞 du code renvoient à un carnet de travail qui n'est pas public.
 
 *Relue sur le code du 23 décembre 2026.*
 

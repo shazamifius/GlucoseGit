@@ -2,7 +2,7 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.58** — au téléphone, un doigt qui glisse ne déplace plus vos blocs ; on écrit de loin et l'on se voit écrire ; fermer ne demande plus rien ; et ce que vous tapez résiste mieux au geste d'un autre.
+**Ce qui change depuis la 2.0.4-beta.59** — au téléphone, un doigt qui glisse ne déplace plus vos blocs ; on écrit de loin et l'on se voit écrire ; fermer ne demande plus rien ; et ce que vous tapez résiste mieux au geste d'un autre.
 
 **Au doigt**
 * **Glisser déplace la vue, jamais un bloc par accident.** Pour emporter un bloc, touchez-le d'abord, puis glissez.

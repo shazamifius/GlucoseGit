@@ -93,8 +93,9 @@ n'est pas ce journal, et cela se coupe à part : « Version et mises à jour… 
 
 Clic droit sur le canevas, puis **Voir ce qui part** : le dossier du journal s'ouvre. Chaque
 fichier y est une session — son nom est l'heure où Glucose s'est ouvert —, une ligne par
-évènement, et un double clic l'ouvre. Ce sont **exactement** ces lignes qui partent, sans rien
-ajouter. Le fichier **`LISEZ-MOI.txt`** du dossier dit, colonne par colonne, ce que dit chaque
+évènement, et un double clic l'ouvre. Ce sont **exactement** ces lignes qui partent, avec
+l'identifiant tiré au hasard et un numéro de session. Une session trop longue perd ses plus anciennes mesures, et une ligne
+`coupee` le dit. Le fichier **`LISEZ-MOI.txt`** du dossier dit, colonne par colonne, ce que dit chaque
 champ de chaque ligne.
 
 Le dossier se trouve ici :
