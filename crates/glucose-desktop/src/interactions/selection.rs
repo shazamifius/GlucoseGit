@@ -178,7 +178,7 @@ impl GlucoseApp {
     }
 
     /// Ce qui mesure les nœuds pour les flèches, comme le dessin les mesure (FLECHE-4).
-    fn noeuds_du_rendu<'a>(
+    pub(super) fn noeuds_du_rendu<'a>(
         &'a self,
         board: &'a Board,
     ) -> crate::renderer::arrow::NoeudsDuRendu<'a> {

@@ -182,15 +182,7 @@ impl GlucoseApp {
             return Some((ligne, f64::from(corps.body), reduit));
         }
         let board = self.store.active_board()?;
-        let noeuds = crate::renderer::arrow::NoeudsDuRendu {
-            vues: &[],
-            board,
-            index: None,
-            typographie: &self.renderer.typography,
-            math: &self.renderer.math,
-            contournement: Some(self.renderer.contournement()),
-        };
-        let morceaux = arrow::morceaux_with(board.annotation(id)?, noeuds)?;
+        let morceaux = arrow::morceaux_with(board.annotation(id)?, self.noeuds_du_rendu(board))?;
         let (x, y) = arrow::milieu_du_trace(&morceaux)?;
         let haut = arrow::HAUTEUR_DE_PASTILLE;
         let mot = Rect::new(x, y - haut / 2.0, 0.0, haut);

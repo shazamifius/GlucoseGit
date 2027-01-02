@@ -142,7 +142,7 @@ fn du_document(store: &Store, ui: &UiState) -> Vec<Groupe> {
     ];
     // Là où la commande s'applique : un tableau vide n'a rien à ranger.
     if store.a_mettre_en_ordre().is_some() {
-        let phrase = "Rapproche ce qui est loin. « Annuler » rend tout.";
+        let phrase = "Rapproche ce qui est loin. Annuler rend tout.";
         let ranger = ligne(MenuAction::Ranger, IconType::Ranger, "Ranger", phrase);
         celui_ci.insert(1, ranger);
     }
