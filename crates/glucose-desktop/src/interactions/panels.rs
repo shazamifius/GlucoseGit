@@ -2,6 +2,8 @@
 //! contenu, qui produit un [`PanelClickResult`].
 
 use crate::app::GlucoseApp;
+use crate::commandes::barre::Barre;
+use crate::commandes::Commande;
 use crate::dock::{compute_panel_layouts, handle_dock_click, DragSession, PanelClickResult};
 use crate::params::{Pointer, ScreenFrame};
 
@@ -128,18 +130,17 @@ impl GlucoseApp {
             return;
         }
         match result {
-            PanelClickResult::ApplyLayout(state) => self.apply_dock_layout(&state),
+            // Sans demander si elle s'applique : le bouton est là, et il dit pourquoi il ne range rien.
+            PanelClickResult::Reglage(r) => _ = self.faire(Commande::Barre(Barre::Reglage(r))),
             PanelClickResult::Domain(intent) => self.apply_domain_intent(intent),
             PanelClickResult::Temps(intent) => self.agir_dans_le_temps(intent),
             PanelClickResult::Arbre(intent) => self.agir_dans_l_arbre(intent),
             PanelClickResult::Discussion(intent) => self.agir_dans_la_discussion(intent),
-            PanelClickResult::Gabarit(intent) => self.suivre_le_panneau_des_presets(intent),
+            PanelClickResult::Gabarit(id) => self.armer_le_gabarit(id),
             PanelClickResult::Storyboard(intent) => self.suivre_le_panneau_du_storyboard(intent),
             // Fiche 09 § 10.3 : pas de moteur, pas de téléchargement.
             PanelClickResult::InstallPlugin => self.demander_un_plugin(String::new(), None),
             PanelClickResult::ManagePlugins => self.demander_les_plugins_installes(),
-            // Le panneau a déjà changé son propre état — un tri, une densité, le minuteur ;
-            // rien à faire au-dessus.
             PanelClickResult::Handled => {}
         }
     }

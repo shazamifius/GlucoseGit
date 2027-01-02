@@ -107,6 +107,10 @@ pub(super) fn entrees(
         }
         defs
     };
+    // En tête, ou nulle part ([`super::coller`]).
+    if super::coller::en_tete(store, ui, menu).is_some() {
+        defs.retain(|def| def.is_none_or(|(action, ..)| action != MenuAction::Paste));
+    }
     // Ce que la loi dit sans objet se retire (APPLIQUE-1) ; les gestes d'un onglet, qui portent
     // son nom et non une commande, restent. Les filets qui ne séparent plus rien, la mise en page
     // les tait d'elle-même : elle ne pose un filet qu'entre deux groupes non vides (`en_colonnes`).

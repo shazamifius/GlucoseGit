@@ -43,27 +43,11 @@ fn champ(f: &Fleche, z: f64) -> Champ {
 }
 
 /// **À la distance de lecture et plus près, rien ne change** — le `non-scaling-stroke` de Tauri
-/// (FLECHE-1) ; **plus loin, chaque longueur d'écran suit le zoom** : le trait, son halo, le
-/// contour de ses disques. La preuve à l'envers : en lumière, la loi de Tauri vaut partout.
+/// (FLECHE-1) ; **plus loin, chaque longueur d'écran suit le zoom** : le trait, son halo. La preuve à l'envers : en lumière, la loi de Tauri vaut partout.
 #[test]
 fn test_lien_1_de_loin_un_lien_retrecit_avec_le_monde() {
-    let mesures = |c: &Champ| {
-        let disque = c.disques[1].expect("la pastille");
-        [
-            c.ame[0],
-            c.halo[0],
-            disque.demi_contour,
-            c.ame[1],
-            c.halo[1],
-        ]
-    };
-    let tauri = [
-        1.0,
-        3.0,
-        1.0,
-        aspect::OPACITE_DU_TRAIT,
-        aspect::OPACITE_DU_HALO,
-    ];
+    let mesures = |c: &Champ| [c.ame[0], c.halo[0], c.ame[1], c.halo[1]];
+    let tauri = [1.0, 3.0, aspect::OPACITE_DU_TRAIT, aspect::OPACITE_DU_HALO];
     for z in [LECTURE, 2.0 * LECTURE, 8.0] {
         assert_eq!(mesures(&champ(&fleche(false), z)), tauri, "au zoom {z}");
     }
@@ -90,15 +74,13 @@ fn test_lien_1_la_taille_reelle_est_en_pixels_logiques() {
 /// exacte. Plus loin que la taille réelle, quand le zoom est divisé par deux, l'encre d'un lien
 /// l'est par huit (sa longueur, sa largeur, son opacité) ; en lumière, par deux, comme chez Tauri
 /// (sa longueur seule). Mesuré loin, là où les opacités se composent presque comme une somme ; le
-/// trait seul — ses pastilles sont déjà de la géométrie du monde, et le restent (fiche 102).
+/// trait seul — sa pointe garde de loin de quoi se lire (🐞 607).
 #[test]
 fn test_lien_1_l_encre_peinte_suit_le_monde() {
     let encre = |f: &Fleche, z: f64| {
-        // Le trait seul : ses pastilles sont déjà du monde, leur encre suit le carré du zoom.
-        let c = Champ {
-            disques: [None, None],
-            ..champ(f, z)
-        };
+        // Le trait seul, sans les deux segments de sa pointe.
+        let mut c = champ(f, z);
+        c.segments.truncate(c.segments.len() - 2);
         let (l, h) = (1200_u32, 800_u32);
         let mut pixels = vec![[0_u8; 4]; (l * h) as usize];
         assert!(c.peindre(&mut pixels, l, h), "de l'encre");
@@ -316,8 +298,13 @@ fn test_lien_1_l_export_svg_suit_la_loi() {
         svg.contains(r#"stroke-width="1.5" stroke-opacity="0.045""#),
         "{svg}"
     );
-    assert!(
-        svg.contains(r#"stroke-width="0.5"/>"#),
-        "le contour de la pastille : {svg}"
+    let trace = svg
+        .split("<path d=\"")
+        .find(|p| p.contains("stroke-opacity=\"0.23\""));
+    let trace = trace.and_then(|p| p.split('"').next()).expect("son tracé");
+    assert_eq!(
+        trace.matches('M').count(),
+        3,
+        "le trait, et sa pointe : {trace}"
     );
 }

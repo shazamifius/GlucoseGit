@@ -512,6 +512,7 @@ fn neuve_708_couleur_ouvre_les_couleurs() {
 }
 
 mod contours;
+mod dessus;
 
 /// **La minicarte ne redit pas l'écran** (fiche 725) : tout se voit, elle n'est pas là ; un texte dehors, et la voilà. L'ancienne
 /// interface la montre toujours.

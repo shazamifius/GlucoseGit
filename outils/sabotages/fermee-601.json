@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "601 — un endroit fermé passe pour vide",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "matches!(fichier.try_exists(), Ok(false))",
+  "apres": "!fichier.exists()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_601"
+  ]
+ },
+ {
+  "nom": "601 — la copie des lettres d'un document qu'on ne peut pas regarder s'efface",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "jete::y_est_peut_etre(Path::new(d.strip_suffix(DE_COTE).unwrap_or(d)))",
+  "apres": "Path::new(d.strip_suffix(DE_COTE).unwrap_or(d)).exists()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_601"
+  ]
+ },
+ {
+  "nom": "601 — une clé débranchée perd la copie de ses lettres",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": " || fichier.parent().is_none_or(n_y_est_plus)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_601"
+  ]
+ },
+ {
+  "nom": "601 — effacé pour de bon, la copie de ses lettres reste",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
+  "avant": "|| fichier.parent().is_none_or(n_y_est_plus)",
+  "apres": "|| fichier.parent().is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "jeter_601"
+  ]
+ }
+]

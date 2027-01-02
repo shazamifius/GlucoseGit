@@ -52,7 +52,7 @@ fn neuve_589_l_essayer_l_allume_et_ne_redemande_plus() {
     assert!(!se_propose(&mut rouverte(&d)));
 }
 
-/// **« Plus tard », ou refermer, ne redemande plus**, et dit où la trouver, avec ce que cet écran montre.
+/// **« Garder l'ancienne », ou refermer, ne redemande plus**, et dit où la trouver, avec ce que cet écran montre.
 #[test]
 fn neuve_589_plus_tard_ne_redemande_plus_et_dit_ou() {
     for (sur_le_cote, porte) in [(true, "« Réglages »"), (false, "GLUCOSE")] {

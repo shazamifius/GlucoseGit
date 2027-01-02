@@ -160,5 +160,6 @@ fn ctrl_z_250_deux_notes_a_la_suite_restent_deux_gestes() {
         app.commit_editing();
     }
     app.annuler();
-    assert_eq!(textes(&app).len(), avant + 1);
+    // La première reste ; la carte d'accueil, qui comptait avant, lui a laissé la place (🐞 606).
+    assert_eq!((avant, textes(&app)), (1, vec!["mot".to_string()]));
 }

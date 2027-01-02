@@ -8,13 +8,18 @@
 //! **« Supprimer » a sa place à lui** (🐞 591), juste au-dessus d'« Annuler », qui le défait : aucun autre geste n'y vient jamais, sur
 //! aucun écran. Le pouce qui cherche « Entourer » de mémoire ne peut pas tomber dessus.
 //!
+//! **Étroite, une seconde rangée au-dessus de la première** ([`du_dessus`]) : chaque place y a un seul sens, pour toujours, et ce
+//! qui ne sert pas laisse un trou. Rien ne vient jamais au-dessus de « Texte » : « Copier » y toucherait « Supprimer », et l'on viserait ce
+//! qui garde pour toucher ce qui retire. « Plusieurs » est au-dessus d'« Entourer » : on choisit plusieurs choses pour les entourer (🐞 594).
+//!
 //! **Un tiroir s'ouvre au-dessus** : les couleurs en grandes cases, puis les contours d'un texte, chacun dessiné et nommé.
 
 use super::super::action_bar::{boutons_du_choix, ActionBarClick, RECADRAGE, RECADRER};
 use super::super::couleurs::contours;
-use super::super::UiState;
+use super::super::{ActiveTool, UiAction, UiState};
 use super::rangee::{Case, Forme, Geste, CASE, LARGE, MARGE};
 use super::Boite;
+use crate::commandes::applique::au_seul_choix;
 use crate::commandes::Commande;
 use crate::icons::IconType;
 use crate::interactions::geste_de_photo::{arme, GesteDePhoto};
@@ -106,10 +111,21 @@ fn gestes(store: &Store, ui: &UiState) -> Vec<Dite> {
             mot,
             geste: Geste::Choix(clic),
             active,
-            eteinte: false,
+            eteinte: !active && refuse_par_le_verrou(store, clic),
         }
     })
     .collect()
+}
+
+/// Verrouillées, les photos refusent qu'on les tourne et qu'on les recadre : le bouton garde sa place, pâle, et dit pourquoi si on le
+/// presse, comme dans l'ancienne barre (fiche 744).
+fn refuse_par_le_verrou(store: &Store, clic: ActionBarClick) -> bool {
+    match clic {
+        ActionBarClick::Faire(c @ (Commande::TournerDUnQuart | Commande::ArmerLaPhoto(_))) => {
+            !au_seul_choix(store, c)
+        }
+        _ => false,
+    }
 }
 
 /// Celui qui détruit. Il s'offre pour tout ce qui se choisit.
@@ -119,6 +135,56 @@ pub(super) fn supprimer() -> Dite {
         mot: "Supprimer",
         geste: Geste::Choix(ActionBarClick::Delete),
         active: false,
+        eteinte: false,
+    }
+}
+
+/// **Les places du dessus**, étroite : leur colonne, et ce qui s'y montre. Un tiroir ouvert les prend toutes, sauf la première. « Plusieurs »
+/// reste tant qu'il est allumé, même quand on a tout retiré : sans lui, rien ne dirait pourquoi un toucher ajoute.
+pub(super) fn du_dessus(ui: &UiState) -> Vec<(usize, Dite)> {
+    let Some(n) = ui.neuve.as_ref().filter(|n| n.etroite) else {
+        return Vec::new();
+    };
+    let plusieurs = ui.active_tool == ActiveTool::Plusieurs && !ui.au_passe;
+    let ferme = !n.couleurs;
+    let places = [
+        (n.choisi, 0, supprimer()),
+        (
+            ferme && n.choisi && n.copiable,
+            2,
+            commande(IconType::Copier, "Copier", Commande::Copier),
+        ),
+        (
+            ferme && n.refaire,
+            3,
+            commande(IconType::Retablir, "Rétablir", Commande::Retablir),
+        ),
+        (
+            ferme && (n.choisi || plusieurs),
+            4,
+            outil_plusieurs(plusieurs),
+        ),
+    ];
+    let la = places.into_iter().filter(|p| p.0);
+    la.map(|(_, place, dite)| (place, dite)).collect()
+}
+
+fn commande(icone: IconType, mot: &'static str, commande: Commande) -> Dite {
+    Dite {
+        icone,
+        mot,
+        geste: Geste::Commande(commande),
+        active: false,
+        eteinte: false,
+    }
+}
+
+fn outil_plusieurs(active: bool) -> Dite {
+    Dite {
+        icone: ActiveTool::Plusieurs.icone(),
+        mot: ActiveTool::Plusieurs.nom(),
+        geste: Geste::Barre(UiAction::SelectTool(ActiveTool::Plusieurs)),
+        active,
         eteinte: false,
     }
 }

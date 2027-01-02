@@ -18,7 +18,8 @@ pub(super) struct Scene(Geste, pub &'static [&'static str], Geste);
 
 const RIEN: Geste = |_| {};
 
-pub(super) const SCENES: [Scene; 15] = [
+pub(super) const SCENES: [Scene; 16] = [
+    Scene(une_planche, &[], RIEN),
     // Rangé à l'instant : le message porte « Revenir ».
     Scene(RIEN, &[], crate::interactions::ordre::tests::ranger),
     Scene(un_script_lie, &["s"], RIEN),
@@ -189,4 +190,14 @@ fn une_vue_qui_a_voyage(app: &mut GlucoseApp) {
     histoire.noter(lieu(10.0));
     histoire.reculer(lieu(20.0));
     app.store.set_viewport(&tableau, lieu(10.0).vue);
+}
+
+/// Une planche d'images sur ce tableau : de quoi la retirer.
+pub(super) fn une_planche(app: &mut GlucoseApp) {
+    let choix = glucose_core::gabarits::a_choisir(&app.store.project);
+    let categories: Vec<&str> = choix[0].categories.iter().map(|c| c.0).collect();
+    let quoi = (choix[0].id, categories.as_slice());
+    let zones = glucose_core::store::zones::rangee(quoi, (9_000.0, 9_000.0));
+    let b = app.store.project.active_board_id.clone();
+    app.store.poser_les_zones(&b, zones);
 }

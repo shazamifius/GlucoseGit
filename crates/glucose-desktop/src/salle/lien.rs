@@ -202,8 +202,7 @@ struct Fil {
     redemande: Option<u64>,
     /// Mes lettres scellées, pas encore revenues numérotées.
     envoyes: VecDeque<(String, Vec<(String, String)>)>,
-    /// On a demandé d'effacer : effacée, la salle ferme la connexion, et la suivante le dit.
-    arret_demande: bool,
+    arret: envoi::Arret,
     miennes: miennes::Miennes,
     /// Le dossier des copies, jusqu'à la première connexion.
     copies: Option<PathBuf>,
@@ -281,7 +280,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         passes: Reassemblage::default(),
         redemande: None,
         envoyes: VecDeque::new(),
-        arret_demande: false,
+        arret: envoi::Arret::default(),
         miennes: miennes::Miennes::de(Arc::clone(&lien.marque)),
         copies: None,
         copie: Default::default(),
@@ -528,6 +527,7 @@ impl Fil {
                 Ok(())
             }
             Some(sorte @ ("registre" | "registre_fini")) => self.sur_le_registre(sorte, &m, canal),
+            Some("pas_efface") => self.insister(&m, canal),
             Some("refus") => {
                 let pourquoi = champ("pourquoi").unwrap_or("refusé").to_string();
                 self.dire(Nouvelle::Refus(pourquoi));

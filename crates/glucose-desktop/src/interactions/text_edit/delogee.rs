@@ -11,6 +11,9 @@ use crate::interactions::tools::text_card;
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::store::journal::Main;
 use glucose_core::store::noms_de_tableaux::est_d_ici;
+use glucose_core::store::retour::Lieu;
+use glucose_core::store::Store;
+use glucose_core::types::{Annotation, Viewport};
 
 impl GlucoseApp {
     /// **Ce que l'utilisateur tape est de sa main**, même écrit au milieu de l'appel d'une IA : pendant
@@ -19,6 +22,16 @@ impl GlucoseApp {
         let main = std::mem::replace(&mut self.store.journal.main, Main::Humain);
         geste(self);
         self.store.journal.main = main;
+    }
+
+    /// **Cette touche ajoute-t-elle au texte qu'on écrit ?** Alors elle ne lit pas le message : il se dit justement à qui tape, et
+    /// la lettre suivante l'effaçait avant qu'il soit lu (🐞 617). `Échap`, un raccourci, un clic l'ôtent.
+    pub(crate) fn la_touche_ecrit(&self, texte: Option<&str>) -> bool {
+        let m = self.modifiers;
+        let raccourci = m.super_key() || (m.control_key() && !m.alt_key());
+        self.editing_session.is_some()
+            && !raccourci
+            && texte.is_some_and(|t| !t.is_empty() && t != "\u{1b}")
     }
 
     /// **Après ce qu'un autre a fait** : la saisie a-t-elle encore sa place ?
@@ -44,15 +57,73 @@ impl GlucoseApp {
             self.dire_qui_recrit(&ici, &id);
             return;
         }
-        if let Some(la) = self.store.tableau_du_noeud(&id) {
+        let la = self.store.tableau_du_noeud(&id).map(|b| b.id.clone());
+        let (acte, ou) = match la {
             // Rangé dans un dossier : la saisie y va, et s'y valide.
-            self.poussee.tableau.clone_from(&la.id);
+            Some(la) if !self.store.lecteur_de(&la) => {
+                self.poussee.tableau.clone_from(&la);
+                return self.suivre_le_bloc_range(&ici, la, id);
+            }
+            Some(_) => ("ranger", " dans son rideau, où il est seul à écrire"),
+            None => ("supprimer", ""),
+        };
+        // Cette phrase dit déjà sa suppression.
+        if let Some(p) = self.store.partage.as_mut() {
+            p.supprimes_sans_voir.retain(|parti| parti.id != id);
+        }
+        let dit = |tu: &str| format!("Quelqu'un d'autre vient de {acte} le bloc où tu {tu}{ou}.");
+        if change {
+            self.continuer_dans_une_carte_neuve(&dit("écrivais"));
+        } else {
+            self.editing_session = None;
+            self.ui.show_toast_a_lire(dit("allais écrire"));
+        }
+        self.sonder();
+    }
+
+    /// **La vue suit le bloc rangé** (🐞 617), et il reste au même endroit de l'écran : restée là, elle fermait la saisie sans un
+    /// mot, et les lettres suivantes devenaient des raccourcis. `Alt+Z` ramène où l'on était.
+    fn suivre_le_bloc_range(&mut self, ici: &str, la: String, id: String) {
+        let place = |s: &Store, tableau: &str| {
+            let boite = s.project.annotation(tableau, &id)?.rect()?;
+            Some((boite.left, boite.top))
+        };
+        if self.store.project.active_board_id != ici {
             return;
         }
-        match change {
-            true => self.continuer_dans_une_carte_neuve(),
-            false => self.editing_session = None,
+        // De loin, il s'en était approché : il écrit à cette échelle-ci, et c'est l'autre qu'il connaît.
+        let (vue, approchee) = (self.vue_de_la_frappe(), self.la_vue_est_a_nous());
+        let neuve = place(&self.store, &la);
+        if self.store.try_set_active_board_id(la.clone()).is_err() {
+            return;
         }
+        self.vol.poser();
+        // Ce départ-ci se retient plus bas, une seule fois.
+        self.vol.prendre_le_depart();
+        self.fermer_le_pas_de_la_camera();
+        let mut connue = None;
+        if let (Some(avant), Some((x, y))) = (self.poussee.place, neuve) {
+            let y_est = |v: Viewport| {
+                let (ex, ey) = v.vers_l_ecran(avant);
+                let (x, y) = (ex - x * v.scale, ey - y * v.scale);
+                Viewport { x, y, ..v }
+            };
+            self.store.set_viewport(&la, y_est(vue));
+            connue = self.l_aller_suit_le_bloc(approchee, y_est);
+        }
+        let vue = connue.unwrap_or(vue);
+        let tableau = ici.to_string();
+        self.store.histoire_de_la_vue.noter(Lieu { tableau, vue });
+        self.poussee.place = neuve;
+        self.poussee.membrane = (self.store.project.annotation(&la, &id))
+            .and_then(Annotation::membrane_id)
+            .map(str::to_owned);
+        self.store.select_annotation(id, false);
+        let dossier = self.store.board(&la).map_or("", |b| b.name.as_str());
+        let dit = format!(
+            "Quelqu'un d'autre vient de ranger ce bloc dans « {dossier} ». Tu l'y as suivi : continue d'écrire."
+        );
+        self.ui.show_toast_a_lire(dit);
         self.sonder();
     }
 
@@ -88,8 +159,8 @@ impl GlucoseApp {
         }
     }
 
-    /// **Le nœud n'est plus là** : une carte neuve prend sa place, et la saisie y continue, le curseur où il était.
-    fn continuer_dans_une_carte_neuve(&mut self) {
+    /// **Le nœud n'est plus là**, ou plus à lui : une carte neuve prend sa place, et la saisie y continue, le curseur où il était.
+    fn continuer_dans_une_carte_neuve(&mut self, pourquoi: &str) {
         let Some(s) = self.editing_session.take() else {
             return;
         };
@@ -113,13 +184,8 @@ impl GlucoseApp {
         let avant = self.store.poser_chez(chez);
         self.de_sa_main(|app| app.store.add_annotation(&tableau, carte));
         self.store.poser_chez(avant);
-        self.ui.show_toast_a_lire(
-            "Quelqu'un d'autre vient de supprimer le bloc où tu écrivais. Ton texte continue ici, dans un bloc neuf.",
-        );
-        // Cette phrase dit déjà sa suppression.
-        if let Some(p) = self.store.partage.as_mut() {
-            p.supprimes_sans_voir.retain(|parti| parti.id != s.ann_id);
-        }
+        let dit = format!("{pourquoi} Ton texte continue ici, dans un bloc neuf.");
+        self.ui.show_toast_a_lire(dit);
         if tableau == self.store.project.active_board_id {
             self.store.select_annotation(id.clone(), false);
             self.echanges.la_saisie_change_de_noeud(&s.ann_id, &id);

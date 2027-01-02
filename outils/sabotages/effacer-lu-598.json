@@ -1,0 +1,128 @@
+[
+ {
+  "nom": "598 — l'ordre ne dit plus ce qu'il a lu",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "        Some(vec![self.ordre_d_effacer(Some(self.dernier))])",
+  "apres": "        Some(vec![self.ordre_d_effacer(None)])",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ },
+ {
+  "nom": "598 — refusé, il ne repart pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "        let encore = std::mem::replace",
+  "apres": "        if n >= 0.0 {\n            return Ok(());\n        }\n        let encore = std::mem::replace",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ },
+ {
+  "nom": "598 — celui qui écrit sans s'arrêter le retient",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "(!encore).then_some(self.dernier)",
+  "apres": "(encore || !encore).then_some(self.dernier)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ },
+ {
+  "nom": "598 — il part sans condition dès le premier refus",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "(!encore).then_some(self.dernier)",
+  "apres": "(!encore && self.arret.demande && false).then_some(self.dernier)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ },
+ {
+  "nom": "598 — un mot perdu en route se perd",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "if n > self.dernier as f64 {",
+  "apres": "if n < 0.0 {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ },
+ {
+  "nom": "598 — le mot perdu ne se redemande pas",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "            canal.envoyer(&depuis(self.dernier))?;\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ },
+ {
+  "nom": "598 — un refus qu'on n'attendait pas efface",
+  "fichier": "crates/glucose-desktop/src/salle/lien/envoi.rs",
+  "avant": "        if !self.arret.demande {\n            return Ok(());\n        }\n        let n",
+  "apres": "        let n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_598"
+  ]
+ }
+]

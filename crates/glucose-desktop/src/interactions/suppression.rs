@@ -40,6 +40,7 @@ impl GlucoseApp {
         if self.retirer_la_zone_choisie() || self.retirer_la_case_choisie() {
             return;
         }
+        self.finir_de_choisir();
         // Ce qu'on y tapait part avec lui, et `Ctrl+Z` le rend.
         self.commit_editing();
         let tableau = self.store.project.active_board_id.clone();

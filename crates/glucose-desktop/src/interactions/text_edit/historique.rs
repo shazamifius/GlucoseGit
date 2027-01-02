@@ -158,6 +158,11 @@ impl Historique {
         Some(precedent)
     }
 
+    /// Y a-t-il une entrée défaite à refaire ?
+    pub fn a_refaire(&self) -> bool {
+        !self.futur.is_empty()
+    }
+
     /// Repart d'une entrée vers l'avant.
     pub fn retablir(&mut self, courant: Instant) -> Option<Instant> {
         let suivant = self.futur.pop()?;

@@ -80,7 +80,8 @@ impl GlucoseApp {
                         event.state,
                     );
                 }
-                if event.state == ElementState::Pressed && !event.repeat {
+                let ecrit = self.la_touche_ecrit(event.text.as_deref());
+                if event.state == ElementState::Pressed && !event.repeat && !ecrit {
                     self.un_geste_lit_le_message();
                 }
                 // GLUCOSE_PERF : le texte se remet en page avant l'image, qui ne le compte pas (🐞 431).

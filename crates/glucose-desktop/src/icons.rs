@@ -57,6 +57,9 @@ pub enum IconType {
     Recadrer,
     /// L'interface neuve (fiche 708), sur une grille de 24.
     Annuler,
+    Retablir,
+    /// Deux feuilles écrites, l'une devant l'autre.
+    Copier,
     Photo,
     Chercher,
     Partager,
@@ -76,6 +79,8 @@ pub enum IconType {
     Etincelle,
     Changer,
     Personnes,
+    /// Deux blocs l'un derrière l'autre, celui de devant coché : en choisir plusieurs (🐞 594).
+    Plusieurs,
     /// Ce qui arrête, ce qui s'en va, ce qui fait entrer, ce qui est à soi, ce qui peut tout : cinq sens, cinq dessins.
     Arreter,
     Quitter,

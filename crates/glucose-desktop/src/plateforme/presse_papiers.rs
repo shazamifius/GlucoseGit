@@ -63,6 +63,8 @@ fn lu<T>(r: Result<T, arboard::Error>) -> Lu<T> {
     }
 }
 
+pub use porte::{porte_quelque_chose, porte_un_texte};
+
 /// **Le presse-papiers du système est-il là ?** Sous Wayland, dès que le pont est posé (fiche
 /// 100) ; ailleurs, quand `arboard` en ouvre un.
 pub fn disponible() -> Result<(), String> {
@@ -76,19 +78,6 @@ pub fn disponible() -> Result<(), String> {
         .map_err(|e| e.to_string());
     #[cfg(target_os = "android")]
     telephone::disponible()
-}
-
-/// **Porte-t-il un texte ?** Demandé sans le lire (🐞 445) : ni message d'Android, ni attente d'une autre application. Où le
-/// système ne sait pas le dire ainsi (X11, macOS), `None`.
-pub fn porte_un_texte() -> Option<bool> {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
-    return super::selection_wayland::actif().then(super::selection_wayland::porte_un_texte);
-    #[cfg(windows)]
-    return Some(imp::porte_un_texte());
-    #[cfg(target_os = "macos")]
-    return None;
-    #[cfg(target_os = "android")]
-    Some(telephone::porte_un_texte())
 }
 
 /// Le texte que porte le presse-papiers du système.
@@ -296,6 +285,16 @@ mod imp {
         unsafe { IsClipboardFormatAvailable(u32::from(CF_UNICODETEXT.0)) }.is_ok()
     }
 
+    /// Chaque forme qu'un collage sait lire, demandée de même.
+    pub(super) fn porte_quelque_chose() -> bool {
+        // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
+        let png = unsafe { RegisterClipboardFormatW(&HSTRING::from("PNG")) };
+        let connus = [CF_UNICODETEXT, CF_HDROP, CF_DIBV5].map(|f| u32::from(f.0));
+        let tous = connus.into_iter().chain([png, format().unwrap_or(0)]);
+        // SAFETY: l'appel ne prend qu'un numéro de format, et ne rend qu'un oui ou un non.
+        (tous.filter(|f| *f != 0)).any(|f| unsafe { IsClipboardFormatAvailable(f) }.is_ok())
+    }
+
     pub(super) fn format() -> Result<u32, String> {
         // SAFETY: le nom est une `HSTRING`, finie par un zéro, qui vit jusqu'au retour de l'appel.
         match unsafe { RegisterClipboardFormatW(&HSTRING::from(FORMAT)) } {
@@ -460,6 +459,7 @@ mod imp {
 }
 
 /// **Le presse-papiers d'Android**, par la porte que Java branche (fiche 171).
+mod porte;
 #[cfg(any(target_os = "android", test))]
 pub mod telephone;
 

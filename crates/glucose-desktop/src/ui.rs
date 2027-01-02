@@ -259,6 +259,8 @@ pub struct UiState {
     /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
     pub ancien_du_script: bool,
     pub script_a_son_fichier: bool,
+    /// Y a-t-il de quoi coller ? Demandé à l'ouverture du menu ; `None`, le système ne le dit pas sans qu'on le lise.
+    pub a_coller: Option<bool>,
     /// **Le mode de la fenêtre** (FENETRE-1, fiche 120) : normale, plein écran, ou référence —
     /// sans cadre, sans interface, toujours devant (fiche 51 § 5).
     pub fenetre: fenetre::ModeDeFenetre,
@@ -366,6 +368,7 @@ impl UiState {
             suppression: None,
             context_menu_at: None,
             menu_au_doigt: false,
+            a_coller: None,
             au_doigt: false,
             au_passe: false,
             coller: None,
@@ -475,36 +478,6 @@ impl UiState {
         } else {
             1.0
         }
-    }
-
-    pub fn show_toast(&mut self, msg: impl Into<String>) {
-        self.current_toast = Some(Toast::new(msg));
-    }
-
-    /// **Un message de plus, sans effacer celui qui est là** : au lancement, ses raccourcis et
-    /// son thème peuvent avoir chacun une faute à dire, et un seul message s'affiche à la fois.
-    pub fn ajouter_au_toast(&mut self, msg: impl Into<String>) {
-        let msg = msg.into();
-        match self.current_toast.take() {
-            Some(la) => {
-                self.current_toast = Some(Toast {
-                    alerte: la.alerte,
-                    ..Toast::a_lire(toast::a_la_suite(&la.message, &msg))
-                })
-            }
-            None => self.show_toast(msg),
-        }
-    }
-
-    /// **Un message qui demande d'être lu**, plus long à l'écran (MOTEUR-1).
-    pub fn show_toast_a_lire(&mut self, msg: impl Into<String>) {
-        self.current_toast = Some(Toast::a_lire(msg));
-    }
-
-    /// Le message du toast affiché, s'il y en a un — ce que les tests lisent.
-    #[cfg(test)]
-    pub fn toast_message(&self) -> Option<&str> {
-        self.current_toast.as_ref().map(|t| t.message.as_str())
     }
 }
 

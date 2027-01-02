@@ -1,0 +1,342 @@
+[
+ {
+  "nom": "594 — un nœud touché remplace le choix",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "self.choisir_le_noeud(&noeud, true);",
+  "apres": "self.choisir_le_noeud(&noeud, false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — touché une seconde fois, il reste",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "Sens::Basculer if self.est_deja_selectionne(vise) => self.store.deselect(&vise.id),",
+  "apres": "Sens::Basculer if self.est_deja_selectionne(vise) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — le vide ne l'éteint pas",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "            None => self.finir_de_choisir(),",
+  "apres": "            None => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — glisser retire celui qu'on tient",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "> self.tremblement() {",
+  "apres": "> f64::MAX {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — glisser dans le vide l'éteint",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "        if self.sens == Sens::Basculer {\n            self.sens = Sens::Remplacer;\n        }",
+  "apres": "        ",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — glisser dans une membrane l'emporte",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "Some(noeud) if !self.est_du_vide(&noeud) => {",
+  "apres": "Some(noeud) => {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — la poignée d'une petite photo la garde",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "            if vise.is_some() {\n                self.cadre = touche;\n            }\n            return true;",
+  "apres": "            return true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — l'appui long retire celui qu'il tient",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": ".is_none_or(|v| self.est_deja_selectionne(v))",
+  "apres": ".is_none_or(|_| false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — le rectangle remplace",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "            self.cadre.sens = Sens::Ajouter;",
+  "apres": "            self.cadre.sens = Sens::Remplacer;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — supprimer le laisse allumé",
+  "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
+  "avant": "        self.finir_de_choisir();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — entourer le laisse allumé",
+  "fichier": "crates/glucose-desktop/src/interactions/grouper.rs",
+  "avant": "        self.finir_de_choisir();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — écrire le laisse allumé",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "        self.finir_de_choisir();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — tout retiré, le bouton s'en va",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "ferme && (n.choisi || plusieurs),",
+  "apres": "ferme && n.choisi,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — le message couvre le bouton",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "visible.h - visible.au_dessus - 28.0 * s",
+  "apres": "visible.h - 28.0 * s",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — la minicarte couvre le bouton",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "visible.h - visible.au_dessus - h - BORD * s",
+  "apres": "visible.h - h - BORD * s",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — « Copier » touche « Supprimer »",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "            2,\n            commande(IconType::Copier",
+  "apres": "            1,\n            commande(IconType::Copier",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ },
+ {
+  "nom": "594 — toucher une vidéo la lance",
+  "fichier": "crates/glucose-desktop/src/interactions/video.rs",
+  "avant": "if choisit || self.resize_session",
+  "apres": "if self.resize_session",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "594"
+  ]
+ }
+]

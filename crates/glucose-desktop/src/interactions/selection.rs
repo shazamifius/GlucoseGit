@@ -20,6 +20,8 @@ pub enum Sens {
     Remplacer,
     Ajouter,
     Retirer,
+    /// L'outil « Plusieurs » (🐞 594) : un nœud s'ajoute, ou se retire s'il y était ; un rectangle ajoute.
+    Basculer,
 }
 
 /// **Le rectangle en cours, au-delà de ses coins** : le nœud sous l'appui, qu'un clic court
@@ -29,6 +31,18 @@ pub enum Sens {
 pub struct Cadre {
     pub vise: Option<PickCandidate>,
     pub sens: Sens,
+    /// Où l'appui s'est posé, sous « Plusieurs » : plus loin, ce n'était pas un toucher.
+    pub depart: (f64, f64),
+}
+
+impl Cadre {
+    /// La main est partie, ou le geste est devenu un autre : ce n'était pas un toucher.
+    pub(crate) fn oublier_le_toucher(&mut self) {
+        self.vise = None;
+        if self.sens == Sens::Basculer {
+            self.sens = Sens::Remplacer;
+        }
+    }
 }
 
 impl GlucoseApp {
@@ -59,15 +73,18 @@ impl GlucoseApp {
         self.cadre = Cadre {
             vise: vise.cloned(),
             sens,
+            ..Default::default()
         };
         true
     }
 
     /// Le clic court d'un appui pour choisir : le nœud visé suit le sens des touches.
-    fn choisir_au_clic(&mut self, vise: &PickCandidate, sens: Sens) {
+    pub(super) fn choisir_au_clic(&mut self, vise: &PickCandidate, sens: Sens) {
         match sens {
             Sens::Remplacer => self.select_node(vise),
             Sens::Ajouter => self.choisir_le_noeud(vise, true),
+            Sens::Basculer if self.est_deja_selectionne(vise) => self.store.deselect(&vise.id),
+            Sens::Basculer => self.choisir_le_noeud(vise, true),
             Sens::Retirer => self.store.deselect(&vise.id),
         }
     }
@@ -84,8 +101,12 @@ impl GlucoseApp {
     /// aussi** (DOSSIER-2, fiche 130) : demande du 22/11, *« lorsqu'on maintient l'outil
     /// sélectionner, certains nœuds ne sont pas compris dedans, comme les dossiers »*.
     pub fn finish_selection_box(&mut self) {
-        let Cadre { vise, sens } = std::mem::take(&mut self.cadre);
+        let cadre = std::mem::take(&mut self.cadre);
         let Some((x1, y1, x2, y2)) = self.selection_box.take() else {
+            if cadre.sens == Sens::Basculer {
+                return self.basculer_ce_qui_est_touche(&cadre);
+            }
+            let Cadre { vise, sens, .. } = cadre;
             // Au doigt, le vide d'une membrane n'ouvre aucun rectangle : le toucher la choisit, elle seule.
             if let Some(top) = vise {
                 self.store.clear_selection();
@@ -96,9 +117,12 @@ impl GlucoseApp {
         // En deçà du seuil sur les deux axes, c'est un clic, pas un geste : dans le vide d'une
         // membrane, il la choisit (MEMB-SEL-1) ; avec `Maj` ou `Ctrl`, il ajoute ou retire ce
         // qu'il vise (🐞 121) ; dans le vide, il ne change rien.
+        let sens = cadre.sens;
         let seuil = RUBBERBAND_MIN_PX * self.densite();
         if (x2 - x1).abs() <= seuil && (y2 - y1).abs() <= seuil {
-            if let Some(top) = vise {
+            if sens == Sens::Basculer {
+                self.basculer_ce_qui_est_touche(&cadre);
+            } else if let Some(top) = cadre.vise {
                 self.choisir_au_clic(&top, sens);
             }
             return;
@@ -205,7 +229,7 @@ impl GlucoseApp {
     /// déplace la vue, un toucher la choisit ; elle se déplace par son titre et par son bord.
     pub(crate) fn appuyer_dans_une_membrane(&mut self, top: &PickCandidate) -> bool {
         if self.au_doigt() {
-            return self.toucher_dans_une_membrane(top);
+            return self.toucher_sans_prendre(top);
         }
         if top.kind != glucose_core::hit_priority::PickKind::MembraneBody
             || self.modifiers.shift_key()
@@ -221,12 +245,11 @@ impl GlucoseApp {
         true
     }
 
-    /// Le doigt dans le vide d'une membrane : la vue le suit, et un toucher la choisira. Faux près de
-    /// son bord : là, il la prend.
-    fn toucher_dans_une_membrane(&mut self, top: &PickCandidate) -> bool {
-        if top.kind != glucose_core::hit_priority::PickKind::MembraneBody
-            || self.le_doigt_est_au_bord(&top.id)
-        {
+    /// **Un doigt qui glisse déplace la vue** (🐞 611) : un nœud ne bouge que s'il est déjà choisi, et un toucher le choisit. On ne
+    /// pouvait pas se promener sans emporter ce qui était sous le doigt. Choisie, une membrane se tire encore par son titre ou son
+    /// bord seulement : elle peut remplir l'écran, et l'on y resterait enfermé. Faux si le doigt prend le nœud.
+    fn toucher_sans_prendre(&mut self, top: &PickCandidate) -> bool {
+        if self.est_deja_selectionne(top) && !self.est_son_vide(top) {
             return false;
         }
         self.commit_editing();
@@ -236,16 +259,21 @@ impl GlucoseApp {
         }
         self.cadre = Cadre {
             vise: Some(top.clone()),
-            sens: Sens::Remplacer,
+            ..Default::default()
         };
         self.is_panning = true;
         true
     }
 
+    /// Le dedans d'une membrane, loin de son bord.
+    pub(super) fn est_son_vide(&self, top: &PickCandidate) -> bool {
+        top.kind == PickKind::MembraneBody && !self.le_doigt_est_au_bord(&top.id)
+    }
+
     /// **Le doigt est-il assez près du bord de cette membrane pour la prendre ?** La bande de la souris
     /// fait 14 points de chaque côté ; un doigt en demande le double (48 en tout, la cible qu'Android
     /// conseille).
-    fn le_doigt_est_au_bord(&self, id: &str) -> bool {
+    pub(super) fn le_doigt_est_au_bord(&self, id: &str) -> bool {
         const PRISE_AU_DOIGT: f64 = 24.0;
         let vp = self.store.viewport();
         let (x, y) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));

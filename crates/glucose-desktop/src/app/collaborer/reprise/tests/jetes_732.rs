@@ -120,6 +120,113 @@ fn jeter_732_ressorti_a_la_main_il_retrouve_son_partage() {
     }
 }
 
+/// 🐞 601 : la corbeille fermée à Glucose, comme sur un Mac. Sa copie n'entre pas dans le partage de celui qui y attend, et la copie
+/// de ce que la salle lui a donné reste : sans elle, tout se redemanderait.
+#[cfg(unix)]
+#[test]
+fn jeter_601_une_corbeille_fermee_n_est_pas_une_corbeille_vide() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = dossier("jetes-601");
+    let mut app = chez_lui(&d, true);
+    let code = Code::neuf([7; 32]);
+    let chemin = partage_sous_ce_nom(&mut app, "un", &code.texte_ecrire().unwrap());
+    let j = jeter_ferme(&mut app, &chemin).expect("le téléphone a la sienne");
+    std::fs::copy(&j.ou, &chemin).unwrap();
+    let corbeille = j.ou.parent().unwrap();
+    let droits = |m| {
+        std::fs::set_permissions(corbeille, std::fs::Permissions::from_mode(m)).unwrap();
+    };
+    droits(0o000);
+    let fermee = j.ou.try_exists().is_err();
+    let (sien, la) = (
+        son_code(&mut app, &chemin),
+        salles_encore_la(&app.disque.canevas),
+    );
+    droits(0o700);
+    if fermee {
+        assert_eq!(sien, None, "ce n'est que sa copie");
+        assert_eq!(la, [code.salle()], "ses lettres ne se redemandent pas");
+    }
+}
+
+/// 🐞 601 : le document est sur une clé débranchée. Son dossier n'est pas là non plus : la copie de ses lettres l'attend.
+#[test]
+fn jeter_601_une_cle_debranchee_garde_ses_lettres() {
+    let d = dossier("cle-601");
+    let mut app = chez_lui(&d, true);
+    let code = Code::neuf([7; 32]);
+    let chemin = partage_sous_ce_nom(&mut app, "un", &code.texte_ecrire().unwrap());
+    app.adopter_un_document_vierge();
+    let la = || salles_encore_la(&d.join(FICHIER));
+    std::fs::rename(chemin.parent().unwrap(), d.join("debranchee")).unwrap();
+    assert_eq!(la(), [code.salle()], "débranchée");
+    std::fs::rename(d.join("debranchee"), chemin.parent().unwrap()).unwrap();
+    std::fs::remove_file(&chemin).unwrap();
+    assert!(la().is_empty(), "effacé, et on le sait");
+}
+
+/// 🐞 601 : **la copie des lettres n'est jamais la seule à savoir quelque chose.** Écrit sans réseau, fermé, la copie effacée : au
+/// retour, le geste qui attendait part vers la salle, et celui de Bob arrive.
+#[test]
+fn jeter_601_sans_la_copie_des_lettres_ce_qui_attendait_part_quand_meme() {
+    use glucose_core::salle::lettre::{Corps, Lettre};
+    let d = dossier("lettres-601");
+    let (mut app, _, code) = document_partage(&d);
+    let base = app.store.project.clone();
+    noter(&mut app, "c2", "écrit sans réseau");
+    image_suivante(&mut app);
+    assert_eq!(app.store.partage.as_ref().map(|p| p.en_attente()), Some(1));
+    assert!(fermer(&mut app));
+    drop(app);
+    let lettres = d.join("lettres");
+    std::fs::create_dir_all(&lettres).unwrap();
+    let copie = lettres.join(format!("{}.lettres", code.salle()));
+    std::fs::write(&copie, b"GLETTR\x00\x01").unwrap();
+    lien::balayer(&lettres, &[]);
+    assert!(!copie.exists(), "le décor : elle est effacée");
+
+    let mut relance = relancer(&d);
+    let (fil, salle, confies) = lien::a_l_ecoute();
+    relance.lancement.agents.partage.as_mut().unwrap().lien = fil;
+    let lettre = |n, id: &str, corps| lien::Nouvelle::Lettre {
+        n,
+        id: id.into(),
+        lettre: Box::new(Lettre {
+            marque: "b0b".into(),
+            appareil: String::new(),
+            nom: "Bob".into(),
+            couleur: 0,
+            main: Main::Humain,
+            corps,
+        }),
+        vive: false,
+    };
+    let de_bob = geste_de_bob(&base, "b0b-1");
+    for nouvelle in [
+        lettre(1, "a1b2-1", Corps::Base(Box::new(base))),
+        lettre(2, "b0b-1", Corps::Geste(de_bob)),
+        lien::Nouvelle::AJour(2),
+    ] {
+        salle.send(nouvelle).unwrap();
+    }
+    for _ in 0..3 {
+        relance.suivre_le_canevas_partage();
+        image_suivante(&mut relance);
+    }
+    assert!(texte_de(&relance, "b0b-1").is_some(), "celui de Bob");
+    let parties: Vec<String> = (confies.try_iter())
+        .filter_map(|o| match o {
+            lien::Ordre::Lettre { clair, .. } => Some(Lettre::lire(&clair).unwrap().corps),
+            _ => None,
+        })
+        .map(|corps| format!("{corps:?}"))
+        .collect();
+    assert!(
+        parties.iter().any(|p| p.contains("écrit sans réseau")),
+        "{parties:?}"
+    );
+}
+
 /// **Jeter un partage dit qu'il continue**, quitté ou non ; qui peut l'arrêter apprend comment, et l'effacer pour de bon le prévient
 /// qu'il ne le pourra plus.
 #[test]

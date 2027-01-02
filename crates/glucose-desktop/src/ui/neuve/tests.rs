@@ -512,7 +512,7 @@ fn neuve_708_au_telephone_un_choix_prend_le_milieu() {
         let a_part: &[&str] = if choisis.is_empty() {
             &[]
         } else {
-            &["Supprimer"]
+            &["Supprimer", "Plusieurs"]
         };
         let rangee = [&["Annuler"][..], &milieu, &["Entourer", "Chercher"]].concat();
         assert_eq!(mots, [a_part, &rangee].concat());

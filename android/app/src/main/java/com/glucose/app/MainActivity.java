@@ -571,6 +571,12 @@ public class MainActivity extends GameActivity {
                         || description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
     }
 
+    /** **Porte-t-il quoi que ce soit ?** Sans lire ses données non plus : Android n'affiche rien. Le menu du vide montre alors
+     *  « Coller » (fiche 744). Appelé par Rust. */
+    public boolean porteQuelqueChose() {
+        return presse.getPrimaryClipDescription() != null;
+    }
+
     /**
      * **Ce que porte le presse-papiers** : ses adresses ouvertes si `ouvrir` (trois nombres
      * chacune, comme `ouvrirLesAdresses`), puis le texte du premier élément qui en a un — une

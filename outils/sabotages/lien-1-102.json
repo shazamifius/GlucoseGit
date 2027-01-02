@@ -165,21 +165,6 @@
   ]
  },
  {
-  "nom": "Le contour du SVG ne suit pas la loi",
-  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
-  "avant": "            n(scale.screen(aspect::CONTOUR as f32) * lecture)\n",
-  "apres": "            n(scale.screen(aspect::CONTOUR as f32))\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "lien_1"
-  ]
- },
- {
   "nom": "La voie du processeur oublie le survol",
   "fichier": "crates/glucose-desktop/src/renderer/pass.rs",
   "avant": "                let lumiere = super::arrow::en_lumiere(store, survols.survole, ann);\n",

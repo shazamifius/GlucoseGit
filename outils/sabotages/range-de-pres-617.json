@@ -1,0 +1,116 @@
+[
+ {
+  "nom": "617 et 613 — la vue où revenir est celle de la frappe",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "let vue = connue.unwrap_or(vue);",
+  "apres": "let vue = connue.map_or(vue, |_| vue);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_617",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 et 613 — fini, l'échelle de la frappe reste",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "(a.avant, a.posee) = (y_est(quittee), self.store.viewport());",
+  "apres": "(a.avant, a.posee) = (self.store.viewport(), self.store.viewport());",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_617",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 et 613 — fini, la vue revient où le bloc n'est pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "(a.avant, a.posee) = (y_est(quittee), self.store.viewport());",
+  "apres": "(a.avant, a.posee) = (quittee, self.store.viewport());",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_617",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 et 613 — une vue encore en vol s'arrête en route",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "(self.vue_de_la_frappe(), self.la_vue_est_a_nous())",
+  "apres": "(self.store.viewport(), self.la_vue_est_a_nous())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_617",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 et 613 — l'aller reste dans l'autre tableau",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "        a.tableau = self.store.project.active_board_id.to_string();\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_617",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 et 613 — le départ se retient deux fois",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "        self.vol.prendre_le_depart();\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_617",
+   "delogee_617"
+  ]
+ }
+]

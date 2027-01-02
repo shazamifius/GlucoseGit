@@ -7,7 +7,6 @@
 //! le fantôme la lit au mouvement, le clic la lit au clic — il se pose là où on l'a vu.
 
 use crate::app::GlucoseApp;
-use crate::dock::preset::GabaritIntent;
 use crate::dock::TabId;
 use glucose_core::gabarits::a_choisir;
 use glucose_core::geometry::Rect;
@@ -15,26 +14,19 @@ use glucose_core::store::zones::rangee;
 use glucose_core::types::BoardZone;
 
 impl GlucoseApp {
-    /// **Arme ce gabarit** : il suivra le curseur jusqu'au clic qui le pose.
-    fn armer_le_gabarit(&mut self, id: String) {
+    /// **Arme ce gabarit** : il suivra le curseur jusqu'au clic qui le pose. Le panneau se ferme, comme
+    /// dans Tauri, pour laisser voir le canevas où il va se poser.
+    pub(crate) fn armer_le_gabarit(&mut self, id: String) {
+        self.dock_manager.dismiss_tab(TabId::Preset);
         self.ui.placement.gabarit = Some(id);
         self.sonder();
     }
 
-    /// **Ce que demande le panneau des Presets** : armer un gabarit — le panneau se ferme, comme
-    /// dans Tauri, pour laisser voir le canevas où il va se poser —, ou retirer celui du tableau.
-    pub(crate) fn suivre_le_panneau_des_presets(&mut self, intent: GabaritIntent) {
-        match intent {
-            GabaritIntent::Armer(id) => {
-                self.dock_manager.toggle_tab(TabId::Preset);
-                self.armer_le_gabarit(id);
-            }
-            GabaritIntent::Retirer => {
-                let board = self.store.project.active_board_id.clone();
-                self.store.retirer_le_gabarit(&board);
-                self.sonder();
-            }
-        }
+    /// Retire la planche du tableau : toutes ses zones.
+    pub(crate) fn retirer_la_planche(&mut self) {
+        let board = self.store.project.active_board_id.clone();
+        self.store.retirer_le_gabarit(&board);
+        self.sonder();
     }
 
     /// Les zones du gabarit armé, centrées sous le curseur ; aucune s'il n'y en a pas d'armé.

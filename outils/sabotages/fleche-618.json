@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "618 — la flèche tirée d'un bloc parti pendant l'absence reste, accrochée à rien",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "        Edit::Annotation { slot, .. } => slot.after.is_none() || pose_une_fleche(slot),",
+  "apres": "        Edit::Annotation { slot, .. } => slot.after.is_none(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "fleche_618"
+  ]
+ }
+]

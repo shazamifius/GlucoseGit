@@ -21,6 +21,9 @@ pub(crate) mod keys;
 mod lecteur_tests;
 pub mod miroir;
 mod montrer;
+#[cfg(test)]
+#[path = "text_edit/naissance_605_tests.rs"]
+mod naissance_605_tests;
 pub mod poussee;
 #[cfg(test)]
 #[path = "text_edit/titre_tests.rs"]
@@ -70,7 +73,12 @@ impl GlucoseApp {
                 return;
             }
         }
-        let selection = selection.clamped(&initial_text);
+        self.finir_de_choisir();
+        // Un nom que Glucose a donné se remplace d'un mot, par où qu'on l'ouvre : on lisait « GroupePersonnages » (🐞 605).
+        let selection = match super::tools::DE_NAISSANCE.contains(&initial_text.as_str()) {
+            true => Selection::all(&initial_text),
+            false => selection.clamped(&initial_text),
+        };
         // **Le passe d'une saisie ne se prolonge pas dans une autre** (TEXTE-UNDO-1). Sans
         // cet oubli, annuler dans une carte y reposerait le texte d'une carte precedente --
         // et c'est la sorte de defaut qu'on ne comprend qu'apres avoir perdu du travail.
@@ -158,6 +166,7 @@ impl GlucoseApp {
             self.store.remove_annotations(&board, &[&session.ann_id]);
         } else {
             self.ecrire_la_saisie(&session.ann_id, &session.buffer);
+            self.laisser_la_place(&board, &session);
         }
         self.store
             .end_live_edit_etiquete(self.etiquette_de_la_saisie());

@@ -209,6 +209,21 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le bloc qu'on écrit vient de passer dans un autre tableau**, et la vue avec lui, `y_est` : fini d'écrire, elle y reprendra
+    /// l'échelle d'avant. Rend la vue qu'on avait quittée pour écrire, si elle était encore à nous.
+    pub(super) fn l_aller_suit_le_bloc(
+        &mut self,
+        a_nous: bool,
+        y_est: impl Fn(Viewport) -> Viewport,
+    ) -> Option<Viewport> {
+        let mut a = (self.attentes.approcher.aller.take()).filter(|_| a_nous)?;
+        let quittee = a.avant;
+        a.tableau = self.store.project.active_board_id.to_string();
+        (a.avant, a.posee) = (y_est(quittee), self.store.viewport());
+        self.attentes.approcher.aller = Some(a);
+        Some(quittee)
+    }
+
     /// La vue que la frappe doit garder : celle où l'on va écrire, si l'on s'en approche encore.
     pub(super) fn vue_de_la_frappe(&self) -> Viewport {
         match self.la_vue_est_a_nous() {

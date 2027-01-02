@@ -46,6 +46,7 @@ import time
 # La racine du dépôt : le dossier parent de celui-ci.
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JOURNAL = os.path.join(RACINE, "target", "sabotage-en-cours.json")
+A_NOUS = "outils/saboter.py\n"
 VIVANT = os.path.join(RACINE, "target", "saboteur.pid")
 
 
@@ -55,8 +56,44 @@ def ecrire(chemin, texte):
     os.utime(chemin, None)
 
 
+def verrou_de_git():
+    """**Aucun commit dans cet arbre tant qu'un sabotage y est** : le verrou de l'index, que Git respecte déjà. Le 01/01, un
+    `commit -a` a emporté un fichier saboté. Rien hors d'un arbre de Git (`--en-copie`)."""
+    git = subprocess.run(["git", "-C", RACINE, "rev-parse", "--show-toplevel", "--absolute-git-dir"],
+                         capture_output=True, text=True, check=False).stdout.split("\n")
+    la = len(git) > 1 and os.path.realpath(git[0]) == os.path.realpath(RACINE)
+    return os.path.join(git[1], "index.lock") if la else None
+
+
+def fermer_git():
+    """Un commit qui s'écrit à cet instant finit d'abord ; un verrou qui reste n'est pas le nôtre, et le refus se dit."""
+    if not (verrou := verrou_de_git()):
+        return
+    for _ in range(100):
+        try:
+            with open(verrou, "x", encoding="utf-8") as f:
+                f.write(A_NOUS)
+            return
+        except FileExistsError:
+            time.sleep(0.1)
+    sys.exit(f"REFUSÉ — Git tient {verrou} depuis dix secondes : un commit en cours, ou un verrou oublié")
+
+
+def rouvrir_git():
+    try:
+        verrou = verrou_de_git()
+        with open(verrou or os.devnull, encoding="utf-8") as f:
+            le_notre = f.read() == A_NOUS
+        if le_notre:
+            os.remove(verrou)
+    except FileNotFoundError:
+        pass
+
+
 def noter(originaux):
     """Le journal s'écrit d'un seul geste (renommé), avant le premier octet saboté."""
+    rouvrir_git()
+    fermer_git()
     os.makedirs(os.path.dirname(JOURNAL), exist_ok=True)
     with open(JOURNAL + ".neuf", "w", encoding="utf-8") as f:
         json.dump(originaux, f, ensure_ascii=False)
@@ -72,6 +109,7 @@ def remettre():
         return []
     for chemin, texte in originaux.items():
         ecrire(chemin, texte)
+    rouvrir_git()
     os.remove(JOURNAL)
     return list(originaux)
 

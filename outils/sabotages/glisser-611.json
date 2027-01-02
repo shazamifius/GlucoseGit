@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "611 — un doigt emporte ce qu'il touche",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "if self.est_deja_selectionne(top) && !self.est_son_vide(top) {",
+  "apres": "if !self.est_son_vide(top) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ },
+ {
+  "nom": "611 — rien ne suit plus le doigt, même choisi",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "if self.est_deja_selectionne(top) && !self.est_son_vide(top) {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ },
+ {
+  "nom": "611 — une membrane choisie enferme le doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "if self.est_deja_selectionne(top) && !self.est_son_vide(top) {",
+  "apres": "if self.est_deja_selectionne(top) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ },
+ {
+  "nom": "611 — « Plusieurs » emporte ce qui n'est pas choisi",
+  "fichier": "crates/glucose-desktop/src/interactions/plusieurs_au_doigt.rs",
+  "avant": "if self.au_doigt() && !choisi {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ },
+ {
+  "nom": "611 — un bandeau de zone part sous le doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/zone.rs",
+  "avant": "if self.au_doigt() && !deja {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ },
+ {
+  "nom": "611 — un bandeau effleuré reste choisi, et part au glisser suivant",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "(self.ui.zones.choisie, self.ui.storyboard.choisie) = (None, None);",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ },
+ {
+  "nom": "611 — deux glissers vifs font un double toucher",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
+  "avant": "        self.last_click = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigt_611"
+  ]
+ }
+]

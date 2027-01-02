@@ -265,6 +265,23 @@ pub(super) fn porte_un_texte() -> bool {
     }
 }
 
+/// Un collage saurait-il lire l'un de ces types ?
+fn se_colle(types: &[String]) -> bool {
+    types.iter().any(|t| {
+        let t = t.as_str();
+        t.starts_with("image/") || t == LOT || t == LISTE_D_URI || TEXTES.contains(&t)
+    })
+}
+
+/// Porte-t-il de quoi coller ? Ses types le disent de même ; `None` si la sélection ne se demande pas.
+pub(super) fn porte_quelque_chose() -> Option<bool> {
+    Some(match pont().and_then(|p| p.selection()).ok()? {
+        None => false,
+        Some(Selection::Notre(_)) => true,
+        Some(Selection::Autre(s)) => se_colle(&s.mimes.types()),
+    })
+}
+
 /// Le texte que porte le presse-papiers.
 pub(super) fn lire_le_texte() -> Lu<String> {
     let octets = match pont()?.selection()? {

@@ -87,6 +87,17 @@ pub fn postes() -> Vec<(&'static str, f64)> {
     STAGES.with(|s| s.borrow().clone())
 }
 
+/// Ce que ce poste a coûté dans la dernière image, nulle s'il n'y est pas.
+pub fn duree_du_poste(nom: &str) -> std::time::Duration {
+    let ms = STAGES.with(|s| {
+        (s.borrow().iter())
+            .filter(|(n, _)| *n == nom)
+            .map(|(_, ms)| ms)
+            .sum::<f64>()
+    });
+    std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)
+}
+
 /// La durée qu'un compteur de microsecondes a dite pendant la frame en cours, nulle s'il n'a rien dit.
 pub fn duree_du_compteur(label: &str) -> std::time::Duration {
     let us = valeur_du_compteur(label).unwrap_or(0.0);

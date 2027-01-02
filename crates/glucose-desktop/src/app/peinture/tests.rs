@@ -571,7 +571,7 @@ fn le_fantome_de_l_aimant_arrive_a_la_scene() {
         Annotation::membrane("tenue", 103.0, 500.0, 200.0, 80.0),
     );
     app.store.select_annotation("tenue".into(), false);
-    app.suivre_avant_l_image();
+    app.suivre_avant_l_image(TAILLE);
     app.renderer.sync_spatial_index(&app.store);
     app.init_item_drag(110.0, 510.0);
     app.handle_item_drag_move(110.0, 530.0);

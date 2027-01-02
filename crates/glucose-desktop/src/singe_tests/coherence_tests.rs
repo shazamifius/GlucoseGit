@@ -7,7 +7,14 @@ use std::collections::{HashMap, HashSet};
 
 /// **Le document est-il cohérent ?** Aucun identifiant deux fois dans un tableau ; chaque bout
 /// de flèche nommé est un nœud de ce tableau ; les membranes forment un arbre.
+///
+/// Une seule excuse, après une salle : le bout vient d'être rangé dans un dossier par un autre pendant que j'en tirais la flèche, et
+/// chacun la garde ([`super::retour_tests::la_salle_en_voit_un_autre`] compare les deux). Elle s'en va avec le 🐞 618.
 pub(super) fn incoherence(p: &Project) -> Option<String> {
+    let ranges = match super::absence_tests::a_connu_une_salle() {
+        true => ranges_dans_un_dossier(p),
+        false => HashSet::new(),
+    };
     for b in &p.boards {
         let mut vus = HashSet::new();
         let ids = b
@@ -29,7 +36,7 @@ pub(super) fn incoherence(p: &Project) -> Option<String> {
             } = a
             {
                 for bout in [source_id, target_id].into_iter().flatten() {
-                    if !vus.contains(bout.as_str()) {
+                    if !vus.contains(bout.as_str()) && !ranges.contains(bout.as_str()) {
                         return Some(format!("la flèche {} vise « {bout} », absent", a.id()));
                     }
                 }
@@ -40,6 +47,18 @@ pub(super) fn incoherence(p: &Project) -> Option<String> {
         }
     }
     None
+}
+
+/// Ce que contiennent les tableaux qu'un dossier ouvre.
+fn ranges_dans_un_dossier(p: &Project) -> HashSet<&str> {
+    let dossiers = p.boards.iter().flat_map(|b| &b.folders);
+    let ouverts: HashSet<&str> = dossiers.map(|f| f.child_board_id.as_str()).collect();
+    (p.boards.iter().filter(|b| ouverts.contains(b.id.as_str())))
+        .flat_map(|b| {
+            let notes = b.annotations.iter().map(Annotation::id);
+            notes.chain(b.images.iter().map(|i| i.id.as_str()))
+        })
+        .collect()
 }
 
 /// **Les membranes forment un arbre** (graine 328) : en remontant d'un nœud à sa membrane, puis
@@ -177,4 +196,34 @@ fn bug_426_chaque_instant_parcouru_montre_ses_noeuds() {
         [(version, Some(0)), (version, Some(1))],
         "deux instants du passé, sous une seule version du présent"
     );
+}
+
+/// **Le singe n'excuse qu'une flèche, celle d'un bloc rangé dans un dossier après une salle** : sur un autre onglet, nulle part, ou sans
+/// salle, il tombe encore.
+#[test]
+fn singe_618_une_seule_fleche_sans_bout_s_excuse() {
+    use glucose_core::store::Store;
+    let (dossier, onglet, nulle_part) = ("range", "ailleurs", "parti");
+    let document = |bout: &str| {
+        let mut s = Store::new("x");
+        let main = s.project.boards[0].id.clone();
+        let autre = s.add_board("Un autre onglet".to_string());
+        s.add_annotation(&autre, Annotation::text(onglet, 0.0, 0.0, "ailleurs"));
+        s.add_annotation(&main, Annotation::text(dossier, 0.0, 0.0, "rangé"));
+        (s.ranger_dans_un_dossier_neuf(&main, "Archives", &[dossier])).expect("rangé");
+        let mut fleche = Annotation::arrow("fl", 0.0, 0.0, 300.0, 300.0);
+        if let Annotation::Arrow { source_id, .. } = &mut fleche {
+            *source_id = Some(bout.into());
+        }
+        let b = s.project.boards.iter_mut().find(|b| b.id == main);
+        b.expect("le premier").annotations.push(fleche);
+        s.project
+    };
+    super::absence_tests::oublier();
+    assert!(incoherence(&document(dossier)).is_some(), "sans salle");
+    super::absence_tests::compter_une_salle();
+    assert_eq!(incoherence(&document(dossier)), None, "rangé");
+    assert!(incoherence(&document(onglet)).is_some(), "un autre onglet");
+    assert!(incoherence(&document(nulle_part)).is_some(), "nulle part");
+    super::absence_tests::oublier();
 }

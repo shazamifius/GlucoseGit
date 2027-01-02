@@ -80,7 +80,9 @@ impl GlucoseApp {
             .size(),
             ActiveTool::Sticky => Some((DEFAULT_STICKY_WIDTH, DEFAULT_STICKY_HEIGHT)),
             ActiveTool::Membrane | ActiveTool::Folder => Some(NEW_CONTAINER_SIZE),
-            ActiveTool::Select | ActiveTool::Pan | ActiveTool::Arrow => None,
+            ActiveTool::Select | ActiveTool::Pan | ActiveTool::Arrow | ActiveTool::Plusieurs => {
+                None
+            }
         }
     }
 

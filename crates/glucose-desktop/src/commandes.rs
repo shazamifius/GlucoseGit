@@ -291,7 +291,7 @@ pub enum Commande {
 }
 
 /// Les outils que le clavier choisit, et le nom de chacun.
-const OUTILS: [(ActiveTool, &str, &str); 7] = [
+const OUTILS: [(ActiveTool, &str, &str); 8] = [
     (ActiveTool::Pan, "main", "Outil Main : déplacer la vue"),
     (
         ActiveTool::Select,
@@ -303,6 +303,11 @@ const OUTILS: [(ActiveTool, &str, &str); 7] = [
     (ActiveTool::Membrane, "membrane", "Outil Membrane"),
     (ActiveTool::Text, "texte", "Outil Texte"),
     (ActiveTool::Folder, "dossier", "Outil Dossier"),
+    (
+        ActiveTool::Plusieurs,
+        "plusieurs",
+        "Choisir plusieurs blocs",
+    ),
 ];
 
 /// Les opérateurs des post-it, et « aucun » (OPERATEUR-1, fiche 98) : leurs noms viennent du

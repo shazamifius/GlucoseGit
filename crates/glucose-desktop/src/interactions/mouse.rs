@@ -478,7 +478,7 @@ impl GlucoseApp {
                 // Le cycle descend avant que le glisser ne s'efface : c'est ce qui a bougé,
                 // pas la distance parcourue par le curseur, qui dit si on déplaçait un nœud
                 // ou si on cherchait celui du dessous.
-                if self.glisser.applique == (0.0, 0.0) {
+                if self.glisser.applique == (0.0, 0.0) && !self.toucher.parti {
                     // ▶ ou le son d'une vidéo (VIDEO-1) : le clic la sélectionne aussi.
                     self.toucher_une_video();
                     self.advance_pick_cycle();

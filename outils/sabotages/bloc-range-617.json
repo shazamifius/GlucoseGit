@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "617 — la vue reste là, et la saisie du bloc rangé se ferme",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "                return self.suivre_le_bloc_range(&ici, la, id);",
+  "apres": "                return;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 — le bloc rangé saute à l'écran",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            self.store.set_viewport(&la, y_est(vue));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 — rien où revenir",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "        self.store.histoire_de_la_vue.noter(Lieu { tableau, vue });",
+  "apres": "        let _ = Lieu { tableau, vue };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 — rien ne dit où est le bloc",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "        self.ui.show_toast_a_lire(dit);\n        self.sonder();",
+  "apres": "        let _ = dit;\n        self.sonder();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 — une lettre tapée efface le message avant qu'on le lise",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "        self.editing_session.is_some()\n            && !raccourci",
+  "apres": "        self.editing_session.is_none()\n            && !raccourci",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_617"
+  ]
+ },
+ {
+  "nom": "617 — on entre dans le rideau d'un autre, où rien ne s'écrit",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/delogee.rs",
+  "avant": "            Some(la) if !self.store.lecteur_de(&la) => {",
+  "apres": "            Some(la) if self.store.board(&la).is_some() => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "delogee_617"
+  ]
+ }
+]

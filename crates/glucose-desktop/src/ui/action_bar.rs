@@ -249,7 +249,7 @@ impl ActionBar {
         Self {
             rect: (
                 screen.w / 2.0,
-                screen.h - screen.supprimer - GAP * s,
+                screen.h - screen.au_dessus - GAP * s,
                 0.0,
                 0.0,
             ),

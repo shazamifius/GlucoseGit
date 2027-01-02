@@ -40,14 +40,15 @@ impl GlucoseApp {
             texte: TEXTE.into(),
             choix: vec![
                 ("L'essayer".into(), Reponse::Oui),
-                ("Plus tard".into(), Reponse::Annuler),
+                ("Garder l'ancienne".into(), Reponse::Annuler),
             ],
             interrupteurs: montree.map(|i| (Reponse::Oui, i)).into_iter().collect(),
             ..Default::default()
         }
     }
 
-    /// Sa réponse. « Plus tard », ou refermer : elle ne se propose plus, et dit où la trouver.
+    /// Sa réponse. « Garder l'ancienne », ou refermer : elle ne se propose plus, et dit où la trouver. « Plus tard » promettait qu'elle
+    /// reviendrait (🐞 616).
     pub(crate) fn repondre_a_l_interface_neuve(&mut self, oui: bool) {
         self.poser_l_interface(oui);
         let retenu = self.retenir_l_interface(oui);

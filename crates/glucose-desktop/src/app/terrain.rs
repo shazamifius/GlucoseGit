@@ -62,6 +62,20 @@ impl GlucoseApp {
         Geste::Repos
     }
 
+    /// Dit au système ce que cette image en mouvement a demandé, sans ce qu'elle a attendu : son heure, un texte d'un autre fil, l'écran.
+    fn dire_l_effort(&self, ecoule: std::time::Duration) {
+        if !self.la_vue_bouge() {
+            return;
+        }
+        let attendu = crate::perf::duree_du_compteur("tempo_attente_us")
+            + crate::perf::duree_du_compteur("textes_attente_us")
+            + crate::perf::duree_du_poste("present");
+        let travail = ecoule.saturating_sub(attendu);
+        // Jamais plus que la charte : un écran passé à 60 battements laisserait 16,7 ms, et ralentir y serait permis.
+        let vise = self.cadence.periode().min(crate::cadence::BUDGET_TOTAL);
+        crate::plateforme::effort::dire(travail, vise);
+    }
+
     /// Ce qui suit la présentation : la latence vécue, le travail de fond, et la trace.
     ///
     /// Séparé du rendu parce que rien ici ne retarde l'image — elle est déjà à l'écran. Ce
@@ -72,6 +86,7 @@ impl GlucoseApp {
         dormi: std::time::Duration,
         (largeur, hauteur): (u32, u32),
     ) {
+        self.dire_l_effort(debut.elapsed().saturating_sub(dormi));
         // NAV-3 : l'age du plus ancien geste que cette image montre enfin. C'est **la**
         // grandeur qui dit « fluide », et aucune duree d'image ne l'explique.
         if let Some(l) = self.chronique.navigation.image_presentee() {

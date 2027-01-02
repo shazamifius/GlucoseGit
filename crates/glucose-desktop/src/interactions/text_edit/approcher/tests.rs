@@ -245,3 +245,56 @@ fn approcher_613_le_clavier_qui_sort_laisse_de_l_air() {
         assert_eq!(app.store.viewport(), vue);
     }
 }
+
+/// **617 et 613 ensemble : quelqu'un range le bloc qu'on écrit de tout près** : il reste où il était à l'écran, à la même échelle, même si
+/// la vue volait encore ; fini, l'échelle d'avant revient, autour de lui ; et « Revenir » ramène à la vue qu'on connaissait, pas à
+/// celle de la frappe.
+#[test]
+fn approcher_617_le_bloc_range_pendant_qu_on_l_ecrit_de_pres() {
+    use crate::agents::json::Json;
+    for en_vol in [false, true] {
+        let mut app = de_loin(0.2);
+        let (ici, connue) = (
+            app.store.project.active_board_id.clone(),
+            app.store.viewport(),
+        );
+        let a_l_ecran = |app: &GlucoseApp, vue: Viewport| {
+            let b = app.store.active_board().expect("un tableau");
+            let r = b.annotation("un").and_then(Annotation::rect).expect("lui");
+            vue.vers_l_ecran((r.left, r.top))
+        };
+        ecrire(&mut app, "un");
+        if !en_vol {
+            voler(&mut app);
+        }
+        let pres = app.ou_va_la_vue();
+        let (avant, de_loin) = (a_l_ecran(&app, pres), a_l_ecran(&app, connue));
+        assert!(pres.scale > connue.scale);
+
+        let ranger = Json::lire(r#"{"ids":["un"],"nouveau":"Archives"}"#).expect("du JSON");
+        (app.executer_pour_un_agent("glucose_ranger", &ranger)).expect("rangé");
+        app.suivre_la_saisie_delogee();
+        let la = app.store.project.active_board_id.clone();
+        assert!(la != ici && app.editing_session.is_some(), "il l'y suit");
+        assert!(!app.vol.prendre_le_depart(), "un seul lieu où revenir");
+        let pareil = |a: (f64, f64), b: (f64, f64)| {
+            assert!(
+                (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6,
+                "{a:?} {b:?}"
+            );
+        };
+        assert_eq!(app.ou_va_la_vue().scale, pres.scale, "en vol : {en_vol}");
+        pareil(a_l_ecran(&app, app.ou_va_la_vue()), avant);
+
+        assert_eq!(app.attente_de_la_saisie(), None);
+        finir(&mut app);
+        voler(&mut app);
+        assert_eq!(app.store.viewport().scale, connue.scale, "l'échelle connue");
+        pareil(a_l_ecran(&app, app.store.viewport()), de_loin);
+
+        assert!(app.revenir(true), "il y a où revenir");
+        voler(&mut app);
+        let b = app.store.active_board().expect("un tableau");
+        assert_eq!((b.id.as_str(), b.viewport), (ici.as_str(), connue));
+    }
+}

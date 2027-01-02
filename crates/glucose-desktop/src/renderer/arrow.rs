@@ -1,6 +1,6 @@
 //! **La flèche telle que Glucose Tauri la dessine** (FLECHE-1) — ce qu'il trouve *« trop
 //! beau »* : un fil en dégradé de la teinte de sa source à celle de sa cible, un halo doux, et
-//! une pastille ronde là où elle arrive — et **comment elle se peint** (FLECHE-2).
+//! une pointe là où elle arrive (🐞 607 : Tauri y mettait un rond) — et **comment elle se peint** (FLECHE-2).
 //!
 //! Les nombres viennent de [`glucose_core::arrow::aspect`], la forme de
 //! [`glucose_core::arrow::trace`] — le tracé même que le clic vise, droit ou courbe —, et la
@@ -14,9 +14,9 @@
 //!    18 % (45 %) ;
 //! 2. le **trait** : deux pixels, en dégradé à 92 % — blanc quand la flèche est
 //!    sélectionnée ;
-//! 3. les **disques** : la pastille terminale sombre cerclée de la teinte d'arrivée, une
-//!    seconde au départ si la flèche va dans les deux sens ; sélectionnée, deux disques pleins
-//!    cerclés de blanc marquent ses bouts.
+//! 3. la **pointe** : deux traits courts là où elle arrive, et là d'où elle part si elle va dans les deux sens — des segments comme
+//!    les autres, que le processeur et la carte graphique peignent sans rien savoir d'eux ;
+//! 4. sélectionnée, deux **disques** pleins cerclés de blanc marquent ses bouts, devant sa pointe.
 //!
 //! # Ce que le traceur générique coûtait
 //!
@@ -137,8 +137,60 @@ impl Fleche {
             .windows(2)
             .map(|w| [w[0].0, w[0].1, w[1].0, w[1].1])
             .collect();
+        let segments: Vec<[f64; 4]> = (segments.into_iter())
+            .chain(self.pointes(vp, scale).into_iter().flatten())
+            .collect();
         champ.segments = champ::decouper(&segments, cadre);
         Some(champ)
+    }
+
+    /// **Ses pointes, à l'écran** : chacune de deux traits qui partent du bout et s'ouvrent vers l'arrière, le long du dernier morceau.
+    /// Assez longues pour se lire tant que le trait se voit, jamais plus que la moitié de ce morceau.
+    fn pointes(&self, vp: &Viewport, scale: WorldScale) -> Vec<[[f64; 4]; 2]> {
+        let ecran = |p: (f64, f64)| vp.vers_l_ecran((p.0, p.1));
+        let trait_ = f64::from(scale.screen(self.epaisseur as f32) * self.lecture(scale));
+        let voulue = f64::from(scale.world((self.epaisseur * aspect::POINTE) as f32))
+            .max(f64::from(scale.screen(aspect::POINTE_AU_MOINS as f32)))
+            .max(aspect::POINTE_EN_TRAITS * trait_);
+        // Le rayon du disque d'un bout choisi la couvrirait.
+        let voulue = match self.selectionnee {
+            true => {
+                voulue + f64::from(scale.world((self.epaisseur * aspect::BOUT_SELECTIONNE) as f32))
+            }
+            false => voulue,
+        };
+        let pointe = |m: &Morceau, au_depart: bool| -> Option<[[f64; 4]; 2]> {
+            const PAS: usize = 16;
+            let t = |i: usize| match au_depart {
+                true => i as f64 / PAS as f64,
+                false => 1.0 - i as f64 / PAS as f64,
+            };
+            let points: Vec<(f64, f64)> = (0..=PAS).map(|i| ecran(m.point(t(i)))).collect();
+            let pas = |w: &[(f64, f64)]| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+            let long: f64 = points.windows(2).map(pas).sum();
+            let longueur = voulue.min(long * aspect::POINTE_AU_PLUS);
+            // D'où elle vient, à une longueur de pointe du bout : une courbe y a déjà tourné.
+            let mut parcouru = 0.0;
+            let derriere = points.windows(2).find_map(|w| {
+                parcouru += pas(w);
+                (parcouru >= longueur).then_some(w[1])
+            })?;
+            let (x, y) = points[0];
+            let (dx, dy) = (derriere.0 - x, derriere.1 - y);
+            let d = dx.hypot(dy);
+            if d <= f64::EPSILON || !longueur.is_finite() {
+                return None;
+            }
+            let (ux, uy) = (dx / d * longueur, dy / d * longueur);
+            // Trente degrés de chaque côté.
+            let (c, s) = (0.75_f64.sqrt(), 0.5);
+            Some([s, -s].map(|s| [x, y, x + c * ux - s * uy, y + s * ux + c * uy]))
+        };
+        let arrivee = self.morceaux.last().and_then(|m| pointe(m, false));
+        let depart = (self.morceaux.first())
+            .filter(|_| self.double_sens)
+            .and_then(|m| pointe(m, true));
+        arrivee.into_iter().chain(depart).collect()
     }
 
     /// **La ligne brisée que le clic vise**, en unités du monde, au même quart de pixel : aplatie
@@ -191,7 +243,7 @@ impl Fleche {
         presence::opacite(self.en_lumiere, self.presence, scale.lecture())
     }
 
-    /// Les disques de ses bouts, en pixels d'écran.
+    /// Les disques de ses bouts, quand elle est choisie, en pixels d'écran.
     fn disques(
         &self,
         (debut, fin): ((f64, f64), (f64, f64)),
@@ -207,18 +259,9 @@ impl Fleche {
             contour: unite(contour),
         };
         let blanc = (255, 255, 255);
-        if self.selectionnee {
-            return [
-                Some(disque(debut, aspect::BOUT_SELECTIONNE, (t.depart, blanc))),
-                Some(disque(fin, aspect::BOUT_SELECTIONNE, (t.arrivee, blanc))),
-            ];
-        }
-        let fond = aspect::FOND_DE_LA_POINTE;
-        [
-            self.double_sens
-                .then(|| disque(debut, aspect::POINTE, (fond, t.depart))),
-            Some(disque(fin, aspect::POINTE, (fond, t.arrivee))),
-        ]
+        [(debut, t.depart), (fin, t.arrivee)].map(|(bout, teinte)| {
+            (self.selectionnee).then(|| disque(bout, aspect::BOUT_SELECTIONNE, (teinte, blanc)))
+        })
     }
 }
 
@@ -346,7 +389,7 @@ pub(super) fn fleches_a_poser(
 
 /// **Une flèche en SVG** (P5, fiche 69) : la sœur de [`draw_arrow`] — le tracé même que le
 /// clic vise, morceau par morceau (`L`, `C`) ; le dégradé de ses trois teintes le long de son
-/// axe ; le halo et l'âme aux épaisseurs et opacités de [`aspect`] ; les disques de ses bouts.
+/// axe ; le halo et l'âme aux épaisseurs et opacités de [`aspect`] ; sa pointe, du même trait.
 pub(crate) fn fleche_en_svg(
     fleche: &Fleche,
     (vp, scale): (&Viewport, WorldScale),
@@ -383,6 +426,10 @@ pub(crate) fn fleche_en_svg(
             }
         }
     }
+    for [x, y, bx, by] in fleche.pointes(vp, scale).into_iter().flatten() {
+        let [x, y, bx, by] = [x, y, bx, by].map(|v| n(v as f32));
+        d.push_str(&format!(" M {x} {y} L {bx} {by}"));
+    }
     let (debut, fin) = (ecran(premier.depart()), ecran(dernier.arrivee()));
     let t = fleche.teintes;
     let degrade = svg.nom("degrade");
@@ -405,21 +452,6 @@ pub(crate) fn fleche_en_svg(
             n(largeur), n(opacite)
         ));
     }
-    let disque = |svg: &mut super::svg::Svg, centre: (f32, f32), contour| {
-        svg.poser(&format!(
-            r#"<circle cx="{}" cy="{}" r="{}" fill="{}" stroke="{}" stroke-width="{}"/>"#,
-            n(centre.0),
-            n(centre.1),
-            n(scale.world((sw * aspect::POINTE) as f32)),
-            hex(aspect::FOND_DE_LA_POINTE),
-            hex(contour),
-            n(scale.screen(aspect::CONTOUR as f32) * lecture)
-        ));
-    };
-    if fleche.double_sens {
-        disque(svg, debut, t.depart);
-    }
-    disque(svg, fin, t.arrivee);
 }
 
 mod itineraires;
@@ -437,6 +469,10 @@ mod tests;
 #[cfg(test)]
 #[path = "arrow/ancres_tests.rs"]
 mod ancres_tests;
+
+#[cfg(test)]
+#[path = "arrow/pointe_607_tests.rs"]
+mod pointe_607_tests;
 
 #[cfg(test)]
 #[path = "arrow/edition_tests.rs"]

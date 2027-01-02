@@ -118,25 +118,5 @@
    "--",
    "bug_183"
   ]
- },
- {
-  "nom": "187 — la pastille ne couvre plus l'écran (rayon minuscule)",
-  "fichier": "crates/glucose-core/src/arrow/aspect.rs",
-  "avant": "pub const POINTE: f64 = 1.5;",
-  "apres": "pub const POINTE: f64 = 1.5e-9;",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_183"
-  ]
  }
 ]

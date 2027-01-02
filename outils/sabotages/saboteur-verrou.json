@@ -68,5 +68,27 @@
    "python3",
    "outils/test_saboter.py"
   ]
+ },
+ {
+  "nom": "verrou : un commit emporte le sabotage",
+  "fichier": "outils/saboter.py",
+  "avant": "    rouvrir_git()\n    fermer_git()\n",
+  "apres": "    rouvrir_git()\n",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py",
+   "SaboteurInterrompu"
+  ]
+ },
+ {
+  "nom": "verrou : Git reste fermé après",
+  "fichier": "outils/saboter.py",
+  "avant": "        ecrire(chemin, texte)\n    rouvrir_git()\n",
+  "apres": "        ecrire(chemin, texte)\n",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py",
+   "SaboteurInterrompu"
+  ]
  }
 ]

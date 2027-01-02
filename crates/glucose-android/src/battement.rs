@@ -52,7 +52,7 @@ fn suivre() -> bool {
 }
 
 /// L'adresse de cette fonction du système, ou rien : celles-ci manquent aux Android d'avant.
-fn fonction(nom: &CStr) -> *mut c_void {
+pub(super) fn fonction(nom: &CStr) -> *mut c_void {
     // SAFETY: un nom fini par zéro, cherché dans les bibliothèques déjà chargées.
     unsafe { libc::dlsym(libc::RTLD_DEFAULT, nom.as_ptr()) }
 }
