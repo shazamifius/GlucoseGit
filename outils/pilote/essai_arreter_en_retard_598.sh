@@ -75,5 +75,7 @@ juge "$([ -n "$a1" ] && [ "$a1" = "$a2" ] && [[ $a2 < $b2 ]] && echo oui || echo
 trous() { noeuds A | grep -oE 'text: "m[0-9]{4}"' | grep -oE '[0-9]{4}' | sort -u | wc -l; }
 juge "$([ "$(trous)" = $((10#${a2:-999} - 999)) ] && echo oui || echo non)" "et il n'en manque aucun avant le dernier"
 B capture "$D/2-bob.png" moitie
+# Le dernier mot de A : « arrêté », et non « s'arrête… ».
+A capture "$D/2-fin.png" moitie
 grep -h "panicked" "$D"/*[12]/sortie.txt | head -5
 exit $faux
