@@ -25,9 +25,13 @@ pub(super) fn identite_d_instant() -> String {
     format!("charge-{instant}-{rang}")
 }
 
+/// **Au-delà, ce n'est pas un numéro que Glucose a donné** : un compteur qui avance d'un par nœud n'y arrive jamais, et un nom choisi
+/// ailleurs peut en porter n'importe lequel. Le croire ferait repartir le compteur de là.
+const DEMESURE: u64 = 1 << 53;
+
 /// Extrait le suffixe numérique d'un identifiant produit par `generate_id`.
 ///
-/// `"img-42"` → `Some(42)`, `"mirror-folder-7"` → `Some(7)`, `"main"` → `None`.
+/// `"img-42"` → `Some(42)`, `"mirror-folder-7"` → `Some(7)`, `"main"` → `None`, `"x-18446744073709551615"` → `None`.
 /// Un identifiant entièrement numérique (`"12"`) compte aussi : il entrerait en collision
 /// avec le préfixe vide.
 pub(crate) fn numeric_suffix(id: &str) -> Option<u64> {
@@ -36,7 +40,7 @@ pub(crate) fn numeric_suffix(id: &str) -> Option<u64> {
         Some((_, tail)) => tail,
         None => id,
     };
-    tail.parse::<u64>().ok()
+    tail.parse::<u64>().ok().filter(|n| *n < DEMESURE)
 }
 
 /// Plus grand suffixe numérique présent dans le projet.
@@ -92,12 +96,18 @@ impl Store {
     /// Produit un identifiant unique en O(1) (R-22).
     ///
     /// L'unicité repose sur l'INVARIANT ID-1 : `next_id` domine tous les suffixes déjà
-    /// présents. Il est rétabli par [`Store::resync_next_id`] à chaque injection de projet.
+    /// présents, sauf ceux qu'aucun compteur n'atteint ([`DEMESURE`]). Il est rétabli par [`Store::resync_next_id`] à chaque
+    /// injection de projet. Arrivé là, et là seulement, chaque nom se vérifie : aucun ne se redonne.
     pub fn generate_id(&mut self, prefix: &str) -> String {
-        self.next_id += 1;
-        match &self.participant {
-            Some(p) => format!("{prefix}-{p}-{}", self.next_id),
-            None => format!("{prefix}-{}", self.next_id),
+        loop {
+            self.next_id = self.next_id.checked_add(1).unwrap_or(1);
+            let neuf = match &self.participant {
+                Some(p) => format!("{prefix}-{p}-{}", self.next_id),
+                None => format!("{prefix}-{}", self.next_id),
+            };
+            if self.next_id < DEMESURE || !self.id_exists(&neuf) {
+                return neuf;
+            }
         }
     }
 
@@ -371,5 +381,74 @@ mod tests {
         s.retenir_l_id("sans-numero");
         s.retenir_l_id("vieux-3");
         assert_eq!(s.generate_id("x"), "x-16", "jamais en arrière");
+    }
+
+    /// 🐞 691 — **un nom choisi ailleurs ne dérègle pas la numérotation**, quel que soit son numéro : chaque nœud posé ensuite a un nom à
+    /// lui, dans cette session, puis dans le document rouvert ; l'histoire qui garde ce nom n'y change rien.
+    #[test]
+    fn nom_691_aucun_numero_ne_fait_redonner_un_nom() {
+        use crate::types::Annotation;
+        use std::collections::HashSet;
+        let numeros = [
+            u64::MAX,
+            u64::MAX - 1,
+            DEMESURE,
+            DEMESURE - 1,
+            DEMESURE - 2,
+            1 << 40,
+        ];
+        for n in numeros {
+            let mut s = Store::new("ids");
+            let b = s.project.active_board_id.clone();
+            let mut noms: HashSet<String> = HashSet::new();
+            let poser = |s: &mut Store, noms: &mut HashSet<String>, combien: usize| {
+                for _ in 0..combien {
+                    let id = s.generate_id("text");
+                    assert!(noms.insert(id.clone()), "{n} : « {id} » redonné");
+                    s.add_annotation(&b, Annotation::text(&id, 0.0, 0.0, &id));
+                }
+            };
+            poser(&mut s, &mut noms, 40);
+            let choisi = format!("text-{n}");
+            s.retenir_l_id(&choisi);
+            noms.insert(choisi.clone());
+            s.add_annotation("main", Annotation::text(&choisi, 0.0, 0.0, "d'ailleurs"));
+            poser(&mut s, &mut noms, 5);
+            // Rouvert : un document déjà touché repart comme un autre.
+            let garde = s.project.clone();
+            let mut s = Store::new("ids");
+            s.load_project(garde);
+            s.retenir_les_noms_donnes();
+            poser(&mut s, &mut noms, 5);
+            let la = s.project.boards[0].annotations.iter().map(|a| a.id());
+            assert_eq!(la.clone().count(), la.collect::<HashSet<_>>().len());
+        }
+    }
+
+    /// Ce que coûte un nom, dans un grand document : `cargo test -p glucose-core -- --ignored --nocapture nom_691_le_cout`.
+    #[test]
+    #[ignore = "un chiffre à lire"]
+    fn nom_691_le_cout_sur_trente_mille_noeuds() {
+        use crate::types::Annotation;
+        let mut s = Store::new("ids");
+        let notes = (0..30_000).map(|i| Annotation::text(format!("text-{i}"), 0.0, 0.0, "x"));
+        s.project.boards[0].annotations = notes.collect();
+        let debut = std::time::Instant::now();
+        s.resync_next_id();
+        let relu = debut.elapsed();
+        let debut = std::time::Instant::now();
+        for _ in 0..10_000 {
+            std::hint::black_box(s.generate_id("text"));
+        }
+        let noms = debut.elapsed() / 10_000;
+        s.next_id = DEMESURE;
+        let debut = std::time::Instant::now();
+        for _ in 0..100 {
+            std::hint::black_box(s.generate_id("text"));
+        }
+        println!(
+            "relire : {relu:?} ; un nom : {noms:?} ; un nom, démesuré : {:?}",
+            debut.elapsed() / 100
+        );
     }
 }
