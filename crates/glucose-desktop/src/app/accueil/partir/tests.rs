@@ -139,3 +139,20 @@ fn accueil_606_dans_la_neuve_il_dit_ce_qui_est_a_l_ecran() {
         assert_eq!(carte(&app), None);
     }
 }
+
+/// **Lire n'est pas écrire** (🐞 674) : un vieux texte ouvert puis refermé tel quel laisse la carte où elle est. Un mot de plus, elle part.
+#[test]
+fn accueil_674_lire_un_texte_ne_la_fait_pas_partir() {
+    for ecrit in [false, true] {
+        let mut app = GlucoseApp::new();
+        let b = app.store.project.active_board_id.clone();
+        app.store
+            .add_annotation(&b, Annotation::text("vieux", 2_000.0, 0.0, "une idée"));
+        app.start_text_edit("vieux".into(), "une idée".into());
+        if ecrit {
+            app.editing_session.as_mut().expect("on écrit").buffer = "une idée de plus".into();
+        }
+        app.commit_editing();
+        assert_eq!(carte(&app).is_some(), !ecrit, "écrit : {ecrit}");
+    }
+}

@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "674 — lire un texte fait partir l'accueil",
+  "fichier": "crates/glucose-desktop/src/app/accueil/partir.rs",
+  "avant": "        if !self.la_saisie_a_ecrit() {\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_674"
+  ]
+ }
+]

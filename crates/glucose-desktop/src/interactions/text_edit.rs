@@ -129,6 +129,11 @@ impl GlucoseApp {
         self.pas_de_la_saisie(id);
     }
 
+    /// Cette saisie a changé quelque chose à ce que le document disait à son ouverture.
+    pub(crate) fn la_saisie_a_ecrit(&self) -> bool {
+        self.poussee.a_ecrit
+    }
+
     /// Valide et persiste le texte édité dans le store.
     ///
     /// La saisie entière est **une** entrée d'undo (fiche 09 § 2.2) : `begin_live_edit`

@@ -46,6 +46,10 @@ fn intacte(tableau: &Board) -> Option<&Annotation> {
 impl GlucoseApp {
     /// **Une idée vient de s'écrire** : la carte s'en va, dans le geste ouvert.
     pub(crate) fn laisser_la_place(&mut self, tableau: &str, ecrite: &TextEditSession) {
+        // Lu et refermé, rien n'est écrit : elle n'a pas à partir, ni chez les autres (🐞 674).
+        if !self.la_saisie_a_ecrit() {
+            return;
+        }
         let dit = ecrite.buffer.trim();
         if ecrite.ann_id == BIENVENUE || dit.is_empty() || DE_NAISSANCE.contains(&dit) {
             return;
