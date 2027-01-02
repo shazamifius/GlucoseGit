@@ -88,23 +88,30 @@ impl GlucoseApp {
             let boite = s.project.annotation(tableau, &id)?.rect()?;
             Some((boite.left, boite.top))
         };
-        let Some(vue) = (self.store.active_board())
-            .filter(|b| b.id == ici)
-            .map(|b| b.viewport)
-        else {
+        if self.store.project.active_board_id != ici {
             return;
-        };
+        }
+        // De loin, il s'en était approché : il écrit à cette échelle-ci, et c'est l'autre qu'il connaît.
+        let (vue, approchee) = (self.vue_de_la_frappe(), self.la_vue_est_a_nous());
         let neuve = place(&self.store, &la);
         if self.store.try_set_active_board_id(la.clone()).is_err() {
             return;
         }
         self.vol.poser();
+        // Ce départ-ci se retient plus bas, une seule fois.
+        self.vol.prendre_le_depart();
         self.fermer_le_pas_de_la_camera();
+        let mut connue = None;
         if let (Some(avant), Some((x, y))) = (self.poussee.place, neuve) {
-            let (ex, ey) = vue.vers_l_ecran(avant);
-            let (x, y) = (ex - x * vue.scale, ey - y * vue.scale);
-            self.store.set_viewport(&la, Viewport { x, y, ..vue });
+            let y_est = |v: Viewport| {
+                let (ex, ey) = v.vers_l_ecran(avant);
+                let (x, y) = (ex - x * v.scale, ey - y * v.scale);
+                Viewport { x, y, ..v }
+            };
+            self.store.set_viewport(&la, y_est(vue));
+            connue = self.l_aller_suit_le_bloc(approchee, y_est);
         }
+        let vue = connue.unwrap_or(vue);
         let tableau = ici.to_string();
         self.store.histoire_de_la_vue.noter(Lieu { tableau, vue });
         self.poussee.place = neuve;
