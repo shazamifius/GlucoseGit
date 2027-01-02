@@ -7,7 +7,10 @@
 //! * **une icône sans mot** (fiche 600) : tenue, elle dit son nom ; levée, elle fait ce qu'elle dit. La souris apprend ce nom en
 //!   s'arrêtant, le doigt n'a pas de survol ;
 //! * **une liste qui ne montre pas tout** (🐞 422, [`liste`]) : de haut en bas, elle défile ; levé sur place, la rangée est
-//!   pressée. La molette les faisait toutes défiler, le doigt aucune : il pressait la rangée où il se posait.
+//!   pressée. La molette les faisait toutes défiler, le doigt aucune : il pressait la rangée où il se posait ;
+//! * **un bouton** (🐞 625, [`bouton`]) : la rangée du bas, une feuille, un menu, la barre d'un choix, un message. Il agit quand le doigt
+//!   se lève dessus, sans avoir glissé : un pouce posé sur « Supprimer » pour faire défiler supprimait.
+//!
 //!
 //! Annulé tant qu'il attend, l'appui n'a jamais eu lieu. Un doigt posé ailleurs n'attend pas.
 
@@ -18,6 +21,7 @@ use crate::ui::nom_du_bouton::muet_sous;
 use std::time::{Duration, Instant};
 use winit::event::TouchPhase;
 
+mod bouton;
 mod liste;
 
 /// **Combien de temps un doigt parti de côté attend son annulation.** Android l'envoie avec le
@@ -32,12 +36,13 @@ struct Sous {
     icone: bool,
     bord: bool,
     liste: bool,
+    bouton: bool,
 }
 
 impl Sous {
     /// Se poser, ici, c'est presser quelque chose.
     fn se_presse(self) -> bool {
-        self.icone || self.liste
+        self.icone || self.liste || self.bouton
     }
 }
 
@@ -99,6 +104,7 @@ impl GlucoseApp {
             bord: self.au_bord(ici),
             // La barre passe devant les panneaux : une icône n'est jamais dans une liste.
             liste: !icone && self.une_liste_defile_sous(ici),
+            bouton: self.un_bouton_attend_sous(ici),
         }
     }
 
@@ -135,6 +141,7 @@ impl GlucoseApp {
             (Etat::DeCote(depuis), _) if depuis.elapsed() <= ANNULATION => {
                 phase == TouchPhase::Moved || self.oublier_l_attente()
             }
+            (Etat::DeCote(_), _) if a.sous.bouton => self.oublier_l_attente(),
             (Etat::DeCote(_), _) => {
                 self.rendre_le_doigt(a);
                 self.bouger_un_doigt(a.id, ici);
@@ -163,6 +170,8 @@ impl GlucoseApp {
             Sous { bord: true, .. } if de_cote => {
                 self.changer_l_attente(a, Etat::DeCote(Instant::now()));
             }
+            // Parti d'un bouton, il ne le presse plus.
+            Sous { bouton: true, .. } => self.changer_l_attente(a, Etat::Rien),
             _ => {
                 self.rendre_le_doigt(a);
                 return false;
@@ -236,7 +245,7 @@ impl GlucoseApp {
     /// document de la palette, lui, se gère d'un appui long : le doigt lui est rendu. Rend `true` si l'attente continue.
     pub(super) fn la_rangee_tenue_attend(&mut self) -> bool {
         let tenue = self.toucher.attente_du_doigt;
-        let Some(a) = tenue.filter(|a| a.sous.liste) else {
+        let Some(a) = tenue.filter(|a| a.sous.liste || a.sous.bouton) else {
             return false;
         };
         if !self.une_rangee_se_tient_sous(a.depart) {

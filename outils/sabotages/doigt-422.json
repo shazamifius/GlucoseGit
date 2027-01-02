@@ -22,8 +22,8 @@
  {
   "nom": "422 — une liste presse dès l'appui",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "        self.icone || self.liste\n",
-  "apres": "        self.icone\n",
+  "avant": "self.icone || self.liste || self.bouton\n",
+  "apres": "self.icone || self.bouton\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
