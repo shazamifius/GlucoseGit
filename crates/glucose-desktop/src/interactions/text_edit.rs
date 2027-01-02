@@ -165,6 +165,7 @@ impl GlucoseApp {
             self.store.remove_annotations(&board, &[&session.ann_id]);
         } else {
             self.ecrire_la_saisie(&session.ann_id, &session.buffer);
+            self.laisser_la_place(&board, &session);
         }
         self.store
             .end_live_edit_etiquete(self.etiquette_de_la_saisie());
