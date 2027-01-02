@@ -22,6 +22,7 @@ use crate::commandes::dire::{raccourci_a_montrer, selon_la_main};
 use crate::ui::question::{Champ, Famille, Precision, Question, Reponse, Suite};
 
 pub(crate) mod chercher;
+mod conseiller;
 mod defiler;
 mod epingler;
 mod interface;
@@ -36,6 +37,8 @@ pub struct Etat {
     pub filtre: String,
     pub debut: usize,
     pub choisie: usize,
+    /// Les flèches l'ont mise en évidence, pas le défilement ni le filtre.
+    pub a_la_main: bool,
     /// Ce que la commande choisie devient : lancée, ou celle dont on change le raccourci.
     pub but: But,
     /// Ce que la recherche a trouvé pour ce filtre (`Ctrl+F`, fiche 89) : vide pour les commandes.
@@ -210,7 +213,7 @@ impl GlucoseApp {
             etat.trouves = self.chercher_dans_le_document(&ecrit).into();
             etat.fonctions = self.fonctions_a_dire(&ecrit);
         }
-        (etat.filtre, etat.debut, etat.choisie) = (ecrit, 0, 0);
+        (etat.filtre, etat.debut, etat.choisie, etat.a_la_main) = (ecrit, 0, 0, false);
         self.poser_la_palette(etat);
     }
 
@@ -250,7 +253,7 @@ impl GlucoseApp {
             q.choisis = Some(choisis);
             q.titre = titre;
             q.choix = choix;
-            q.focus = focus;
+            (q.focus, q.defilee) = (focus, false);
             q.precisions = precisions;
             if let Some(dit) = dit {
                 q.texte = dit;
@@ -326,8 +329,12 @@ impl GlucoseApp {
                 Reponse::Defiler(fenetre as isize),
             ));
         }
-        let focus = premiere + etat.choisie.saturating_sub(etat.debut);
-        let mut focus = focus.min(rangees.len().saturating_sub(1));
+        let mut focus = match self.a_conseiller(etat) {
+            Some(i) => {
+                (premiere + i.saturating_sub(etat.debut)).min(rangees.len().saturating_sub(1))
+            }
+            None => rangees.len(),
+        };
         // Au téléphone, aucun sélecteur ne voit plus loin que les documents de Glucose ; et le
         // geste retour n'est pas le seul moyen d'en sortir (DOCUMENTS-1).
         if etat.but == But::Ouvrir && !etat.serree {

@@ -433,6 +433,19 @@ impl Commande {
         )
     }
 
+    /// **Elle retire ou jette** (🐞 657) : la palette ne la conseille pas tant qu'on ne l'a ni nommée, ni choisie soi-même.
+    pub fn retire(self) -> bool {
+        matches!(
+            self,
+            Commande::JeterLeDocument
+                | Commande::Barre(barre::Barre::SupprimerLOnglet)
+                | Commande::Supprimer
+                | Commande::Couper
+                | Commande::RemplacerParLImage
+                | Commande::OublierLesAgents
+        )
+    }
+
     /// Ce qui lit le document qu'on voit sans rien y changer : se fait sur le passé regardé comme au présent.
     pub fn choisit_ou_copie(self) -> bool {
         matches!(self, Commande::Copier | Commande::ToutChoisir)

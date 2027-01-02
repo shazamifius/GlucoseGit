@@ -159,6 +159,7 @@ impl GlucoseApp {
                 ("Retirer de la liste".into(), Reponse::Oui),
                 ("Annuler".into(), Reponse::Annuler),
             ],
+            focus: 1,
             ..Default::default()
         };
         self.demander(question, Suite::Oublier(chemin.to_path_buf()));

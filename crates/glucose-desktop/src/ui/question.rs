@@ -336,6 +336,9 @@ pub struct Question {
     /// **Personne ne l'a demandée** (🐞 433) : elle s'ouvre sans réponse en évidence, et Entrée n'y fait rien tant qu'on
     /// n'en a pas choisi une. Un accord est un geste voulu, jamais la fin d'une phrase tapée pendant qu'elle arrivait.
     pub venue_seule: bool,
+    /// **On vient d'en montrer d'autres réponses, du doigt** (🐞 657) : la première qui paraît n'est pas choisie pour autant. Rien
+    /// n'est encadré jusqu'aux flèches.
+    pub defilee: bool,
     /// **Ce que certaines réponses disent de plus**, à droite de leur nom (RECENTS-1) : le dossier
     /// et l'âge d'un document, en rouge s'il est introuvable.
     pub precisions: Vec<(Reponse, Precision)>,

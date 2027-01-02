@@ -226,7 +226,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         coller,
         pastilles,
         focus: (m.montrees.iter())
-            .position(|m| *m == Montree::Choix(q.focus) && !q.venue_seule)
+            .position(|m| *m == Montree::Choix(q.focus) && !q.venue_seule && !q.defilee)
             .unwrap_or(usize::MAX),
         precisions: q.precisions.clone(),
         interrupteurs: q.interrupteurs.clone(),

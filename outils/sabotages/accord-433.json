@@ -2,8 +2,8 @@
  {
   "nom": "433 : Entrée répond à une question que personne n'a demandée",
   "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
-  "avant": "q.choix.get(q.focus).filter(|_| !q.venue_seule)",
-  "apres": "q.choix.get(q.focus)",
+  "avant": ".filter(|_| !q.venue_seule && !q.defilee)",
+  "apres": ".filter(|_| !q.defilee)",
   "cmd": [
    "cargo",
    "test",

@@ -150,7 +150,9 @@ impl GlucoseApp {
                 deplacer_le_focus(question, -1);
             }
             Key::Named(NamedKey::Enter) => {
-                let retenue = evidence_retenue(question) || question.venue_seule;
+                // Rien d'encadré : Entrée n'a rien à donner (🐞 657).
+                let rien = question.focus >= question.choix.len() || question.defilee;
+                let retenue = evidence_retenue(question) || question.venue_seule || rien;
                 if self.lire_avant_d_accorder() {
                     return true;
                 }

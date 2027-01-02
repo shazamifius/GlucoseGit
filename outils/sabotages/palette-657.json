@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "657 — défiler encadre ce qui jette",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/conseiller.rs",
+  "avant": "                !c.retire() || (",
+  "apres": "                true || (",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_657"
+  ]
+ },
+ {
+  "nom": "657 — la nommer ne suffit plus",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/conseiller.rs",
+  "avant": "starts_with(&filtre))",
+  "apres": "starts_with(\"§\"))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_657"
+  ]
+ },
+ {
+  "nom": "657 — les flèches la sautent",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
+  "avant": "        etat.a_la_main = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_657"
+  ]
+ },
+ {
+  "nom": "657 — rien d'encadré, et Entrée ferme",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "question.venue_seule || rien;",
+  "apres": "question.venue_seule;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_657"
+  ]
+ },
+ {
+  "nom": "657 — « Les agents » conseille d'autoriser",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "            focus: choix.len() - 1,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_657"
+  ]
+ },
+ {
+  "nom": "657 — ce qui paraît sous le doigt s'encadre",
+  "fichier": "crates/glucose-desktop/src/interactions/question/lire.rs",
+  "avant": "(question.focus, question.defilee) = (rang, true)",
+  "apres": "(question.focus, question.defilee) = (rang, false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_657"
+  ]
+ }
+]
