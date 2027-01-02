@@ -52,7 +52,11 @@ demarrer A a2
 juge "$(attendre a_tout B)" "A revenu, B reçoit le document entier"; juge "$(a_tout A && echo oui || echo non)" "et A a toujours le sien"
 A porte poser-texte id=apres x=0 y=-400 texte="ecrit apres" > /dev/null
 juge "$(attendre a_le B 'ecrit apres')" "ce qu'A écrit ensuite arrive chez B"
-A touche Escape; sleep 0.5; collaborer A 4; sleep 1.2; A touche Tab; sleep 0.3; A touche Return; sleep 3; A capture "$D/3-arrete.png" moitie
+# Rien de choisi ni d'ouvert d'abord : sinon « Entrée » écrit dans le bloc. Et chaque pas se voit.
+A touche Escape; sleep 0.5; A touche Escape; sleep 0.5; A capture "$D/3a-avant.png" moitie
+A ctrlmaj p; sleep 1.5; A taper collaborer; sleep 1.5; A capture "$D/3b-palette.png" moitie; A touche Return; sleep 2; A capture "$D/3c-fenetre.png" moitie
+for _ in 1 2 3 4; do A touche Tab; sleep 0.4; done; A touche Return; sleep 2; A capture "$D/3d-question.png" moitie
+A touche Tab; sleep 0.4; A touche Return; sleep 3; A capture "$D/3-arrete.png" moitie
 A porte poser-texte id=seul x=0 y=-600 texte="apres larret" > /dev/null; sleep 3
 juge "$(a_le B 'apres larret' && echo non || echo oui)" "arrêté, B ne reçoit plus rien"; B capture "$D/3-bob.png" moitie
 grep -h "panicked" "$D"/*[12]/sortie.txt | head -5
