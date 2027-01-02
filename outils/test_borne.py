@@ -186,7 +186,8 @@ class Borne(unittest.TestCase):
             self.assertEqual(self.borner("true", *commande).returncode, 0)
             self.assertIsNone(jour.poll(), commande)
         for commande in (["bash", "outils/suite.sh"], ["cargo", "run", "--example", "x"],
-                         ["cargo", "build", "--example", "bench_frappe"], []):
+                         ["cargo", "build", "--example", "bench_frappe"],
+                         ["cargo", "test", "-p", "x", "--", "banc_du_zoom"], []):
             self.borner("true", *commande)
             self.assertIsNotNone(jour.poll(), commande)
             jour = self.nuit("nuit.py", "jour")
@@ -210,7 +211,7 @@ class Borne(unittest.TestCase):
         trace = self.chemin("trace")
         ecrit = f"echo debut-$0 >> {trace}; sleep 1; echo fin-$0 >> {trace}"
         premiere = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "bash", "-c", ecrit, "ici"],
-                                    env=self.env, stderr=subprocess.DEVNULL)
+                                    cwd=self.racine, env=self.env, stderr=subprocess.DEVNULL)
         while not os.path.exists(trace):
             time.sleep(0.02)
         seconde = subprocess.run(["bash", os.path.join(copie, "a/outils/borne.sh"), "bash", "-c", ecrit, "la"],
