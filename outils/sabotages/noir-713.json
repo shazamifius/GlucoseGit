@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "713 — une taille redite pose un tampon noir",
+  "fichier": "crates/glucose-desktop/src/app/fenetre.rs",
+  "avant": "        if let Some(pave) = &mut self.toucher.pave {\n            pave.cadrer(largeur, hauteur);",
+  "apres": "        self.pixmap = Pixmap::new(largeur, hauteur);\n        if let Some(pave) = &mut self.toucher.pave {\n            pave.cadrer(largeur, hauteur);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_713"
+  ]
+ },
+ {
+  "nom": "713 — un tampon neuf passe pour l'image d'avant",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "            self.pixmap = Pixmap::new(largeur, hauteur);\n        }\n        ne",
+  "apres": "            self.pixmap = Pixmap::new(largeur, hauteur);\n        }\n        false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_713"
+  ]
+ }
+]

@@ -514,19 +514,13 @@ impl GlucoseApp {
                 }
             }
 
-            let need_new_pixmap = match &self.pixmap {
-                Some(p) => p.width() != width || p.height() != height,
-                None => true,
-            };
-            if need_new_pixmap {
-                self.pixmap = Pixmap::new(width, height);
-            }
+            let ne = self.faire_naitre_le_tampon((width, height));
 
             // La camera bouge ICI, une seule fois par image, et jamais dans l'evenement :
             // c'est ce qui fait qu'une diagonale est une diagonale et non un escalier.
             self.bouger_la_camera(width, height);
 
-            let tampon_neuf = need_new_pixmap | self.accorder_le_tampon_reduit(width, height);
+            let tampon_neuf = ne | self.accorder_le_tampon_reduit(width, height);
             // Un `Ctrl+B` qui attend ses originaux, un rangement qui attend ses couleurs, les
             // redemandent ou s'appliquent (ETAGES-1, ORDONNER-2) — avant la peinture, pour que
             // ce qu'ils changent se voie ici.

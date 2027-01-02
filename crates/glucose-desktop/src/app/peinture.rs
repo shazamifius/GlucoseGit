@@ -117,14 +117,24 @@ impl GlucoseApp {
         (sonder || !sale.est_propre()).then_some(sale)
     }
 
+    /// **Le tampon de cette taille**, et s'il vient de naître : neuf, il est noir, et l'image s'y peint entière. Il ne naît qu'ici. Une
+    /// fenêtre qui s'ouvre ou change de taille en posait un autre, que la sonde prenait pour l'image d'avant : sans carte
+    /// graphique, l'écran restait noir jusqu'au premier geste (🐞 713).
+    pub(super) fn faire_naitre_le_tampon(&mut self, (largeur, hauteur): (u32, u32)) -> bool {
+        let ne =
+            (self.pixmap.as_ref()).is_none_or(|p| (p.width(), p.height()) != (largeur, hauteur));
+        if ne {
+            self.pixmap = Pixmap::new(largeur, hauteur);
+        }
+        ne
+    }
+
     /// **Une image de l'application, sans fenêtre** : ce que `redraw` peint, par la voie
     /// processeur, sur un tampon de cette taille. Pour les épreuves qui doivent faire passer
     /// le temps comme l'application le fait — image après image —, et pour les aperçus hors
     /// écran qui doivent montrer les panneaux (`examples/apercu_telephone.rs`).
     pub fn une_image_sans_fenetre(&mut self, (largeur, hauteur): (u32, u32)) {
-        if self.pixmap.is_none() {
-            self.pixmap = Pixmap::new(largeur, hauteur);
-        }
+        self.faire_naitre_le_tampon((largeur, hauteur));
         // Une image entière, par définition.
         self.tout_repeindre();
         self.poursuivre_les_attentes();
