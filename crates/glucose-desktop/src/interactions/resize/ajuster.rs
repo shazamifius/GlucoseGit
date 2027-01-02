@@ -9,9 +9,9 @@ use glucose_core::types::Annotation;
 impl GlucoseApp {
     /// TEXT-FIT-1 à l'ouverture d'un document : chaque carte de texte reçoit la hauteur de
     /// son texte. C'est une normalisation de chargement, pas une action de l'utilisateur —
-    /// elle n'entre pas dans la pile d'undo, que `load_project` vient de vider.
-    pub fn fit_all_text_cards(&mut self) {
-        ajuster_les_cartes(&mut self.store.project.boards, &self.renderer);
+    /// elle n'entre pas dans la pile d'undo, que `load_project` vient de vider. Rend si l'une a changé.
+    pub fn fit_all_text_cards(&mut self) -> bool {
+        ajuster_les_cartes(&mut self.store.project.boards, &self.renderer)
     }
 }
 
@@ -23,9 +23,15 @@ impl GlucoseApp {
 /// **Chaque mesure est retenue** ([`crate::renderer::card::MisesEnPage::besoin`], 🐞 206) : le
 /// premier ordre d'un agent et la première copie de secours redemandent celle de tous les textes, et
 /// la refaisaient sur le fil de l'interface.
-pub(crate) fn ajuster_les_cartes(boards: &mut [glucose_core::types::Board], renderer: &Renderer) {
+///
+/// Rend si une carte a changé : sa largeur absente, sa hauteur. Une membrane ne grandit que derrière un texte qui grandit.
+pub(crate) fn ajuster_les_cartes(
+    boards: &mut [glucose_core::types::Board],
+    renderer: &Renderer,
+) -> bool {
     use glucose_core::store::pousser::{hauteur_montree, murs_du_tableau, pousser_dans_le_tableau};
     let polices = (&renderer.typography, &renderer.math);
+    let mut change = false;
     for board in boards {
         let mut grandies = Vec::new();
         // Les murs du dessin (🐞 202) : sans eux, la carte rouverte traversait la photo verrouillée
@@ -45,6 +51,7 @@ pub(crate) fn ajuster_les_cartes(boards: &mut [glucose_core::types::Board], rend
                 continue;
             };
             let w = width.unwrap_or(glucose_core::types::DEFAULT_TEXT_CARD_WIDTH);
+            change |= width.is_none();
             *width = Some(w);
             // Au chargement aussi, la hauteur écrite dans le fichier est un plancher :
             // écraser détruirait à l'ouverture ce que l'utilisateur avait tiré en fermant.
@@ -55,6 +62,7 @@ pub(crate) fn ajuster_les_cartes(boards: &mut [glucose_core::types::Board], rend
             // l'humain voit.
             let boite = glucose_core::geometry::Rect::new(*x, *y, w, ecrite.unwrap_or(0.0));
             let montree = hauteur_montree(boite, fit, &murs);
+            change |= ecrite != Some(montree);
             *height = Some(montree);
             // Une hauteur écrite que le texte dépasse : une mise en page neuve l'a fait grandir.
             if ecrite.is_some_and(|h| montree > h) {
@@ -65,6 +73,7 @@ pub(crate) fn ajuster_les_cartes(boards: &mut [glucose_core::types::Board], rend
             pousser_dans_le_tableau(board, &id, bas);
         }
     }
+    change
 }
 
 #[cfg(test)]

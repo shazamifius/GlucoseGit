@@ -25,6 +25,7 @@ fn ligne(chemin: &Path) -> Document {
         sorte: Sorte::Recent,
         touche: Some(UNIX_EPOCH),
         epingle: false,
+        pas_envoye: None,
     }
 }
 

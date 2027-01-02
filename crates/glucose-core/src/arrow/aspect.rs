@@ -53,16 +53,18 @@ pub const OPACITE_DU_HALO: f32 = 0.18;
 pub const OPACITE_DU_HALO_SELECTIONNE: f32 = 0.45;
 /// L'opacité du trait (`strokeOpacity={0.92}`).
 pub const OPACITE_DU_TRAIT: f32 = 0.92;
-/// Le rayon de la pastille terminale, en multiples de l'épaisseur, en unités du monde
-/// (`r={sw * 1.5}`).
-pub const POINTE: f64 = 1.5;
+/// **La pointe** (🐞 607) : la longueur de ses deux traits, en multiples de l'épaisseur, en unités du monde. Tauri finissait une flèche
+/// par un petit rond, qui ne dit pas où elle va.
+pub const POINTE: f64 = 6.0;
+/// De loin, elle ne descend pas sous cette longueur, en pixels d'écran, ni sous trois fois la largeur du trait.
+pub const POINTE_AU_MOINS: f64 = 9.0;
+pub const POINTE_EN_TRAITS: f64 = 3.0;
+/// Ni plus que cette part du dernier morceau : une flèche courte reste une flèche.
+pub const POINTE_AU_PLUS: f64 = 0.5;
 /// Le rayon des bouts d'une flèche sélectionnée, en multiples de l'épaisseur (`r={sw * 2.5}`).
 pub const BOUT_SELECTIONNE: f64 = 2.5;
 /// Le contour des disques, en pixels d'écran (`strokeWidth={2}`, `non-scaling-stroke`).
 pub const CONTOUR: f64 = 2.0;
-/// Le fond de la pastille terminale (`fill="#111"`).
-pub const FOND_DE_LA_POINTE: Rgb = (0x11, 0x11, 0x11);
-
 /// Les trois couleurs du dégradé d'une flèche.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Teintes {

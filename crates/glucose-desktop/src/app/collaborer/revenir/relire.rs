@@ -179,6 +179,8 @@ mod tests {
             trouvee: String::new(),
             a_reconnaitre: false,
             refuse: false,
+            inachevee: false,
+            a_redonner: None,
             base: None,
             gestes: Arc::default(),
             arrivees: Vec::new(),

@@ -23,9 +23,10 @@
 //! Un document nommé est en sûreté sur le disque, et `Ctrl+O` le rouvre. Un brouillon n'a que
 //! le lancement pour reparaître : si un document plus récent passait devant lui, il attendait
 //! dans son dossier sans que rien ne le dise, lancement après lancement. Le plus récent des
-//! brouillons se rouvre donc **avant** tout document, et le compte rendu dit combien d'autres
-//! attendent encore ; chacun reparaît à son tour.
+//! brouillons se rouvre donc **avant** tout document ; les autres se rangent parmi les documents ([`anciens`]), ou attendent leur
+//! tour, et le compte rendu le dit.
 
+mod anciens;
 mod liberes;
 pub mod seconde;
 pub mod tombe;
@@ -77,6 +78,8 @@ impl GlucoseApp {
     /// rendu le dit : rien n'attend en silence.
     pub fn retrouver_le_travail(&mut self, demande: Option<PathBuf>) {
         let mut attentes = ce_qui_attend(&self.disque.brouillons);
+        // Celui qu'un document demandé devance n'est pas ancien : il revient au prochain lancement.
+        let mut devances = 0;
         let (premier, tombe) = match demande {
             // Demandé de la main : il s'ouvre, tombé ou non.
             Some(_) => (attentes.premier, None),
@@ -85,11 +88,11 @@ impl GlucoseApp {
         attentes.premier = premier;
         if let Some(chemin) = demande {
             let devance = attentes.premier.replace(Interrompu::Document(chemin));
-            attentes.autres_brouillons +=
-                usize::from(matches!(devance, Some(Interrompu::Brouillon(_))));
+            devances = usize::from(matches!(devance, Some(Interrompu::Brouillon(_))));
         }
         let trouve = liberes::Trouve {
-            brouillons: attentes.autres_brouillons
+            brouillons: attentes.autres_brouillons.len()
+                + devances
                 + usize::from(matches!(attentes.premier, Some(Interrompu::Brouillon(_)))),
             tenus: attentes.tenus.len(),
             octets: attentes.octets,
@@ -99,15 +102,9 @@ impl GlucoseApp {
         self.noter_la_reprise(rouvert, trouve, chemin.as_deref());
         // LIBERE-1 : un brouillon qu'un autre Glucose tient encore est attendu.
         self.attendre_les_brouillons_tenus(attentes.tenus);
-        match attentes.autres_brouillons {
-            0 => {}
-            1 => {
-                dit.push("un autre brouillon attend : il se rouvrira au prochain lancement".into())
-            }
-            n => dit.push(format!(
-                "{n} autres brouillons attendent : ils se rouvriront aux prochains lancements"
-            )),
-        }
+        let anciens = &attentes.autres_brouillons;
+        let ranges = self.ranger_les_anciens(anciens);
+        dit.extend(anciens::dire(ranges, anciens.len() - ranges + devances));
         for (rang, (fichier, saisie)) in attentes.orphelines.into_iter().enumerate() {
             self.rendre_dans_une_carte_neuve(&saisie.texte, rang);
             let nom = Path::new(&saisie.document).file_name().map_or_else(
@@ -228,8 +225,8 @@ impl GlucoseApp {
     fn ouvrir_un_brouillon(&mut self, chemin: &Path) -> Result<String, String> {
         self.rendre_ce_qui_attendait(chemin);
         let f = std::fs::File::open(chemin).map_err(|e| e.to_string())?;
-        let ouvert = (self.lire_et_accorder(chemin, f)).map_err(|e| e.to_string())?;
-        let adoption = self.adopter_un_ouvert(&ouvert, chemin.to_path_buf());
+        let mut ouvert = (self.lire_et_accorder(chemin, f)).map_err(|e| e.to_string())?;
+        let adoption = self.adopter_un_ouvert(&mut ouvert, chemin.to_path_buf());
         // Le même brouillon, rouvert : la même identité (fiche 80).
         self.store.identite = chemin.display().to_string();
         self.disque.recenseur.connaitre(chemin);
@@ -270,8 +267,8 @@ impl GlucoseApp {
 struct Attentes {
     /// Ce qui se rouvre : le plus récent des brouillons, sinon le plus récent des documents.
     premier: Option<Interrompu>,
-    /// Les autres brouillons qu'aucune fenêtre ne tient : ils reparaîtront à leur tour.
-    autres_brouillons: usize,
+    /// Les autres brouillons qu'aucune fenêtre ne tient, chacun avec le jour où il s'est écrit.
+    autres_brouillons: Vec<(SystemTime, PathBuf)>,
     /// Les textes en cours dont le document est introuvable (FRAPPE-1).
     orphelines: Vec<(PathBuf, Saisie)>,
     /// Ceux qui ne se lisent plus, mis de côté (🐞 454).
@@ -343,16 +340,15 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
         }
     }
     documents.extend(dernier_document(dossier));
-    let autres_brouillons = brouillons.len().saturating_sub(1);
-    let plus_recent =
-        |l: Vec<(SystemTime, PathBuf)>| l.into_iter().max_by_key(|(date, _)| *date).map(|(_, p)| p);
-    let premier = match plus_recent(brouillons) {
-        Some(b) => Some(Interrompu::Brouillon(b)),
-        None => plus_recent(documents).map(Interrompu::Document),
+    brouillons.sort_by_key(|(date, _)| *date);
+    let premier = match brouillons.pop() {
+        Some((_, b)) => Some(Interrompu::Brouillon(b)),
+        None => (documents.into_iter().max_by_key(|(date, _)| *date))
+            .map(|(_, d)| Interrompu::Document(d)),
     };
     Attentes {
         premier,
-        autres_brouillons,
+        autres_brouillons: brouillons,
         orphelines,
         illisibles,
         absents,

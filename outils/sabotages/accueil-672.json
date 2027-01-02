@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "672 — la carte d'accueil récrite passe pour vide",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/vide.rs",
+  "avant": "(id == BIENVENUE && de_glucose(text))",
+  "apres": "id == BIENVENUE",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_672"
+  ]
+ },
+ {
+  "nom": "672 — ses mots ne nomment pas le document",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": "&& !de_glucose(l))?",
+  "apres": ")?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "672 — la carte d'accueil intacte se garde pour rien",
+  "fichier": "crates/glucose-desktop/src/mots_d_accueil.rs",
+  "avant": "    ses_textes().contains(&dit)\n",
+  "apres": "    ses_textes().contains(&dit) && dit.is_empty()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_672"
+  ]
+ }
+]

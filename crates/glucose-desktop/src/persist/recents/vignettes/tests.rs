@@ -169,6 +169,7 @@ fn recents_3_la_vignette_suit_s_efface_et_ne_s_entasse_pas() {
         sorte,
         touche: None,
         epingle: false,
+        pas_envoye: None,
     };
     relancer(&mut v);
     v.ranger(&[

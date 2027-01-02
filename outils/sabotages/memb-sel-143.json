@@ -32,8 +32,8 @@
  {
   "nom": "MEMB-SEL-1 — un clic dans son vide ne la choisit pas",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "            if let Some(top) = vise {\n                self.choisir_au_clic(&top, sens);\n            }\n",
-  "apres": "            let _ = (vise, sens);\n",
+  "avant": "            } else if let Some(top) = cadre.vise {\n                self.choisir_au_clic(&top, sens);\n            }\n",
+  "apres": "            }\n",
   "cmd": [
    "cargo",
    "test",

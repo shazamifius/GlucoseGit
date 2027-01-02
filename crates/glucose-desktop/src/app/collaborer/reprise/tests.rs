@@ -192,6 +192,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         intact: false,
         trace: souvenir(&d, &chemin).and_then(|s| s.trace),
         vu: vu_a(2, &souvenir(&d, &chemin).unwrap()),
+        attendaient: Some(0),
         ..Souvenir::default()
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
@@ -209,7 +210,13 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     assert_ne!(cp.qui.marque, "a1b2", "une marque neuve");
     assert_eq!(cp.borne.retenue, 2);
     assert!(relance.store.partage.is_none(), "pas avant la salle");
-    assert_eq!(souvenir(&d, &chemin), Some(attendu));
+    // Rouvert, Glucose peut être tué : ce qui attend ne se sait plus.
+    let ouvert = Souvenir {
+        attendaient: None,
+        ouvert: true,
+        ..attendu
+    };
+    assert_eq!(souvenir(&d, &chemin), Some(ouvert));
 }
 
 /// **Après « Changer les codes », le redémarrage mène à la salle NEUVE** (🐞 4, fiche 194) : le
@@ -686,6 +693,14 @@ fn synchro_le_temoin_dit_le_lien_et_ce_qui_attend() {
     image_suivante(&mut app);
     app.suivre_le_canevas_partage();
     assert_eq!(app.ui.synchro, Some(Synchro::Coupee(1)));
+    // **L'accès retiré** : le relais refuse, et rien ne partira « au retour du lien ».
+    let refus = "le serveur refuse l'ouverture : HTTP/1.1 403 Forbidden";
+    let cp = app.lancement.agents.partage.as_ref().expect("partagé");
+    cp.lien.poser_l_etat(EtatDuLien::Hors(refus.into()));
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.synchro, Some(Synchro::Dehors));
+    let phrase = crate::ui::bande::phrase_du_temoin(Synchro::Dehors, "");
+    assert!(!phrase.contains("partira"), "{phrase}");
     app.repondre_a_collaborer(crate::app::collaborer::QUITTER);
     let dit = app.ui.toast_message().expect("rien à l'écran");
     assert!(dit.starts_with("Partage quitté"), "{dit}");

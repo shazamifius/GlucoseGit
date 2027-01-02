@@ -40,7 +40,7 @@ impl GlucoseApp {
                 let facteur =
                     self.densite() / glucose_core::types::Viewport::echelle_admise(cible.scale);
                 cible.zoom_at(facteur, ancre.0, ancre.1, Viewport::SCALE_RANGE);
-                self.vol.voler_vers(cible);
+                self.voler(cible);
             }
         }
         self.sonder();

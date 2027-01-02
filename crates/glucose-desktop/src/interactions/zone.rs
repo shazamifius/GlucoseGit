@@ -124,9 +124,15 @@ impl GlucoseApp {
             }
             return false;
         };
-        self.ui.zones.choisie = Some(zone.slot_id.clone());
+        let deja =
+            self.ui.zones.choisie.replace(zone.slot_id.clone()) == Some(zone.slot_id.clone());
         self.store.clear_selection();
-        self.tenir(&zone, Prise::Bandeau, point);
+        if self.au_doigt() && !deja {
+            // Touchée, elle est choisie ; glissée, c'est la vue (🐞 611).
+            self.is_panning = true;
+        } else {
+            self.tenir(&zone, Prise::Bandeau, point);
+        }
         true
     }
 

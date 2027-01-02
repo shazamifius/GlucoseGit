@@ -154,6 +154,7 @@ pub fn en_tete(
                 },
                 touche,
                 epingle: true,
+                pas_envoye: None,
             });
         }
     }

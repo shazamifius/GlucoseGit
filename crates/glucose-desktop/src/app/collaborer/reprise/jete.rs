@@ -9,6 +9,17 @@ use crate::app::GlucoseApp;
 use glucose_core::salle::code::Code;
 use std::path::Path;
 
+/// **Ce fichier n'est plus là, et on le sait** (🐞 601). Un endroit qu'on n'a pas le droit de regarder n'est pas un endroit vide : macOS
+/// ferme la Corbeille à une application, et le document qui y attend passait pour parti.
+pub(super) fn n_y_est_plus(fichier: &Path) -> bool {
+    matches!(fichier.try_exists(), Ok(false))
+}
+
+/// **Il reviendra peut-être** : son dossier n'est pas là non plus, comme celui d'une clé USB débranchée.
+pub(super) fn y_est_peut_etre(fichier: &Path) -> bool {
+    !n_y_est_plus(fichier) || fichier.parent().is_none_or(n_y_est_plus)
+}
+
 fn de_cote(document: &Path) -> String {
     format!("{}{DE_COTE}", document.display())
 }
@@ -26,7 +37,7 @@ pub(super) fn le_sien_de_cote(
         let s = Souvenir::lu(&s)?;
         let ici = match &s.jete_de {
             None => ou == nom,
-            Some(dou) => *dou == nom && !Path::new(ou).exists(),
+            Some(dou) => *dou == nom && n_y_est_plus(Path::new(ou)),
         };
         (ici && s.trace.is_some() && le_sien(&s)).then_some((cle, s))
     })

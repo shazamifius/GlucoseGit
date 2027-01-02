@@ -154,6 +154,24 @@ fn remplace_281_ctrl_s_sur_un_fichier_efface_ne_ment_pas() {
     relu(&d, &chemin, &["avant"], "entier");
 }
 
+/// **Remplacé par un autre programme pendant qu'on le regardait, puis `Ctrl+S`** : rien d'ici ne s'y est écrit, mais ce nom porte le
+/// document d'un autre, et « enregistré » serait faux.
+#[test]
+fn remplace_281_ctrl_s_sur_un_fichier_remplace_ne_ment_pas() {
+    let (mut app, d, chemin) = nomme("petit-281-ctrl-s-remplace");
+    assert!(app.fermer_le_document());
+    app.open_from(chemin.clone());
+    un_autre_prend_sa_place(&d, &chemin);
+    app.ui.current_toast = None;
+    app.save_to(chemin.clone());
+    let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
+    let dit = dit.unwrap_or_default();
+    assert!(dit.contains("remplacé ou effacé"), "{dit}");
+    assert!(!app.fermer_le_document() || app.disque.ecriture.is_none());
+    drop(app);
+    relu(&d, &chemin, &["leur"], "la leur, intacte");
+}
+
 /// **Regarder n'alarme personne** : ouvert ici, continué sur un autre appareil, il se ferme sans un mot et sans copie.
 #[test]
 fn remplace_281_regarder_ne_dit_rien() {

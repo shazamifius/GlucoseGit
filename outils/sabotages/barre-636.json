@@ -77,8 +77,8 @@
  {
   "nom": "636 — tirer la poignée touche au son",
   "fichier": "crates/glucose-desktop/src/interactions/video.rs",
-  "avant": "if self.resize_session.as_ref().is_some_and(|s| s.moved) {",
-  "apres": "if false {",
+  "avant": "if choisit || self.resize_session.as_ref().is_some_and(|s| s.moved) {",
+  "apres": "if choisit {",
   "cmd": [
    "cargo",
    "test",

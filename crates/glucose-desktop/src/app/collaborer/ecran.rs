@@ -88,7 +88,7 @@ impl GlucoseApp {
     }
 
     fn partage_seul(&self) -> Dit {
-        let une_ia = self.lancement.agents.publique.is_some();
+        let une_ia = self.une_ia_peut_entrer();
         // Le sien : celui d'un autre, qui portait son nom, ne montre ce document à personne. Il se rejoint par « J'ai reçu un code ».
         let sien = (self.salle_du_document()).and_then(|s| Code::lire_le_texte(&s.code));
         let titre = match une_ia {

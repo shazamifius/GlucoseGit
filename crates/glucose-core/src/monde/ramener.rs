@@ -465,10 +465,23 @@ impl Project {
     /// loin à 1,2 × 10²⁰ px : ramenés à son bord »). Idempotent : un document du monde n'y change
     /// pas d'un bit.
     pub fn ramener_au_monde(&mut self) -> Vec<Ramene> {
+        self.ramener_et_savoir().0
+    }
+
+    /// Le même, et si cela a changé quelque chose **ici** : ce que la lecture avait ramené avant se dit aussi, et n'y change rien.
+    /// Les caméras et les signets ne se disent pas ; ils comptent.
+    pub(crate) fn ramener_et_savoir(&mut self) -> (Vec<Ramene>, bool) {
+        let vues = |p: &Self| -> Vec<_> {
+            (p.boards.iter())
+                .map(|b| (b.viewport, b.bookmarks.clone()))
+                .collect()
+        };
+        let avant = vues(self);
         let mut ici = Ramenes::default();
         self.boards.iter_mut().for_each(|b| b.ramener(&mut ici));
+        let change = !ici.is_empty() || vues(self) != avant;
         self.ramenes.joindre(ici);
-        self.prendre_les_ramenes()
+        (self.prendre_les_ramenes(), change)
     }
 
     /// Ce que les lectures ont ramené, une fois : à dire.

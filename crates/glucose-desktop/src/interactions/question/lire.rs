@@ -21,7 +21,7 @@ impl GlucoseApp {
             return false;
         };
         match reponse {
-            Some(Reponse::Montrer(rang)) => question.focus = rang,
+            Some(Reponse::Montrer(rang)) => (question.focus, question.defilee) = (rang, true),
             Some(Reponse::LireLaSuite(lues)) => question.lues = lues,
             _ => return false,
         }

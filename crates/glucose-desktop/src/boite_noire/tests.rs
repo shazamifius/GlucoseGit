@@ -32,6 +32,7 @@ fn lignes_du_type(texte: &str, nom: &str) -> Vec<Valeur> {
 #[test]
 fn test_une_session_fermee_se_relit_propre() {
     let d = Dossier::nouveau("propre");
+    crate::telemetrie::accord::Accord::donner(&d);
     let (mut b, precedente) = BoiteNoire::ouvrir(&d).expect("ouverte");
     assert_eq!(precedente, None, "rien avant la première");
     for us in [1000, 3000, 2000] {
@@ -430,7 +431,7 @@ fn test_le_temoin_note_une_vraie_panique() {
 /// Le plantage que le système aurait noté pour la session `chemin` : son processus, créé
 /// avant son début, tombé après — lus comme la boîte noire les lit : le processus dans le nom,
 /// le début dans la première ligne.
-fn vu_par_le_systeme(chemin: &Path, gel: bool) -> crate::plateforme::journal::Evenement {
+pub(super) fn vu_par_le_systeme(chemin: &Path, gel: bool) -> crate::plateforme::journal::Evenement {
     let nom = chemin.file_name().unwrap().to_str().unwrap();
     let processus = super::fichiers::processus_de(nom).expect("une session");
     let debut = super::fichiers::debut_du_fichier(chemin).expect("son début");
@@ -451,6 +452,7 @@ fn vu_par_le_systeme(chemin: &Path, gel: bool) -> crate::plateforme::journal::Ev
 #[test]
 fn test_une_session_arretee_se_dit_plantee_d_apres_le_systeme() {
     let d = Dossier::nouveau("plantee");
+    crate::telemetrie::accord::Accord::donner(&d);
     let (mut b, _) = BoiteNoire::ouvrir_avec(&d, |_| Vec::new(), Vec::new).expect("ouverte");
     b.image(Geste::Zoomer, 900, SANS_POSTES);
     b.synchroniser();
@@ -495,6 +497,7 @@ fn test_une_session_arretee_se_dit_plantee_d_apres_le_systeme() {
 #[test]
 fn test_sans_rien_du_systeme_la_session_reste_muette() {
     let d = Dossier::nouveau("muette");
+    crate::telemetrie::accord::Accord::donner(&d);
     let (b, _) = BoiteNoire::ouvrir_avec(&d, |_| Vec::new(), Vec::new).expect("ouverte");
     b.synchroniser();
     let tombee = b.chemin().to_path_buf();
@@ -930,4 +933,24 @@ fn test_memoire_1_le_serveur_attend_les_champs_que_glucose_ecrit() {
         let nom = v.texte("type").expect("un type").to_string();
         assert_eq!(cles, champs_du_serveur(serveur, &nom), "la ligne « {nom} »");
     }
+}
+
+/// **La pire image dit ses propres étapes** (fiche 752), à son instant ; celles d'une image ordinaire ne partent pas, ni ce qui dure
+/// moins d'une milliseconde.
+#[test]
+fn pire_752_elle_dit_ses_propres_etapes() {
+    let d = Dossier::nouveau("pire-752");
+    let (mut b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    let noms = ["soumettre", "poses", "ui"];
+    b.image(Geste::Zoomer, 300_000, (&noms, &[211_000, 80_000, 400]));
+    b.image(Geste::Zoomer, 9_000, (&noms, &[5_000, 3_000, 900]));
+    b.synchroniser();
+    let texte = lire(b.chemin());
+    let instant = lignes_du_type(&texte, "pire")[0].entier("instant_ms");
+    let dites: Vec<(String, i64)> = (lignes_du_type(&texte, "poste").iter())
+        .filter(|p| p.entier("instant_ms") == instant)
+        .filter_map(|p| Some((p.texte("nom")?.to_string(), p.entier("p99_us")?)))
+        .collect();
+    let attendu = [("soumettre", 211_000), ("poses", 80_000)];
+    assert_eq!(dites, attendu.map(|(n, us)| (n.to_string(), us)));
 }

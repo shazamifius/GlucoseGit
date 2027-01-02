@@ -1,0 +1,134 @@
+[
+ {
+  "nom": "744 — « Copier » s'offre à un dossier seul",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "ferme && n.choisi && n.copiable,",
+  "apres": "ferme && n.choisi,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — « Rétablir » reste quand il n'y a plus rien",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "            ferme && n.refaire,",
+  "apres": "            ferme,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — pendant qu'on écrit, « Rétablir » s'offre toujours",
+  "fichier": "crates/glucose-desktop/src/app/interface_reglage.rs",
+  "avant": "Some(_) => self.historique_du_texte.a_refaire(),",
+  "apres": "Some(_) => true,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — « Tourner » a l'air vif sur une photo fermée",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/choix.rs",
+  "avant": "eteinte: !active && refuse_par_le_verrou(store, clic),",
+  "apres": "eteinte: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — un doigt lit « (menu) »",
+  "fichier": "crates/glucose-desktop/src/commandes/dire.rs",
+  "avant": "choisie(doigt, \" (menu)\", par_le_menu_du_vide!())",
+  "apres": "choisie(false, \" (menu)\", par_le_menu_du_vide!())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ },
+ {
+  "nom": "744 — le premier choix garde l'ancienne barre",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "        self.mesurer_la_neuve(fenetre);\n",
+  "apres": "        let _ = Self::mesurer_la_neuve;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "744",
+   "741",
+   "main_1"
+  ]
+ }
+]

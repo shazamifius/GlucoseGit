@@ -211,7 +211,7 @@ fn test_un_brouillon_nait_au_premier_geste_et_se_retrouve() {
 
     assert!(relance.close_with(crate::persist::close::CloseChoice::Discard));
     let restants = std::fs::read_dir(d.join("brouillons")).unwrap().count();
-    assert_eq!(restants, 0, "« ne pas enregistrer » efface le brouillon");
+    assert_eq!(restants, 1, "partir sans attendre n'efface rien");
 }
 
 /// **Un document portable de Glucose Tauri** s'importe : ses images s'affichent depuis son

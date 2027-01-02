@@ -116,8 +116,8 @@
  {
   "nom": "au doigt, un autre doigt laisse l'icône se presser",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "                self.changer_l_attente(a, Etat::Rien);\n                self.ce_qui_attend_sous(ici).se_presse()\n",
-  "apres": "                self.ce_qui_attend_sous(ici).se_presse()\n",
+  "avant": "                self.oublier_l_attente();\n                self.poser_sans_presser(a.id, a.depart);\n                self.toucher.bref = None;\n                false\n",
+  "apres": "                self.rendre_le_doigt(a);\n                false\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

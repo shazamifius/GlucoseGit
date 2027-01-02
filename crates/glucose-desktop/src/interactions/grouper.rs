@@ -11,6 +11,7 @@ impl GlucoseApp {
     ///
     /// **Sans message** : la membrane paraît autour de ce qu'on a choisi.
     pub(crate) fn grouper_la_selection(&mut self) -> bool {
+        self.finir_de_choisir();
         self.store.begin_live_edit();
         let groupe = self.store.grouper_dans_une_membrane();
         self.store.end_live_edit();

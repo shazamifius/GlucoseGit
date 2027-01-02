@@ -22,7 +22,11 @@ impl TempsUi {
             k if self.d_avant_l_arrivee(k) => "avant ton arrivée".to_string(),
             0 => "au début".to_string(),
             k if self.absence_de(k - 1).is_some() => "pendant ton absence".to_string(),
-            k => il_y_a(self.maintenant, self.gestes[k - 1]),
+            // Le disque plein, l'histoire ne se relit plus : la place se dit sans son heure.
+            k => (self.gestes.get(k - 1)).map_or_else(
+                || format!("geste {k}"),
+                |fait| il_y_a(self.maintenant, *fait),
+            ),
         }
     }
 }

@@ -50,8 +50,8 @@
   {
     "nom": "🐞 196 — la garde laisse partir",
     "fichier": "outils/borne.sh",
-    "avant": "         \"Rien n'est lancé : libérer target/ (fiche 426).\" >&2\n    exit 75",
-    "apres": "         \"Rien n'est lancé : libérer target/ (fiche 426).\" >&2\n    :",
+    "avant": "libérer target/ (fiche 426). $(le_plus_gros_fini)\" >&2\n    exit 75",
+    "apres": "libérer target/ (fiche 426). $(le_plus_gros_fini)\" >&2\n    :",
     "cmd": [
       "python3",
       "-m",

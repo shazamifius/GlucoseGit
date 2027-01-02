@@ -39,8 +39,9 @@ use tiny_skia::{Paint, PathBuilder, PixmapMut, Rect, Transform};
 // transformation pour ce qui appartient au monde — et le seuil de détail commun (SCALE-2) les
 // retire quand ils deviendraient illisibles, comme le texte d'une carte.
 
-/// Corps de l'étiquette, en unités du monde (Glucose Tauri : `fontSize={11}`).
-const LABEL_CORPS: f32 = 11.0;
+/// Corps de l'étiquette, en unités du monde : celui d'un texte. Tauri l'écrivait en 11 ; un inconnu n'a pas pu lire le mot posé sur sa
+/// flèche, à côté de textes qu'il lisait (🐞 607).
+pub(crate) const LABEL_CORPS: f32 = super::card::BODY_FONT;
 
 /// Marge horizontale autour du texte, en unités du monde (Glucose Tauri : `x={-w/2 - 4}`).
 const LABEL_PAD_X: f32 = 5.0;

@@ -30,7 +30,7 @@ fn test_preset_1_un_clic_arme_le_gabarit_de_sa_rangee() {
     let creature = &layout.rows[2];
     assert_eq!(
         click_presets_panel(&layout, &contenu, centre(creature.rect)),
-        Some(GabaritIntent::Armer("creature".into()))
+        Some(PanelClickResult::Gabarit("creature".into()))
     );
     assert_eq!(
         click_presets_panel(&layout, &contenu, centre(layout.create_button)),
@@ -69,7 +69,7 @@ fn test_preset_1_la_section_du_gabarit_suivi() {
     assert_eq!(section.pastilles.len(), 5);
     assert_eq!(
         click_presets_panel(&layout, &contenu, centre(section.retirer)),
-        Some(GabaritIntent::Retirer)
+        Some(PanelClickResult::Reglage(Reglage::RetirerLaPlanche))
     );
 }
 

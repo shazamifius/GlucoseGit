@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "605 — le nom de naissance reste devant ce qu'on tape",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "            true => Selection::all(&initial_text),",
+  "apres": "            true => selection.clamped(&initial_text),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_605"
+  ]
+ },
+ {
+  "nom": "605 — un nom écrit par quelqu'un s'efface d'une lettre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "match super::tools::DE_NAISSANCE.contains(&initial_text.as_str()) {",
+  "apres": "match true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_605"
+  ]
+ },
+ {
+  "nom": "606 — la carte reste au milieu du travail",
+  "fichier": "crates/glucose-desktop/src/app/accueil/partir.rs",
+  "avant": "        if la.and_then(intacte).is_some() {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_606"
+  ]
+ },
+ {
+  "nom": "606 — la carte déplacée, récrite ou reliée part quand même",
+  "fichier": "crates/glucose-desktop/src/app/accueil/partir.rs",
+  "avant": "        if la.and_then(intacte).is_some() {",
+  "apres": "        if la.is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_606"
+  ]
+ },
+ {
+  "nom": "606 — une idée vide la fait partir",
+  "fichier": "crates/glucose-desktop/src/app/accueil/partir.rs",
+  "avant": "|| dit.is_empty() || DE_NAISSANCE.contains(&dit)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_606"
+  ]
+ },
+ {
+  "nom": "606 — elle part dans un geste à elle",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "            self.laisser_la_place(&board, &session);\n        }\n        self.store\n            .end_live_edit_etiquete(self.etiquette_de_la_saisie());",
+  "apres": "        }\n        self.store\n            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n        self.laisser_la_place(&board, &session);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_606"
+  ]
+ },
+ {
+  "nom": "606 — dans la neuve, elle parle de touches",
+  "fichier": "crates/glucose-desktop/src/app/accueil/partir.rs",
+  "avant": "if self.ui.neuve.is_none() || self.disque",
+  "apres": "if true || self.disque",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_606"
+  ]
+ },
+ {
+  "nom": "607 — la pointe disparaît de loin",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": ".max(f64::from(scale.screen(aspect::POINTE_AU_MOINS as f32)))",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pointe_607"
+  ]
+ },
+ {
+  "nom": "607 — la pointe s'ouvre vers l'avant",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "let (ux, uy) = (dx / d * longueur, dy / d * longueur);",
+  "apres": "let (ux, uy) = (-dx / d * longueur, -dy / d * longueur);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pointe_607"
+  ]
+ },
+ {
+  "nom": "607 — la pointe d'une courbe vise l'autre bout",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "let (dx, dy) = (derriere.0 - x, derriere.1 - y);",
+  "apres": "let (dx, dy) = (points[PAS].0 - x, points[PAS].1 - y);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pointe_607"
+  ]
+ }
+]

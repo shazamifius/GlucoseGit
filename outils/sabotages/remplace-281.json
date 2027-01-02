@@ -91,7 +91,7 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "remplace_281_deplace"
+      "bug_455_"
     ]
   },
   {
@@ -133,7 +133,7 @@
     ]
   },
   {
-    "nom": "Ctrl+S sur un fichier effacé ment",
+    "nom": "Ctrl+S sur un fichier remplacé, et seulement regardé, ment",
     "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
     "avant": "            Ordre::Enregistrer(r) => {\n                self.ecrit = true;\n",
     "apres": "            Ordre::Enregistrer(r) => {\n",
@@ -148,7 +148,7 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "remplace_281_ctrl_s"
+      "remplace_281_ctrl_s_sur_un_fichier_remplace"
     ]
   },
   {
@@ -249,8 +249,8 @@
   {
     "nom": "Renommer efface leur version",
     "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
-    "avant": "        Ok(encore_a_nous.then_some(ancien))",
-    "apres": "        let _ = encore_a_nous;\n        Ok(Some(ancien))",
+    "avant": "Ok((encore_a_nous && !renomme).then_some(ancien))",
+    "apres": "Ok((!renomme || !encore_a_nous).then_some(ancien))",
     "cmd": [
       "bash",
       "outils/borne.sh",

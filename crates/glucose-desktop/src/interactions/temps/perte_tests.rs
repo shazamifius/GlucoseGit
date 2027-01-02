@@ -431,3 +431,21 @@ fn bug_420_un_document_recu_en_fichier_passe_pour_le_mien() {
     app.agir_dans_le_temps(TempsIntent::Voir(0));
     assert!(ligne(&mut app).starts_with("Retire aussi 1 geste de Bob, chez tous"));
 }
+
+/// **Ce qu'on tapait se retrouve** (fiche 759) : un jalon d'avant ce bloc, restauré pendant qu'on y écrit, puis `Ctrl+Z`.
+#[test]
+fn relecture_759_ce_qu_on_tape_survit_a_un_jalon() {
+    let dossier = Dossier::nouveau("perte-759-tape");
+    let mut app = a_moi_seul(&dossier);
+    let k = gestes(&app);
+    noter(&mut app, "neuf", "");
+    image_suivante(&mut app);
+    app.start_text_edit("neuf".into(), String::new());
+    let saisie = app.editing_session.as_mut().expect("une saisie");
+    saisie.buffer = "dix lignes".into();
+    app.agir_dans_le_temps(TempsIntent::RestaurerLeJalon(k));
+    app.commit_editing();
+    assert_eq!(texte(&app, "neuf"), None, "restauré");
+    assert!(app.store.undo());
+    assert_eq!(texte(&app, "neuf").as_deref(), Some("dix lignes"));
+}

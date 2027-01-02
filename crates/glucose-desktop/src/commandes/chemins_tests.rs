@@ -376,10 +376,17 @@ fn grille((a, b): ((f32, f32), (f32, f32)), pas: f32) -> impl Iterator<Item = (f
     rangs(a.0, b.0).flat_map(move |x| rangs(a.1, b.1).map(move |y| (x, y)))
 }
 
-/// **Dans un tiroir ouvert**, un doigt partout : ce que ses boutons demandent, quand c'est aussi une commande. Ses réglages à lui
-/// (un tri, une densité) n'en sont pas.
+/// **Dans un tiroir ouvert**, un doigt partout : ce que ses boutons demandent, quand c'est aussi une commande. Les nombres de Trier et les
+/// planches à poser n'en sont pas.
 fn dans_les_tiroirs(e: Ecran, t: &mut Trouves) {
-    for tiroir in [TabId::Plugins, TabId::Storyboard, TabId::Domains] {
+    for tiroir in [
+        TabId::Plugins,
+        TabId::Storyboard,
+        TabId::Domains,
+        TabId::Organize,
+        TabId::Pomodoro,
+        TabId::Preset,
+    ] {
         let Some((avant, _)) = t
             .visibles
             .get(&Commande::Barre(Barre::Tiroir(tiroir)).id())
@@ -391,6 +398,7 @@ fn dans_les_tiroirs(e: Ecran, t: &mut Trouves) {
         choisir(&mut app, &["i", "j"], e);
         assert!(app.executer(Commande::StoryboardDeLaSelection), "des cases");
         app.store.domaine_regarde = Some(un_domaine(&mut app.store));
+        scenes_tests::une_planche(&mut app);
         app.executer(Commande::Barre(Barre::Tiroir(tiroir)));
         if !app.dock_manager.is_open(tiroir) {
             app.executer(Commande::Barre(Barre::Tiroir(tiroir)));
@@ -425,6 +433,7 @@ fn dans_les_tiroirs(e: Ecran, t: &mut Trouves) {
                 Some(PanelClickResult::Domain(DomainIntent::Regarder(_))) => {
                     Commande::NePlusRegarder
                 }
+                Some(PanelClickResult::Reglage(r)) => Commande::Barre(Barre::Reglage(r)),
                 _ => continue,
             };
             t.voir(c, avant + 1, "dans son tiroir");
@@ -546,7 +555,7 @@ fn absente(c: Commande, doigt: bool) -> Option<&'static str> {
 
 /// Celles d'une même famille ne font qu'une ligne : neuf signets, huit couleurs, quatre sens.
 fn famille(id: &str) -> String {
-    const FAMILLES: [&str; 9] = [
+    const FAMILLES: [&str; 12] = [
         "pousser.",
         "aligner.",
         "distribuer.",
@@ -556,6 +565,9 @@ fn famille(id: &str) -> String {
         "operateur.",
         "couleur.",
         "normaliser.",
+        "tri.",
+        "disposition.",
+        "timer.",
     ];
     let roue = id == "couleur.roue";
     (FAMILLES.iter().filter(|_| !roue))

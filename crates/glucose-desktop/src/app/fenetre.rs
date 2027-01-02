@@ -12,7 +12,6 @@ use crate::error::{DesktopError, DesktopResult};
 use crate::ui::fenetre::ModeDeFenetre;
 use std::num::{NonZeroU32, NonZeroUsize};
 use std::sync::Arc;
-use tiny_skia::Pixmap;
 use winit::dpi::LogicalSize;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
@@ -30,6 +29,26 @@ fn icone() -> Option<winit::window::Icon> {
 }
 
 impl GlucoseApp {
+    /// **La fenêtre a une autre taille**, ou le système redit la sienne. L'image suivante fait naître son tampon s'il le faut.
+    pub(super) fn fenetre_retaillee(&mut self, (largeur, hauteur): (u32, u32)) {
+        if let (Some(presenter), Some(l), Some(h)) = (
+            &mut self.presenter,
+            NonZeroU32::new(largeur),
+            NonZeroU32::new(hauteur),
+        ) {
+            if let Err(e) = presenter.resize(l, h) {
+                crate::dire_erreur!("[GlucoseDesktop] redimensionnement de la surface : {e}");
+            }
+        }
+        if let Some(pave) = &mut self.toucher.pave {
+            pave.cadrer(largeur, hauteur);
+        }
+        self.replacer_l_accueil((largeur as f32, hauteur as f32));
+        // Le clavier du téléphone vient de sortir, peut-être (CLAVIER-3).
+        self.garder_la_ligne_en_vue();
+        self.sonder();
+    }
+
     /// **Ce que la machine annonce d'elle-meme**, ecrit une fois au demarrage.
     ///
     /// Une fonction a part parce qu'`init_window` cree la fenetre, lit la cadence, accorde
@@ -283,7 +302,7 @@ impl GlucoseApp {
         };
 
         // Le titre posé est celui que le cache retient : le prochain changement se comparera à lui.
-        self.window_title_cache = title;
+        self.titre.dit = title;
         attrs
     }
 
@@ -329,7 +348,6 @@ impl GlucoseApp {
         self.accrocher_les_mecanismes(&window, presenter.as_ref());
         self.annoncer_la_machine(presenter.as_ref(), (width, height), scale_factor);
 
-        self.pixmap = Pixmap::new(width, height);
         window.set_cursor(winit::window::CursorIcon::Grab);
         self.window = Some(window);
         self.presenter = Some(presenter);
@@ -374,6 +392,7 @@ fn ouvrir_la_presentation(
 mod tests {
     use super::*;
     use crate::boite_noire::enregistrement::Carte;
+    use tiny_skia::Pixmap;
 
     /// Une présentation qui ne présente rien, et dit sa carte.
     struct Factice;

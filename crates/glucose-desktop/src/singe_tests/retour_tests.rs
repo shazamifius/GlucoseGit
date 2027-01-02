@@ -8,6 +8,7 @@ use super::difference_tests::difference;
 use glucose_core::store::journal::fusion_projet::rebatir;
 use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
+use glucose_core::store::journal::reste_ici::projet_pour_la_salle;
 use glucose_core::store::participation::Envoi;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board, BoardImage, Project};
@@ -17,6 +18,8 @@ use std::collections::BTreeSet;
 pub(super) struct Rencontre<'a> {
     pub base: &'a Project,
     pub ici: &'a Project,
+    /// Ma version, si j'avais retiré moi-même ce que la salle a retiré : ce qu'un nœud parti avait poussé revient (POUSSEES-1).
+    pub sans_les_partis: &'a Project,
     pub gestes: &'a [(u64, GestePartage)],
 }
 
@@ -114,14 +117,28 @@ pub(super) fn ce_qui_s_est_perdu(r: &Rencontre, apres: &Project) -> Option<Strin
             [None, Some(_), Some(_)] => {
                 versions[0] = tous(r.base).map(|(_, n)| n).find(|n| n.nom() == ou.1);
             }
+            _ if onglet_rendu(r, &la_bas, *ou) => versions[1] = versions[0],
             _ => {}
         }
-        un_noeud(versions, *ou, apres).map(|d| format!("« {} » : {d}", ou.1))
+        // Ma version se juge aussi sans ce qu'un nœud parti avait poussé ; celle de la salle, jamais excusée.
+        let sans = de(r.sans_les_partis).filter(|_| versions[1].is_some());
+        let revenu_a_sa_place = |mien| un_noeud([versions[0], Some(mien), versions[2]], *ou, apres);
+        let faute = un_noeud(versions, *ou, apres)
+            .filter(|_| sans.is_none_or(|mien| revenu_a_sa_place(mien).is_some()));
+        faute.map(|d| format!("« {} » : {d}", ou.1))
     };
     let faute = noms.iter().find_map(juger);
     faute
         .or_else(|| un_noeud_de_trop(r, &la_bas, apres))
         .or_else(|| un_noeud_deux_fois(apres))
+}
+
+/// **Un onglet que j'ai supprimé pendant que la salle y travaillait revient comme elle l'a**, entier : elle l'emporte, comme pour un
+/// nœud. Resté tel quel chez elle, il part.
+fn onglet_rendu(r: &Rencontre, la_bas: &Project, (tableau, nom): (&str, &str)) -> bool {
+    let de = |p: &Project| p.boards.iter().find(|b| b.id == tableau).cloned();
+    let ailleurs = tous(r.ici).any(|(_, n)| n.nom() == nom);
+    !ailleurs && de(r.ici).is_none() && de(la_bas).is_some() && de(la_bas) != de(r.base)
 }
 
 /// **Un nœud n'existe qu'une fois** (🐞 372) : rangé par l'un, changé par l'autre, il ne vit pas dans deux tableaux.
@@ -234,5 +251,7 @@ pub(super) fn la_salle_en_voit_un_autre(r: &Rencontre, s: &mut Store) -> Option<
         c.0.sort_by(|a, b| a.id.cmp(&b.id));
         c
     };
-    difference(&trie(&salle), &trie(&s.project)).map(|d| format!("la salle en voit un autre : {d}"))
+    // Mes rideaux personnels ne sont qu'à moi : la salle n'en a rien (PARTAGE-3).
+    let le_mien = projet_pour_la_salle(&s.project);
+    difference(&trie(&salle), &trie(&le_mien)).map(|d| format!("la salle en voit un autre : {d}"))
 }

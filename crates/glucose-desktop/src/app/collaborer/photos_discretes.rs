@@ -36,14 +36,14 @@ impl GlucoseApp {
             false => (
                 "Les photos que tu envoies à un document partagé, ou que tu exportes en SVG ou en page web, partent sans le lieu, l'auteur, le propriétaire ni les numéros de série que ton appareil y a écrits. Un copyright, lui, part avec. Dans un document partagé, le nom du fichier reste chez toi ; une photo posée avec une version d'avant le dit encore.\n\nL'image ne change pas, et ton document garde tes photos entières. Ton autre appareil les reçoit comme les autres : sans leur lieu.",
                 (
-                    "Envoyer les photos avec leur lieu et leur auteur".into(),
+                    "Envoyer avec le lieu".into(),
                     ENTIERES,
                 ),
             ),
             true => (
                 "Les photos que tu envoies à un document partagé, ou que tu exportes en SVG ou en page web, partent entières : avec le lieu, l'auteur, le propriétaire et les numéros de série que ton appareil y a écrits. Dans un document partagé, le nom du fichier part aussi.",
                 (
-                    "Envoyer les photos sans leur lieu ni leur auteur".into(),
+                    "Envoyer sans le lieu".into(),
                     DISCRETES,
                 ),
             ),
@@ -58,8 +58,37 @@ impl GlucoseApp {
                 ("Retour".into(), RETOUR),
                 ("Fermer".into(), Reponse::Annuler),
             ],
+            // Le choix discret est celui qu'Entrée donne (🐞 658) : en dire plus se choisit.
+            focus: usize::from(!self.photos_entieres()),
             ..Default::default()
         };
         self.demander(question, Suite::Collaborer);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::question::{placer, reponse_en_evidence};
+
+    /// **Le choix encadré est le discret, et chaque bouton se lit en entier** (🐞 658), au téléphone comme au bureau.
+    #[test]
+    fn bug_658_le_choix_encadre_est_le_discret() {
+        let d = crate::persist::disque::tests::dossier("photos-658");
+        let mut app = crate::persist::disque::tests::application(&d);
+        app.lancement.reglages = d.join("reglages");
+        for (entieres, encadree) in [(false, RETOUR), (true, DISCRETES)] {
+            assert_eq!(app.photos_entieres(), entieres);
+            app.montrer_les_photos();
+            let (q, _) = app.ui.question.as_ref().expect("la page");
+            assert_eq!(reponse_en_evidence(q), Some(encadree));
+            for (ecran, echelle) in [((720.0, 1_600.0), 2.0), ((1_440.0, 900.0), 1.0)] {
+                let p = placer(q, &app.renderer.typography, ecran, echelle);
+                for (_, mot, _) in &p.boutons {
+                    assert!(!mot.ends_with('…'), "coupé sur {ecran:?} : {mot}");
+                }
+            }
+            assert!(app.regler_les_photos(ENTIERES));
+        }
     }
 }

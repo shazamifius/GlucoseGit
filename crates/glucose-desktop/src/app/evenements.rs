@@ -15,8 +15,6 @@
 use super::GlucoseApp;
 use crate::chronique::entracte::Poste;
 use glucose_core::raccourcis::MAC;
-use std::num::NonZeroU32;
-use tiny_skia::Pixmap;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
@@ -80,7 +78,8 @@ impl GlucoseApp {
                         event.state,
                     );
                 }
-                if event.state == ElementState::Pressed && !event.repeat {
+                let ecrit = self.la_touche_ecrit(event.text.as_deref());
+                if event.state == ElementState::Pressed && !event.repeat && !ecrit {
                     self.un_geste_lit_le_message();
                 }
                 // GLUCOSE_PERF : le texte se remet en page avant l'image, qui ne le compte pas (🐞 431).
@@ -267,25 +266,7 @@ impl GlucoseApp {
             WindowEvent::Resized(size) => {
                 // Le bouton d'agrandissement dit l'état de la fenêtre, quel que soit qui l'a changé.
                 self.ui.fenetre_agrandie = self.window.as_ref().is_some_and(|f| f.is_maximized());
-                let width = size.width.max(1);
-                let height = size.height.max(1);
-                if let Some(presenter) = &mut self.presenter {
-                    if let (Some(w), Some(h)) = (NonZeroU32::new(width), NonZeroU32::new(height)) {
-                        if let Err(e) = presenter.resize(w, h) {
-                            crate::dire_erreur!(
-                                "[GlucoseDesktop] redimensionnement de la surface : {e}"
-                            );
-                        }
-                    }
-                }
-                self.pixmap = Pixmap::new(width, height);
-                if let Some(pave) = &mut self.toucher.pave {
-                    pave.cadrer(width, height);
-                }
-                self.replacer_l_accueil((width as f32, height as f32));
-                // Le clavier du téléphone vient de sortir, peut-être (CLAVIER-3).
-                self.garder_la_ligne_en_vue();
-                self.sonder();
+                self.fenetre_retaillee((size.width.max(1), size.height.max(1)));
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;

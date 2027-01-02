@@ -95,3 +95,21 @@ fn test_239_l_etat_ajuste_s_ecrit_une_fois_et_seulement_si_l_on_touche() {
         assert_eq!(combien(), au_depart + 1, "au tour {tour}");
     }
 }
+
+/// Taper dans un texte ajusté à l'ouverture part de l'état qu'on a vu, comme un glisser.
+#[test]
+fn test_239_une_frappe_part_aussi_de_l_etat_ajuste() {
+    use crate::interactions::text_edit::keys::Command;
+    let d = dossier("ajuste-239-frappe");
+    let chemin = un_document_mesure_trop_court(&d);
+    let mut app = rouvrir(&d, &chemin);
+    let b = app.store.project.active_board_id.clone();
+    let long = (app.store.project.annotation(&b, "long")).and_then(Annotation::own_text);
+    app.start_text_edit("long".into(), long.expect("son texte"));
+    app.apply_text_command(Command::Insert("de plus".into()), false);
+    app.commit_editing();
+    image_suivante(&mut app);
+    let vivant = app.store.project.boards.clone();
+    assert!(app.fermer_le_document());
+    assert_eq!(relu(&chemin).projet.boards, vivant);
+}

@@ -1,5 +1,5 @@
 //! **Le dessin d'une flèche tient la loi de Tauri** (FLECHE-1) : le dégradé va de la teinte de
-//! départ à celle d'arrivée, le trait garde son épaisseur à l'écran, la pastille est au bout,
+//! départ à celle d'arrivée, le trait garde son épaisseur à l'écran, la pointe est au bout,
 //! et un coude n'est pas couvert deux fois.
 
 use super::super::pass::Clip;
@@ -109,29 +109,25 @@ fn test_fleche_1_le_trait_garde_son_epaisseur_a_l_ecran() {
     );
 }
 
-/// **La pastille est au bout** — sombre au centre, cerclée — et au départ seulement si la
-/// flèche va dans les deux sens.
+/// **La pointe est à l'arrivée** (🐞 607) : le trait s'y ouvre vers l'arrière, de chaque côté ; au départ seulement si la flèche va dans
+/// les deux sens.
 #[test]
-fn test_fleche_1_la_pastille_marque_l_arrivee() {
-    // Au zoom 4, la pastille fait 4 × 1,5 × 2 = 12 pixels de rayon.
+fn test_fleche_1_la_pointe_marque_l_arrivee() {
+    // Au zoom 4, ses deux traits font 4 × 6 × 2 = 48 pixels : à 24 en arrière, 14 de chaque côté.
+    let encre = |p: &Pixmap, x: u32, y: u32| {
+        let (r, g, b) = rgb(p, x, y);
+        r.max(g).max(b)
+    };
+    let (fin, debut, cy) = (200 + 120, 200 - 120, 150);
     let aller = rendu(&[(-30.0, 0.0), (30.0, 0.0)], 4.0, false, false);
-    let (cx_fin, cx_debut, cy) = (200 + 120, 200 - 120, 150);
-    assert_eq!(
-        rgb(&aller, cx_fin, cy),
-        (0x11, 0x11, 0x11),
-        "le fond de la pastille"
-    );
-    assert_ne!(
-        rgb(&aller, cx_debut, cy),
-        (0x11, 0x11, 0x11),
-        "pas de pastille au départ"
-    );
+    for cote in [cy - 14, cy + 14] {
+        assert!(encre(&aller, fin - 24, cote) > 150, "la pointe, en {cote}");
+        assert_eq!(encre(&aller, debut + 24, cote), 0, "rien au départ");
+    }
     let retour = rendu(&[(-30.0, 0.0), (30.0, 0.0)], 4.0, false, true);
-    assert_eq!(
-        rgb(&retour, cx_debut, cy),
-        (0x11, 0x11, 0x11),
-        "double sens : au départ aussi"
-    );
+    for cote in [cy - 14, cy + 14] {
+        assert!(encre(&retour, debut + 24, cote) > 150, "double sens");
+    }
 }
 
 /// **Sélectionnée, la flèche est blanche**, et ses bouts sont des disques pleins de sa teinte.

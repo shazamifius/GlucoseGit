@@ -26,6 +26,7 @@ pub(crate) mod liste;
 pub(crate) mod marque;
 mod membrane;
 mod passe;
+mod qui;
 mod sa_membrane;
 pub mod tout;
 mod tues;
@@ -189,14 +190,6 @@ impl GlucoseApp {
                 }
             }
         }
-    }
-
-    pub(crate) fn qui_a_la_porte(&self) -> String {
-        let accords = self.les_ia_de_la_porte().unwrap_or_default();
-        if accords.is_empty() {
-            return "Aucune IA n'a encore d'accès.".into();
-        }
-        format!("Ont un accès :\n{}", une_ligne_par_ia(&accords))
     }
 
     /// Sa réponse à la question de la porte.

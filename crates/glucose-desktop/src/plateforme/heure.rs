@@ -30,6 +30,31 @@ impl std::fmt::Display for HeureLocale {
     }
 }
 
+const MOIS: [&str; 12] = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+];
+
+impl HeureLocale {
+    /// Le jour tel qu'on le dit, et qu'un nom de fichier l'accepte : « 1er janvier 2027 ».
+    pub fn jour_en_mots(&self) -> String {
+        let premier = if self.jour == 1 { "er" } else { "" };
+        let mois = MOIS.get(usize::from(self.mois).wrapping_sub(1));
+        let mois = mois.copied().unwrap_or_default();
+        format!("{}{premier} {mois} {}", self.jour, self.annee)
+    }
+}
+
 /// La date de l'instant `secondes` (depuis 1970) à l'horloge de l'utilisateur : `25/09/2026`.
 pub fn date_locale(secondes: u64) -> Option<String> {
     let h = heure_locale(i64::try_from(secondes).ok()?.checked_mul(1000)?)?;
@@ -170,6 +195,14 @@ mod tests {
             minute: 3,
         };
         assert_eq!(h.to_string(), "05/09/2026 08:03");
+        assert_eq!(h.jour_en_mots(), "5 septembre 2026");
+        let premier = HeureLocale {
+            annee: 2027,
+            mois: 1,
+            jour: 1,
+            ..h
+        };
+        assert_eq!(premier.jour_en_mots(), "1er janvier 2027");
     }
 
     /// **L'instant se lit à l'heure locale** — confronté à un autre chemin du système :

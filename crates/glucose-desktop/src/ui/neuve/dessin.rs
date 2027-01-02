@@ -100,16 +100,21 @@ fn dessiner(
     let r = &cle.rangee;
     let deborde = if r.etroite { 0.0 } else { (OMBRE * s).ceil() };
     let (x, y, w, h) = r.plaque;
-    // « Supprimer » dépasse de la rangée étroite : le tampon monte jusqu'à lui.
-    let a_part = r.cases.iter().map(|c| c.boite).find(|b| b.1 < y);
-    let sommet = a_part.map_or(y, |b| b.1.floor());
+    // Les places du dessus dépassent de la rangée étroite : le tampon monte jusqu'à elles.
+    let dessus: Vec<_> = r
+        .cases
+        .iter()
+        .map(|c| c.boite)
+        .filter(|b| b.1 < y)
+        .collect();
+    let sommet = dessus.first().map_or(y, |b| b.1.floor());
     let origine = (x - deborde, sommet - deborde);
     let taille = |c: f32| (c + 2.0 * deborde).ceil() as u32;
     let mut tampon = Pixmap::new(taille(w), taille(y + h - sommet))?;
     let mut vue = tampon.as_mut();
     let ici = |(bx, by, bw, bh): Boite| (bx - origine.0, by - origine.1, bw, bh);
-    if let Some(boite) = a_part {
-        fond_a_part(&mut vue, ici(boite), (theme, s));
+    for boite in dessus {
+        fond_du_dessus(&mut vue, ici(boite), (theme, s));
     }
     fond(&mut vue, ici(r.plaque), r.etroite, (theme, s));
     let m = if r.etroite { &ETROITES } else { &LARGES };
@@ -151,12 +156,13 @@ fn dessiner(
     })
 }
 
-/// Le fond de « Supprimer » quand il dépasse de la rangée : un onglet de la même matière, bordé du même filet.
-fn fond_a_part(pixmap: &mut PixmapMut, (x, y, w, h): Boite, (theme, s): (&Theme, f32)) {
-    // Son bas passe sous la rangée, et son bord gauche sort de l'écran : seul le coin libre s'arrondit.
+/// Le fond d'une place du dessus : un onglet de la même matière que la rangée, bordé du même filet.
+fn fond_du_dessus(pixmap: &mut PixmapMut, (x, y, w, h): Boite, (theme, s): (&Theme, f32)) {
+    // Son bas passe sous la rangée ; au bord de l'écran, son côté gauche en sort.
     let (d, coin) = (COIN_DE_CASE * s, COIN_DE_CASE * s);
-    remplir(pixmap, (x - d, y, w + d, h + d), coin, theme.border_subtle);
-    let dedans = (x - d, y + 1.0, w + d - 1.0, h + d);
+    let (x, w) = if x <= 0.0 { (x - d, w + d) } else { (x, w) };
+    remplir(pixmap, (x, y, w, h + d), coin, theme.border_subtle);
+    let dedans = (x + 1.0, y + 1.0, w - 2.0, h + d);
     remplir(pixmap, dedans, coin - 1.0, theme.bg_canvas);
 }
 
@@ -183,7 +189,9 @@ fn dessiner_un_geste(
     (case, (x, y, w, h), survolee): (&Case, Boite, bool),
     (typo, theme, s): (&Typography, &Theme, f32),
 ) {
-    let encre = if survolee || case.active {
+    let encre = if case.eteinte {
+        theme.text_muted
+    } else if survolee || case.active {
         theme.text_primary
     } else {
         theme.text_secondary

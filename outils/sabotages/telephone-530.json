@@ -96,9 +96,9 @@
  },
  {
   "nom": "Un canevas rejoint quitté reste un brouillon",
-  "fichier": "crates/glucose-desktop/src/persist/close.rs",
-  "avant": "if !self.is_dirty() && !sans_nom {",
-  "apres": "if !self.is_dirty() {",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "            Some(e) => e.brouillon,\n",
+  "apres": "            Some(e) => e.brouillon && self.is_dirty(),\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -114,10 +114,10 @@
   ]
  },
  {
-  "nom": "Un canevas rejoint quitté pose la question",
-  "fichier": "crates/glucose-desktop/src/persist/close.rs",
-  "avant": "} else if !self.is_dirty() || self.ui.documents_ranges {",
-  "apres": "} else if self.ui.documents_ranges {",
+  "nom": "Un canevas rejoint quitté ne se range qu'au téléphone",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "if self.ranger_dans_les_documents() {",
+  "apres": "if self.ui.documents_ranges && self.ranger_dans_les_documents() {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -172,7 +172,7 @@
  },
  {
   "nom": "Le titre de la bienvenue touche la première ligne",
-  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "fichier": "crates/glucose-desktop/src/mots_d_accueil.rs",
   "avant": "        \"# Bienvenue dans Glucose !\\n\\n\\\n         - ",
   "apres": "        \"# Bienvenue dans Glucose !\\n\\\n         - ",
   "cmd": [
@@ -533,9 +533,9 @@
  },
  {
   "nom": "Quitter pendant le retour laisse dedans",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            .or_else(|| lire(&self.disque.canevas, &document));",
-  "apres": ";",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "            _ => lire(&self.disque.canevas, &document)?,\n",
+  "apres": "            _ => return None,\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

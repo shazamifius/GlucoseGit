@@ -2,8 +2,8 @@
   {
     "nom": "Nuit 430 — borne.sh n'arrête pas la nuit",
     "fichier": "outils/borne.sh",
-    "avant": "    && kill -TERM -- \"-$groupe\" 2>/dev/null; then",
-    "apres": "    && false; then",
+    "avant": "        && kill -TERM -- \"-$groupe\" 2>/dev/null || return 0",
+    "apres": "        && false || return 0",
     "cmd": [
       "bash",
       "-c",
@@ -13,8 +13,8 @@
   {
     "nom": "Nuit 430 — borne.sh arrête aussi la nuit pour ses propres commandes",
     "fichier": "outils/borne.sh",
-    "avant": "if [ -z \"${GLUCOSE_NUIT:-}\" ] && groupe=",
-    "apres": "if groupe=",
+    "avant": "    [ -z \"${GLUCOSE_NUIT:-}\" ] && groupe=",
+    "apres": "    groupe=",
     "cmd": [
       "bash",
       "-c",
@@ -24,7 +24,7 @@
   {
     "nom": "Nuit 430 — borne.sh tue le groupe qu'un vieux numéro désigne",
     "fichier": "outils/borne.sh",
-    "avant": "    && tr '\\0' ' ' 2>/dev/null < \"/proc/$groupe/cmdline\" | grep -q \"$cede\" \\\n",
+    "avant": "        && tr '\\0' ' ' 2>/dev/null < \"/proc/$groupe/cmdline\" | grep -q \"$1\" \\\n",
     "apres": "",
     "cmd": [
       "bash",
@@ -35,8 +35,8 @@
   {
     "nom": "460 — le jour cède à une compilation",
     "fichier": "outils/borne.sh",
-    "avant": "*saboter.py*) cede='nuit\\.py jouer $' ;;",
-    "apres": "*saboter.py*) ;;",
+    "avant": "if [ -n \"$partage\" ]; then la_nuit_cede \"$cede \\$\"",
+    "apres": "if false; then la_nuit_cede \"$cede \\$\"",
     "cmd": [
       "bash",
       "-c",
@@ -46,8 +46,8 @@
   {
     "nom": "460 — un banc laisse jouer le jour",
     "fichier": "outils/borne.sh",
-    "avant": "*bench*|*banc*|*singe*) ;;\n",
-    "apres": "",
+    "avant": "    *bench*|*banc*|*singe*|*mesure*|*pilote*",
+    "apres": "    *bench*|*singe*|*mesure*|*pilote*",
     "cmd": [
       "bash",
       "-c",
@@ -57,8 +57,8 @@
   {
     "nom": "460 — la nuit ne cède plus à une compilation",
     "fichier": "outils/borne.sh",
-    "avant": "cede='nuit\\.py jouer $' ;;",
-    "apres": "cede='rien' ;;",
+    "avant": "then la_nuit_cede \"$cede \\$\"; else",
+    "apres": "then :; else",
     "cmd": [
       "bash",
       "-c",
@@ -68,8 +68,8 @@
   {
     "nom": "460 — la suite laisse jouer le jour",
     "fichier": "outils/borne.sh",
-    "avant": "cede='nuit\\.py jouer'\ncase",
-    "apres": "cede='nuit\\.py jouer $'\ncase",
+    "avant": "else la_nuit_cede \"$cede\"; fi",
+    "apres": "else la_nuit_cede \"$cede \\$\"; fi",
     "cmd": [
       "bash",
       "-c",

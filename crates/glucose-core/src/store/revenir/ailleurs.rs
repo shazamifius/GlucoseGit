@@ -92,6 +92,7 @@ impl Store {
             bornes: _,
             groupe: _,
             donnes: _,
+            remis_d_aplomb: _,
         } = copie;
         garder_la_vue(&mut project, &mut self.project);
         std::mem::swap(&mut journal.main, &mut self.journal.main);

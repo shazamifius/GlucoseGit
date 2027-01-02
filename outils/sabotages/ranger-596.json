@@ -56,20 +56,6 @@
   ]
  },
  {
-  "nom": "ORDRE-3 — une descente au bruit près dérange tout",
-  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
-  "avant": "(a[1] - b[1]).abs() < RIEN",
-  "apres": "a[1] == b[1]",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "mur_596"
-  ]
- },
- {
   "nom": "ORDRE-3 — la colonne se moque de sa photo",
   "fichier": "crates/glucose-core/src/store/mettre_en_ordre/murs.rs",
   "avant": "(b.left - dx, b.top - dy)",

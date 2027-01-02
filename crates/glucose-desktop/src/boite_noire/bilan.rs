@@ -18,6 +18,7 @@
 //! Glucose ([`super::sortie`]). Une session tuée faute de mémoire pendant qu'on la regardait se
 //! dit alors « faute de mémoire » — et non plus « arrêtée sans rien dire ».
 
+use super::enregistrement::{ligne_de_plantage, Enregistrement};
 use super::plantage::{self, Plantage};
 use super::sondes::EtatMachine;
 use super::sortie::{self, Fermeture};
@@ -73,6 +74,8 @@ impl Fin {
 /// Ce qu'on sait de la fin d'une session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bilan {
+    /// Quand elle a commencé, en millisecondes d'époque.
+    pub debut_ms: u64,
     pub fin: Fin,
     /// L'appareil a redémarré depuis la dernière trace d'une session qui n'a pas fini proprement.
     pub appareil_redemarre: bool,
@@ -87,6 +90,27 @@ pub struct Bilan {
 }
 
 impl Bilan {
+    /// **Écrit sa fin dans la session suivante**, pour que ce bilan voyage avec elle.
+    pub(super) fn raconter(&self, b: &super::BoiteNoire) {
+        b.envoyer(Enregistrement::Precedente {
+            instant_ms: 0,
+            fin: self.fin.nom(),
+            appareil_redemarre: self.appareil_redemarre,
+            duree_ms: self.duree_ms,
+            batterie_pct: self.machine.batterie_pct,
+            en_charge: self.machine.en_charge,
+        });
+        if let (Some(plantage), Some(v)) = (&self.plantage, &b.vers) {
+            let _ = v.send(super::Ordre::Ligne(ligne_de_plantage(0, plantage)));
+        }
+        if let Some(fermeture) = self.sortie {
+            b.envoyer(Enregistrement::Sortie {
+                instant_ms: 0,
+                fermeture,
+            });
+        }
+    }
+
     /// Ce qu'on en dit, en une phrase.
     pub fn dire(&self) -> String {
         let duree = self.duree_ms / 1000;
@@ -159,8 +183,10 @@ pub fn bilan(texte: &str, demarrage_appareil_ms: Option<u64>) -> Option<Bilan> {
     if fin == Fin::Interrompue && en_arriere_plan {
         fin = Fin::ArrierePlan;
     }
-    let derniere_trace = epoque? + dernier;
+    let debut_ms = epoque?;
+    let derniere_trace = debut_ms + dernier;
     Some(Bilan {
+        debut_ms,
         fin,
         appareil_redemarre: fin != Fin::Propre
             && demarrage_appareil_ms.is_some_and(|d| derniere_trace < d),

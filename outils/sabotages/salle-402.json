@@ -195,55 +195,10 @@
   ]
  },
  {
-  "nom": "402 : Ne pas enregistrer se tait",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "        (!quoi.is_empty()).then(|| {",
-  "apres": "        (!quoi.is_empty() && false).then(|| {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "salle_402"
-  ]
- },
- {
-  "nom": "402 : Ne pas enregistrer oublie les jalons",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "            (jalons, \"tes jalons\"),",
-  "apres": "            (jalons && false, \"tes jalons\"),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "salle_402"
-  ]
- },
- {
-  "nom": "402 : Ne pas enregistrer oublie les rideaux",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/retrouver.rs",
-  "avant": "            (rideaux, \"tes rideaux personnels\"),",
-  "apres": "            (rideaux && false, \"tes rideaux personnels\"),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "salle_402"
-  ]
- },
- {
   "nom": "402 : quitter ne retient pas ce qui attendait",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": ".map(|(_, s)| Souvenir { attendaient, ..s })",
-  "apres": ".map(|(_, s)| Souvenir { attendaient: attendaient.map(|_| 0), ..s })",
+  "avant": "self.souvenir_du_canevas().map(|(_, s)| s),",
+  "apres": "self.souvenir_du_canevas().map(|(_, s)| Souvenir { attendaient: None, ..s }),",
   "cmd": [
    "cargo",
    "test",

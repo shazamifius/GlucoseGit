@@ -57,6 +57,10 @@ impl GlucoseApp {
             return;
         }
 
+        if self.toucher_pour_choisir((wx, wy)) {
+            return;
+        }
+
         // Les poignées de coude passent avant le redimensionnement : elles appartiennent à
         // un objet déjà sélectionné, comme lui, et une flèche n'a pas de poignée de taille.
         // En écriture, l'appui dans le texte est au texte (EDIT-PRISE) : ses poignées ne se

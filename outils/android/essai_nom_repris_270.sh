@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # **Un nom repris n'emmène personne chez les autres** (🐞 270, fiche 530) : le téléphone partage un canevas, un Glucose de bureau
-# (A) y entre. Le téléphone range ce canevas (« Canevas 1 »), le fichier est effacé, un document privé se range sous le même nom :
+# (A) y entre. Le téléphone range ce canevas (« commun », son premier mot), le fichier est effacé, un document privé se range sous le même nom :
 # relancé, il reste privé. Puis le vrai fichier est remplacé par le privé : pareil, et Glucose le dit. A ne doit jamais lire « secret ».
 # Lance et coupe lui-même une salle locale (port 8799, ou SALLE_PORT). Efface les données de Glucose sur ce téléphone.
 # Une application publiée ne prend pas de réglage au lancement : `EN_LIGNE=1` l'essaie par le vrai relais, dans une salle neuve.
@@ -24,7 +24,7 @@ collaborer() { menu; sh_ input tap 300 1377; sleep 1.2; sh_ input text collabore
 entree() { sh_ input tap 985 2220; }
 
 A() { PILOTE_ETAT="$D/etat-a" bash "$ICI/../pilote/piloter.sh" "$@"; }
-R=$F/canevas-partages.json; DOC="$F/documents/Canevas 1.glucose"
+R=$F/canevas-partages.json; DOC="$F/documents/commun.glucose"
 # Ce que A a reçu est dans son fichier, en différences : un mot qui ne finit pas comme « Nouveau texte ».
 a_lit() { grep -aqs "$1" "$D"/a/state/glucose/brouillons/*.glucose; }
 la() { sh_ "ls '$1' 2>/dev/null" | grep -q .; }
@@ -56,9 +56,9 @@ A demarrer "$D/a" "$D/a1" GLUCOSE_RELAIS="$([ -n "${EN_LIGNE:-}" ] || echo "http
 A presse-ecrire "$CODE"; A ctrlmaj p; sleep 0.8; A taper collaborer; sleep 0.8; A touche Return; sleep 1.5; A touche Tab; sleep 0.3; A touche Return
 sleep 1.5; A touche Return; sleep 1.5; A touche Return; sleep 4; A touche Escape; sleep 1; A capture "$D/a.png" moitie
 ecrire commun; juge "$(attendre a_lit commun)" "A est dans la salle : il lit ce que le téléphone y écrit"
-nouveau 1; juge "$(attendre la "$DOC")" "le canevas partagé est rangé : Canevas 1"
+nouveau 1; juge "$(attendre la "$DOC")" "le canevas partagé est rangé : commun"
 sh_ "cp '$DOC' $F/vrai; cp $R $F/souvenirs; rm '$DOC'"
-ecrire secret; nouveau 2; juge "$(attendre la "$DOC")" "le document privé reprend son nom"
+ecrire commun; ecrire secret; nouveau 2; juge "$(attendre la "$DOC")" "le document privé reprend son nom"
 tuer; lance; sleep 6; T capture "$D/1-repris.png"
 dit 'revient dans sa salle' && juge non "un nom repris reste privé" || juge oui "un nom repris reste privé"
 a_lit secret && juge non "A n'a rien reçu" || juge oui "A n'a rien reçu"

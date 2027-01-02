@@ -408,3 +408,71 @@ fn absence_407_un_document_abime_finit_comme_celui_des_autres() {
         }
     }
 }
+
+/// **Une flèche que je tire d'un bloc retiré pendant mon absence part avec lui**, comme chez les autres, et le reste de mon travail
+/// reste.
+#[test]
+fn fleche_618_tiree_d_un_bloc_que_l_autre_a_retire_elle_part_au_retour() {
+    for les_deux in [false, true] {
+        let (_, etats, bob) = absence(
+            |a| a.remove_images(T, &["a"]),
+            |b| {
+                let mut f = Annotation::arrow("fl", 0.0, 0.0, 300.0, 300.0);
+                if let Annotation::Arrow { source_id, .. } = &mut f {
+                    *source_id = Some("a".into());
+                }
+                b.add_annotation(T, f);
+                if les_deux {
+                    b.add_annotation(T, Annotation::text("neuf", 0.0, 900.0, "mon mot"));
+                }
+            },
+        );
+        let noms = |p: &Project| -> Vec<String> {
+            let notes = p.boards.iter().flat_map(|b| &b.annotations);
+            notes.map(|a| a.id().to_string()).collect()
+        };
+        let ici = noms(&bob.project);
+        assert!(!ici.iter().any(|n| n == "a" || n == "fl"), "{ici:?}");
+        assert_eq!(ici.iter().any(|n| n == "neuf"), les_deux, "{ici:?}");
+        assert_eq!(
+            etats.last().map(noms).as_ref(),
+            Some(&ici),
+            "l'histoire rejouée"
+        );
+    }
+}
+
+/// **Et les deux documents disent la même chose** : Alice retire le bloc, ou le range dans un dossier, pendant que Bob, loin, en tire une
+/// flèche. Rangé, le bloc existe encore, et la flèche reste, chez l'un comme chez l'autre.
+#[test]
+fn fleche_618_les_deux_documents_sont_les_memes_apres_le_retour() {
+    for range in [false, true] {
+        let (mut salle, mut alice, bob) = depart();
+        let mut bob = ferme(&bob);
+        bob.proprietaire = Some("Bob".into());
+        let vu = salle.lettres.len() as u64;
+        if range {
+            let fait = alice.ranger_dans_un_dossier_neuf(T, "Archives", &["a"]);
+            fait.expect("rangé");
+        } else {
+            alice.remove_images(T, &["a"]);
+        }
+        salle.poster(&mut alice);
+        let mut f = Annotation::arrow("fl", 0.0, 0.0, 300.0, 300.0);
+        if let Annotation::Arrow { source_id, .. } = &mut f {
+            *source_id = Some("a".into());
+        }
+        bob.add_annotation(T, f);
+        bob.journal.prendre_les_ecrits();
+        revenir_des_deux_facons(&salle, &mut bob, Some((vu, Lecture::ParChamp)), "b9").unwrap();
+        salle.poster(&mut bob);
+        salle.livrer(&mut alice);
+        assert_eq!(a(&bob.project, "fl"), range, "chez Bob");
+        assert_eq!(a(&alice.project, "fl"), range, "chez Alice");
+        for (chez_alice, chez_bob) in alice.project.boards.iter().zip(&bob.project.boards) {
+            assert_eq!(chez_alice.annotations, chez_bob.annotations);
+            assert_eq!(chez_alice.images, chez_bob.images);
+            assert_eq!(chez_alice.folders, chez_bob.folders);
+        }
+    }
+}

@@ -57,7 +57,7 @@
  },
  {
   "nom": "ORDRE — un niveau rangé se resserre quand même",
-  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "fichier": "crates/glucose-core/src/layout/resserrer/voisins.rs",
   "avant": "        if ecarte.bien_range() {",
   "apres": "        if false {",
   "cmd": [

@@ -67,21 +67,26 @@ fn enfermee(boards: &[Board]) -> Option<(usize, usize)> {
 
 impl Store {
     /// **Un document que ce défaut a touché** retrouve l'entrée de ses rideaux à l'ouverture. Hors du journal, comme tout ce
-    /// qui se remet d'aplomb là ; chaque tour en libère une, et il n'y en a pas plus que de tableaux.
-    pub(super) fn raccrocher_les_rideaux(&mut self) {
+    /// qui se remet d'aplomb là ; chaque tour en libère une, et il n'y en a pas plus que de tableaux. Rend si cela a changé quelque
+    /// chose.
+    pub(super) fn raccrocher_les_rideaux(&mut self) -> bool {
+        let mut change = false;
         for _ in 0..self.project.boards.len() {
             let Some((rang, i)) = enfermee(&self.project.boards) else {
                 break;
             };
             let note = self.project.boards[rang].annotations.remove(i);
             poser(&mut self.project, None, note);
+            change = true;
         }
         let actif = &self.project.active_board_id;
         if !self.project.boards.iter().any(|b| b.id == *actif) {
             if let Some(ou) = premier_onglet(&self.project.boards, &[]) {
                 self.project.active_board_id = self.project.boards[ou].id.clone();
+                change = true;
             }
         }
+        change
     }
 }
 

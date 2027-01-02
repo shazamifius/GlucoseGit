@@ -3,21 +3,19 @@
 
 use super::{
     domains, organize, panneau_sous, plugins, pomodoro, preset, storyboard, temps, DockManager,
-    OrganizeState, TabId,
+    Reglage, TabId,
 };
 use crate::params::{Pointer, ScaledRect, ScreenFrame};
 use crate::typography::Typography;
 use glucose_core::store::Store;
 
-/// Ce qu'un clic dans un panneau demande à l'application. Les gestes qu'un panneau règle
-/// lui-même — choisir un tri, cocher une densité, lancer le minuteur — rendent [`Handled`].
-///
-/// [`Handled`]: PanelClickResult::Handled
+/// Ce qu'un clic dans un panneau demande à l'application.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PanelClickResult {
+    /// Pris par le panneau, et rien à faire : entre deux boutons, ou un réglage qui ne vaut que dans son tiroir.
     Handled,
-    /// `Appliquer` du panneau ORDONNER : réarranger les images du tableau.
-    ApplyLayout(OrganizeState),
+    /// Un bouton de Trier, du Timer ou de la planche d'images : sa commande (fiche 744).
+    Reglage(Reglage),
     /// Un geste du panneau STORYBOARD, à faire par `interactions::storyboard` (STORYBOARD-1).
     Storyboard(storyboard::StoryboardIntent),
     /// « Installer un plugin… » du panneau Plugins.
@@ -27,8 +25,8 @@ pub enum PanelClickResult {
     Domain(domains::DomainIntent),
     /// Un geste de la Time Machine, à traduire par `interactions::temps`.
     Temps(temps::TempsIntent),
-    /// Armer un gabarit, ou retirer celui du tableau (PRESET-1).
-    Gabarit(preset::GabaritIntent),
+    /// Armer ce gabarit : il suivra le curseur jusqu'au clic qui le pose (PRESET-1).
+    Gabarit(String),
     /// Un clic sur une ligne de l'ARBRE : voir ce nœud (fiche 235).
     Arbre(super::arbre::ArbreIntent),
     /// Un geste du tiroir DISCUSSION, à faire par la boucle (fiche 129).
@@ -43,9 +41,8 @@ impl PanelClickResult {
         match self {
             Self::Handled | Self::Temps(_) | Self::Arbre(_) | Self::Discussion(_) => true,
             Self::InstallPlugin | Self::ManagePlugins => true,
-            Self::ApplyLayout(_) | Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {
-                false
-            }
+            Self::Reglage(r) => !r.ecrit(),
+            Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => false,
         }
     }
 }
@@ -72,15 +69,13 @@ fn click_panel(
     match tab {
         TabId::Organize => {
             let layout = organize::layout_organize_panel(frame, typo);
-            match organize::click_organize_panel(&mut dock.organize, &layout, pointer) {
-                organize::OrganizeClick::Apply(state) => PanelClickResult::ApplyLayout(state),
-                organize::OrganizeClick::Handled => PanelClickResult::Handled,
-            }
+            organize::click_organize_panel(&layout, pointer)
+                .map_or(PanelClickResult::Handled, PanelClickResult::Reglage)
         }
         TabId::Pomodoro => {
             let layout = pomodoro::layout_pomodoro_panel(frame, typo);
-            pomodoro::click_pomodoro_panel(&mut dock.pomodoro, &layout, pointer);
-            PanelClickResult::Handled
+            pomodoro::click_pomodoro_panel(&layout, pointer)
+                .map_or(PanelClickResult::Handled, PanelClickResult::Reglage)
         }
         TabId::Storyboard => {
             // Le panneau lit son miroir, tel que l'image d'avant l'a montré (fiche 67).
@@ -104,7 +99,7 @@ fn click_panel(
             let contenu = preset::Contenu::du(store);
             let layout = preset::layout_presets_panel(frame, &contenu);
             preset::click_presets_panel(&layout, &contenu, (pointer.x, pointer.y))
-                .map_or(PanelClickResult::Handled, PanelClickResult::Gabarit)
+                .unwrap_or(PanelClickResult::Handled)
         }
         TabId::Domains => {
             let layout = domains::layout_domains_panel(frame, store, &dock.domains);

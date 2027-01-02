@@ -444,6 +444,7 @@ impl GlucoseApp {
         let question = Question {
             titre: "Les agents".into(),
             texte,
+            focus: choix.len() - 1,
             choix,
             ..Default::default()
         };

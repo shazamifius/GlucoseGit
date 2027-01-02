@@ -93,6 +93,23 @@ impl Porte for DuTelephone {
         .unwrap_or(false)
     }
 
+    fn porte_quelque_chose(&self) -> bool {
+        super::java::sur_le_fil(
+            |env| {
+                let activite = self.0.objet(env);
+                env.call_method(
+                    &activite,
+                    jni::jni_str!("porteQuelqueChose"),
+                    jni::jni_sig!("()Z"),
+                    &[],
+                )?
+                .z()
+            },
+            "presse-papiers",
+        )
+        .unwrap_or(false)
+    }
+
     fn lire(&self, ouvrir: bool) -> Option<Lu> {
         super::java::sur_le_fil(
             |env| {

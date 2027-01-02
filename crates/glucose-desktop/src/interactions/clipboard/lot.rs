@@ -332,6 +332,10 @@ impl GlucoseApp {
     /// **Le presse-papiers a pris la copie** : ce qui se coupait se retire, et le message le dit — ou dit pourquoi rien ne se
     /// retire, là où l'on ne fait que regarder : la copie, elle, est bien prise.
     fn apres_la_copie(&mut self, copie: &Copie, prise: Prise, absentes: &[String]) {
+        if copie.a_retirer.is_some() {
+            // Ce qu'on tape pendant qu'elle se prépare entre au document d'abord : son bloc a changé, il reste (🐞 683).
+            self.commit_editing();
+        }
         let a_retirer = (copie.a_retirer.as_ref())
             .map(|(board, lot)| (board, self.store.ce_que_le_lot_porte(board, lot, absentes)));
         let reste = (a_retirer.as_ref())

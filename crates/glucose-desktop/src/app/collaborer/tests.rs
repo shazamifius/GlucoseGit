@@ -206,6 +206,64 @@ fn revenir_dans_une_salle_vide_la_remplit() {
     }
 }
 
+/// **🐞 653 : un partage coupé pendant que son document partait** : la salle a des morceaux et pas de document. Celui qui l'a le redonne,
+/// et peut alors l'arrêter ; une lettre qu'on n'a pas su lire, elle, n'est pas une salle sans document : rien ne s'y remplit.
+#[test]
+fn base_653_un_partage_coupe_en_route_se_redonne() {
+    for (inachevee, entre) in [(true, true), (false, false)] {
+        let mut app = crate::app::GlucoseApp::new();
+        app.lancement.agents.boite =
+            Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+        let code = Code::neuf([8; 32]);
+        assert!(app.revenir_par_le_code(code, (0, Lecture::ParChamp), String::new()));
+        if inachevee {
+            app.une_nouvelle(Nouvelle::RienDEntier);
+        }
+        app.une_nouvelle(Nouvelle::AJour(2));
+        let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
+        let dedans = entree == Some(Entree::Dedans);
+        assert_eq!((dedans, app.store.partage.is_some()), (entre, entre));
+    }
+}
+
+/// **🐞 678 : la salle se remplit pendant qu'on tient un bloc** : le document attend le lâcher, et part avec la place où on l'a laissé.
+#[test]
+fn bug_678_un_bloc_tenu_part_de_la_ou_on_le_lache() {
+    for inachevee in [true, false] {
+        let mut app = crate::app::GlucoseApp::new();
+        app.lancement.agents.boite =
+            Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+        let tableau = app.store.project.active_board_id.clone();
+        let bloc = glucose_core::types::Annotation::text("tenu", 0.0, 0.0, "tenu");
+        app.store.add_annotation(&tableau, bloc);
+        app.store.set_selected_annotation_ids(vec!["tenu".into()]);
+        let code = Code::neuf([8; 32]);
+        assert!(app.revenir_par_le_code(code, (0, Lecture::ParChamp), String::new()));
+        if inachevee {
+            app.une_nouvelle(Nouvelle::RienDEntier);
+        }
+        app.store.begin_live_edit();
+        app.store.glisser_la_selection(&tableau, (40.0, 0.0));
+        app.une_nouvelle(Nouvelle::AJour(if inachevee { 2 } else { 0 }));
+        app.revenir_une_fois_annonce();
+        assert!(app.store.partage.is_none(), "rien ne part d'un geste");
+        app.store.glisser_la_selection(&tableau, (100.0, 0.0));
+        app.store.end_live_edit();
+        app.revenir_une_fois_annonce();
+        let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
+        assert!(entree == Some(Entree::Dedans), "lâché, il part");
+        let partent = app.store.prendre_les_sortants();
+        let [premier] = &partent[..] else {
+            panic!("le document, et rien après lui : {}", partent.len());
+        };
+        let glucose_core::store::participation::Envoi::Base(base) = &premier.envoi else {
+            panic!("le document part le premier");
+        };
+        let x = base.boards[0].annotations.iter().find(|a| a.id() == "tenu");
+        assert_eq!(x.map(|a| a.bounds().left), Some(100.0));
+    }
+}
+
 /// **🐞 43 : la fenêtre Collaborer ouverte se récrit quand l'état du partage change** — « Il se
 /// relie… » ne reste pas affiché une fois le lien fait ; une autre fenêtre n'est pas touchée.
 #[test]

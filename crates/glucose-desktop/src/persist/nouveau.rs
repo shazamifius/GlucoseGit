@@ -6,9 +6,8 @@
 //! # Rien ne se perd
 //!
 //! Le document qu'on quitte passe par la même porte qu'avant d'en ouvrir un autre
-//! ([`GlucoseApp::laisser_puis`]) : un document nommé s'écrit déjà geste après geste et
-//! se quitte sans un mot ; du travail **sans nom** pose la question habituelle (BROUILLON-1),
-//! et « Annuler » ne change rien.
+//! ([`GlucoseApp::laisser_puis`]) : un document nommé s'écrit déjà geste après geste ; du travail **sans nom** se range parmi les
+//! documents (fiche 743).
 //!
 //! # Vierge
 //!
@@ -29,12 +28,13 @@ impl GlucoseApp {
     /// voie une popup : voulez-vous créer un nouveau document ? »*. Un raccourci se tape par
     /// erreur ; la question rattrape l'erreur avant qu'elle ait lieu.
     ///
-    /// Un travail sans nom à enregistrer pose déjà la sienne (BROUILLON-1) — enregistrer, ne pas
-    /// enregistrer, annuler —, qui vaut confirmation : deux boîtes de suite seraient de trop.
+    /// Au téléphone, aucun raccourci ne se tape par erreur : un travail sans nom s'y range sans un mot. Et un disque qui refuse a sa
+    /// question à lui, qui vaut confirmation : deux boîtes de suite seraient de trop.
     pub fn nouveau_document(&mut self) {
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        if self.is_dirty() || self.refus_du_disque().is_some() {
+        let range_sans_un_mot = self.ui.documents_ranges && self.is_dirty();
+        if range_sans_un_mot || self.refus_du_disque().is_some() {
             self.laisser_puis(crate::persist::close::Ensuite::Vierge);
             return;
         }
@@ -43,14 +43,19 @@ impl GlucoseApp {
     }
 
     /// La question de NOUVEAU-1 : « Créer » d'abord, ou rien ne change.
-    fn question_du_nouveau_document(&self) -> crate::ui::question::Question {
+    fn question_du_nouveau_document(&mut self) -> crate::ui::question::Question {
         use crate::ui::question::{Question, Reponse};
-        let texte = match self.project_path {
-            Some(_) => format!(
-                "« {} » est enregistré : il reste où il est, et se rouvre par Ouvrir.",
-                self.document_label()
+        let label = self.document_label();
+        let texte = match self.sans_nom() {
+            true if self.rien_n_y_fut_ecrit() => String::new(),
+            true => format!(
+                "« {} » se rangera dans tes documents, et se rouvre par Ouvrir.",
+                self.nom_a_prendre()
             ),
-            None => String::new(),
+            false if self.project_path.is_none() => String::new(),
+            false => {
+                format!("« {label} » est enregistré : il reste où il est, et se rouvre par Ouvrir.")
+            }
         };
         Question {
             titre: "Créer un nouveau document ?".into(),

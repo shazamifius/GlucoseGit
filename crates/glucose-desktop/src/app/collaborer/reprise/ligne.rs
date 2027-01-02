@@ -23,6 +23,7 @@ impl Souvenir {
             intact: s.get("intact").and_then(Json::as_bool).unwrap_or(false),
             trace: s.get("trace").and_then(Json::as_str).and_then(Trace::lire),
             attendaient: nombre("attendaient").map(|n| n as usize),
+            ouvert: s.get("ouvert").and_then(Json::as_bool).unwrap_or(false),
             rideaux: MesRideaux::lus(s),
             vu: Vu::lu(s, retenu),
             absences: Absence::lues(s),
@@ -49,6 +50,7 @@ impl Souvenir {
             self.rideaux.ecrits(),
             ("vu", self.vu.ecrit()),
             ("absences", Absence::ecrites(&self.absences)),
+            ("ouvert", Json::Bool(self.ouvert)),
         ];
         let attendaient = self.attendaient.map(|n| Json::Nombre(n as f64));
         cles.extend(attendaient.map(|n| ("attendaient", n)));

@@ -5,41 +5,10 @@
 
 use super::{text_card, Renderer, Store};
 
-use crate::commandes::dire::ctrl;
-
 use crate::chemins::NOM_D_UN_DOCUMENT_NEUF;
+use crate::mots_d_accueil::bienvenue;
 
-/// **Ce que dit la carte d'accueil** : les gestes, ceux de la main qui la lit. Chacun est
-/// joué par une épreuve (`accueil/gestes_tests.rs`) : une carte qui ment serait pire que pas de carte.
-fn bienvenue(doigt: bool) -> &'static str {
-    if doigt {
-        "# Bienvenue dans Glucose !\n\n\
-         **Deux touchers dans le vide** ouvrent le menu :\n\
-         - **Écrire ici**\n\
-         - **Relier deux blocs**, puis toucher l'un, et l'autre\n\
-         - **Entourer des blocs**, puis glisser autour\n\
-         - **Chercher…**, pour retrouver\n\n\
-         **Se déplacer** : un doigt glisse, deux doigts zooment.\n\
-         **Revenir en arrière** : toucher l'écran à deux doigts.\n\n\
-         Tout se garde au fur et à mesure."
-    } else {
-        concat!(
-            "# Bienvenue dans Glucose !\n\n\
-         - **Écrire** : `T` puis un clic\n\
-         - **Relier** : `A` puis un clic sur l'un, et sur l'autre\n\
-         - **Entourer** : `M` puis glisser autour\n\
-         - **Se déplacer** : la molette zoome, le clic droit maintenu déplace\n\
-         - **Retrouver** : `",
-            ctrl!(),
-            "+F`\n\
-         - **Revenir en arrière** : `",
-            ctrl!(),
-            "+Z`\n\n\
-         Un clic droit dans le vide ouvre le menu.\n\n\
-         Tout se garde au fur et à mesure."
-        )
-    }
-}
+mod partir;
 
 /// Le rendu, le document d'accueil et son disque, branchés l'un à l'autre.
 pub(super) fn de_quoi_commencer() -> (Renderer, Store, crate::persist::disque::Disque) {
@@ -56,17 +25,21 @@ pub(super) fn de_quoi_commencer() -> (Renderer, Store, crate::persist::disque::D
 pub(super) fn document_d_accueil(renderer: &Renderer) -> Store {
     let mut store = Store::new(NOM_D_UN_DOCUMENT_NEUF);
     let active_bid = store.project.active_board_id.clone();
-    // La carte d'accueil naît par la même fabrique qu'une carte posée d'un clic : même
-    // largeur de naissance, même hauteur suivie (TEXT-FIT-1).
-    let welcome = text_card(
-        &renderer.typography,
-        &renderer.math,
-        glucose_core::store::BIENVENUE,
-        0.0,
-        0.0,
-        bienvenue(cfg!(target_os = "android")),
-    );
+    let welcome = la_carte(renderer, bienvenue(cfg!(target_os = "android")));
     store.add_annotation(&active_bid, welcome);
+    rien_n_est_de_sa_main(&mut store);
+    store
+}
+
+/// La carte d'accueil naît par la même fabrique qu'une carte posée d'un clic : même
+/// largeur de naissance, même hauteur suivie (TEXT-FIT-1).
+fn la_carte(renderer: &Renderer, dit: &str) -> glucose_core::types::Annotation {
+    let (typo, math) = (&renderer.typography, &renderer.math);
+    text_card(typo, math, glucose_core::store::BIENVENUE, 0.0, 0.0, dit)
+}
+
+/// Ce qui vient d'être posé l'a été par Glucose, avant tout geste.
+fn rien_n_est_de_sa_main(store: &mut Store) {
     // La carte d'accueil n'est pas une modification de l'utilisateur : le document part
     // propre, sans marqueur dans le titre — et sans rien à défaire. Tant que seul le
     // marqueur était traité, Ctrl+Z était actif dès le lancement et retirait une carte
@@ -80,7 +53,6 @@ pub(super) fn document_d_accueil(renderer: &Renderer) -> Store {
     // Ni dans l'histoire non plus : la carte fait partie de l'état de départ, que la base du
     // document écrira telle quelle (JRN-5). Sans cela, chaque lancement ouvrirait un brouillon.
     store.journal.prendre_les_ecrits();
-    store
 }
 
 /// Le registre qui dit où sont les octets de chaque image (HISTOIRE-1), branché au rendu.
@@ -121,6 +93,7 @@ impl super::GlucoseApp {
             &self.store,
             fenetre,
         );
+        self.dire_l_accueil_de_cette_interface();
         let haut = f64::from(self.ui.header_height());
         // Ce que la barre d'état du téléphone prend en haut n'est pas une marge de côté.
         let marge = (haut - f64::from(self.ui.marge_du_haut())) / 2.0;

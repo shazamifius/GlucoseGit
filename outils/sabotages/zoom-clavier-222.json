@@ -122,7 +122,7 @@
  {
   "nom": "ZOOM-CLAVIER — 100 % posé sans vol : Alt+Z ne le défait plus",
   "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
-  "avant": "                self.vol.voler_vers(cible);",
+  "avant": "                self.voler(cible);",
   "apres": "                self.store.set_viewport(&self.store.project.active_board_id.clone(), cible);",
   "cmd": [
    "cargo",

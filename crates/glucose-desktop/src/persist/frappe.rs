@@ -79,8 +79,7 @@ impl GlucoseApp {
                 self.start_text_edit_at(s.annotation, s.texte, s.selection);
                 return tape;
             }
-            // La carte a disparu — ce qui ne devrait pas arriver : rien ne change le document
-            // pendant qu'on tape. Le texte ne se perd pas pour autant.
+            // La carte a disparu — un autre l'a retirée pendant qu'on tapait. Le texte ne se perd pas pour autant.
             None => self.rendre_dans_une_carte_neuve(&s.texte, 0),
         }
         true

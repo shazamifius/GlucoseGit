@@ -29,15 +29,10 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui peut perdre un texte, ou le montrer
 
-- **Ce que vous êtes en train d'écrire peut se perdre, dans deux cas.** Dans un document partagé, si Glucose s'arrête net (un
-  plantage, une coupure de courant, Android qui le ferme) après qu'un autre a changé quelque chose pendant que vous écriviez. Et
-  dans la Time Machine, si vous cliquez « Restaurer » sur un moment d'avant le bloc où vous écrivez encore.
-  *En attendant* : quand vous avez fini d'écrire, et toujours avant « Restaurer », touchez à côté du bloc. Vos mots sont
-  alors dans le document.
-- **Sous Android 10 et avant, Glucose ne s'ouvre pas.** De la bêta 13 à la bêta 58, il demande au téléphone une fonction
-  qu'Android n'a que depuis la version 11.
-  *En attendant* : n'installez pas cette version, elle ne s'ouvrira pas. Ne désinstallez rien : vos documents sont là, la prochaine
-  les rouvrira.
+- **Sous Android 10 et avant, les versions de la bêta 13 à la bêta 58 ne s'ouvrent pas.** Elles demandent au téléphone une
+  fonction qu'Android n'a que depuis la version 11. Réparé dans la bêta 59.
+  *En attendant* : n'installez aucune de celles-là. Ne désinstallez rien : vos documents sont là, et la bêta 59, posée par-dessus,
+  les rouvre.
 - **Dupliquer une membrane qui a un rideau (`Ctrl+D`) ne duplique pas son rideau.** Les deux membranes montrent le même : effacer
   ce qu'il porte dans la copie l'efface aussi dans l'original.
   *En attendant* : copiez et collez la membrane (`Ctrl+C`, `Ctrl+V`). Si c'est arrivé, `Ctrl+Z` le rend.
@@ -58,11 +53,6 @@ Chacun s'explique plus bas, avec le reste.
 - **Sur un ordinateur, le code pour écrire peut être copié à la place de celui pour regarder.** Dans « Partager », les lignes
   descendent quand quelqu'un arrive, juste sous la souris.
   *En attendant* : relisez la ligne que vous venez de copier avant de l'envoyer.
-- **Au téléphone, trois gestes peuvent effacer sans qu'on l'ait voulu.** Glisser en partant de « Supprimer » ou de « Jeter ce
-  document » agit dès que le doigt se pose. Toucher à deux doigts juste après avoir écrit peut défaire tout le texte. Et un bloc
-  choisi juste après une case de storyboard : « Supprimer » retire la case, et sa description.
-  *En attendant* : touchez à côté du bloc après avoir écrit, et faites glisser la page depuis le vide. Si c'est arrivé, « Annuler »
-  ou « Rétablir » le rend tout de suite ; un document jeté se reprend parmi les documents jetés.
 - **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
   avec elle.
   *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : la flèche au bord

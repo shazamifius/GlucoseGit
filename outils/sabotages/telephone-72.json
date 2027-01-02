@@ -136,9 +136,9 @@
  },
  {
   "nom": "la ligne sortie jamais ecrite",
-  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
-  "avant": "            if let Some(fermeture) = p.sortie {",
-  "apres": "            if let Some(fermeture) = p.sortie.filter(|_| false) {",
+  "fichier": "crates/glucose-desktop/src/boite_noire/bilan.rs",
+  "avant": "        if let Some(fermeture) = self.sortie {",
+  "apres": "        if let Some(fermeture) = self.sortie.filter(|_| false) {",
   "cmd": [
    "cargo",
    "test",

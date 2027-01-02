@@ -21,6 +21,14 @@ macro_rules! ctrl {
 }
 pub(crate) use ctrl;
 
+/// Le menu qui porte « Enregistrer », et comment un doigt l'ouvre ; une macro, pour les phrases `const` aussi.
+macro_rules! par_le_menu_du_vide {
+    () => {
+        " (menu : deux touchers dans le vide)"
+    };
+}
+pub(crate) use par_le_menu_du_vide;
+
 /// Cet appareil se tient dans la main : ni clavier, ni souris.
 pub const AU_DOIGT: bool = cfg!(target_os = "android");
 
@@ -47,7 +55,8 @@ fn geste_du_doigt(commande: Commande) -> Option<&'static str> {
 }
 
 /// **Comment demander cette commande, dit à qui lit un message** : au clavier, son premier accord — celui de ses
-/// raccourcis, pas celui d'usine ; sous un doigt, son geste ; sans l'un ni l'autre, son nom et le menu qui l'offre.
+/// raccourcis, pas celui d'usine ; sous un doigt, son geste ; sans l'un ni l'autre, son nom et le menu qui l'offre. Un doigt n'a pas de
+/// clic droit, et l'interface neuve n'a pas de bouton pour lui : la phrase dit le geste qui ouvre ce menu (fiche 744).
 pub fn dire_la_commande(clavier: &Clavier, commande: Commande) -> String {
     dire(clavier, commande, AU_DOIGT)
 }
@@ -57,7 +66,10 @@ fn dire(clavier: &Clavier, commande: Commande, doigt: bool) -> String {
     du_doigt
         .map(str::to_string)
         .or_else(|| accord_a_montrer(clavier, commande, doigt))
-        .unwrap_or_else(|| format!("« {} » (menu)", commande.nom()))
+        .unwrap_or_else(|| {
+            let menu = choisie(doigt, " (menu)", par_le_menu_du_vide!());
+            format!("« {} »{menu}", commande.nom())
+        })
 }
 
 /// **Le raccourci d'une chose que la phrase nomme déjà** : « la Time Machine (Ctrl+H) » ; sans accord, rien de plus.
@@ -104,7 +116,10 @@ mod tests {
         assert_eq!(ctrl!(), glucose_core::raccourcis::COMMANDE);
         assert_eq!(dit(Commande::Annuler, true), "un toucher à deux doigts");
         assert_eq!(dit(Commande::Retablir, true), "un toucher à trois doigts");
-        assert_eq!(dit(Commande::Enregistrer, true), "« Enregistrer » (menu)");
+        assert_eq!(
+            dit(Commande::Enregistrer, true),
+            "« Enregistrer » (menu : deux touchers dans le vide)"
+        );
         let montre = |doigt| accord_a_montrer(&clavier, Commande::TimeMachine, doigt);
         // Sur Mac aussi : `Cmd+H` y masque la fenêtre, le système le garde pour lui.
         assert_eq!(montre(false).as_deref(), Some("Ctrl+H"));

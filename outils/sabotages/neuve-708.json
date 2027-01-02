@@ -182,7 +182,7 @@
  {
   "nom": "708 — le clic droit choisit sous la rangée",
   "fichier": "crates/glucose-desktop/src/interactions/clic_droit.rs",
-  "avant": "            || self.la_neuve_est_sous(self.mouse_pos)\n",
+  "avant": "            || self.la_neuve_est_sous(ici)\n",
   "apres": "",
   "cmd": [
    "bash",

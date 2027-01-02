@@ -202,3 +202,66 @@ fn barre_689_supprimer_l_onglet_regarde() {
     assert!(app.store.onglets().all(|(id, _, _)| id != neuf));
     assert!(!app.s_applique(commande));
 }
+
+/// **Un bouton d'un tiroir et sa commande font la même chose** (fiche 744), et la commande montre son tiroir : sans lui, un tri choisi par son
+/// nom ne se verrait nulle part.
+#[test]
+fn barre_744_un_reglage_se_fait_par_son_nom() {
+    use crate::dock::{reglage, Reglage};
+    let mut vus = std::collections::BTreeSet::new();
+    for (r, id, nom) in reglage::TOUS {
+        assert!(vus.insert(id) && vus.insert(nom), "deux fois « {nom} »");
+        assert_eq!(
+            Commande::de_l_id(id),
+            Some(Commande::Barre(Barre::Reglage(r)))
+        );
+        if r.ecrit() {
+            continue;
+        }
+        let mut app = avec(&[], &[]);
+        app.dock_manager.tout_fermer();
+        app.dock_manager.pomodoro.left_seconds = 7;
+        assert!(app.executer(Commande::Barre(Barre::Reglage(r))), "{nom}");
+        let (dock, tiroir) = (
+            &app.dock_manager,
+            match r {
+                Reglage::Tri(t) => {
+                    assert_eq!(app.dock_manager.organize.sort_by, t);
+                    TabId::Organize
+                }
+                Reglage::Disposition(d) => {
+                    assert_eq!(app.dock_manager.organize.layout, d);
+                    TabId::Organize
+                }
+                Reglage::Minuteur => {
+                    assert!(app.dock_manager.pomodoro.running);
+                    TabId::Pomodoro
+                }
+                _ => {
+                    let p = &app.dock_manager.pomodoro;
+                    assert!(!p.running && p.left_seconds == p.total_seconds, "{nom}");
+                    TabId::Pomodoro
+                }
+            },
+        );
+        assert!(dock.is_open(tiroir), "{nom} ne se voit pas");
+        // Une fois de plus : le tiroir ouvert le reste.
+        assert!(app.executer(Commande::Barre(Barre::Reglage(r))));
+        assert!(app.dock_manager.is_open(tiroir));
+    }
+}
+
+/// « Retirer la planche » ne s'offre que s'il y en a une, et se défait.
+#[test]
+fn barre_744_la_planche_se_retire_par_son_nom() {
+    let retirer = Commande::Barre(Barre::Reglage(crate::dock::Reglage::RetirerLaPlanche));
+    let mut app = avec(&[], &[]);
+    let b = app.store.project.active_board_id.clone();
+    assert!(!app.s_applique(retirer));
+    let zones = glucose_core::store::zones::rangee(("g", &["a", "b"]), (0.0, 0.0));
+    app.store.poser_les_zones(&b, zones);
+    assert!(app.executer(retirer));
+    assert!(app.store.zones(&b).is_empty());
+    assert!(app.executer(Commande::Annuler));
+    assert_eq!(app.store.zones(&b).len(), 2);
+}

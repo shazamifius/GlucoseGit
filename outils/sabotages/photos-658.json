@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "658 — envoyer le lieu est conseillé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos_discretes.rs",
+  "avant": "focus: usize::from(!self.photos_entieres()),",
+  "apres": "focus: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_658"
+  ]
+ },
+ {
+  "nom": "658 — le bouton se coupe au téléphone",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/photos_discretes.rs",
+  "avant": "\"Envoyer avec le lieu\".into()",
+  "apres": "\"Envoyer les photos avec leur lieu et leur auteur\".into()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_658"
+  ]
+ }
+]

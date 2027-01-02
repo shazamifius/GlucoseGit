@@ -348,11 +348,15 @@ impl GlucoseApp {
         let cle = format!("case:{}", case.id);
         let rang = self.click_count_at(&cle);
         self.remember_click(cle, rang);
-        self.ui.storyboard.choisie = Some(case.id.clone());
+        let deja = self.ui.storyboard.choisie.replace(case.id.clone()) == Some(case.id.clone());
         self.ui.storyboard.courant = Some(case.storyboard.clone());
         self.store.clear_selection();
         if rang >= 2 {
             self.ecrire_la_case(&case.id, texte);
+            return true;
+        }
+        if self.au_doigt() && !deja {
+            self.is_panning = true;
             return true;
         }
         let Some(suite) = self.store.disposition_actuelle(&board, &case.storyboard) else {

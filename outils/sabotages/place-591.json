@@ -2,8 +2,8 @@
  {
   "nom": "591 — « Supprimer » prend la place d'« Entourer »",
   "fichier": "crates/glucose-desktop/src/ui/neuve/rangee.rs",
-  "avant": "let boite = (gauche, haut - hauteur, colonne, hauteur);",
-  "apres": "let boite = (gauche + 4.0 * colonne, haut, colonne, hauteur);",
+  "avant": "let x = gauche + place as f32 * colonne;\n            let boite = (x, haut - hauteur, colonne, hauteur);",
+  "apres": "let x = gauche + 4.0 * colonne;\n            let boite = (x, haut, colonne, hauteur);\n            _ = place;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -82,7 +82,7 @@
  {
   "nom": "591 — les barres du dessus se posent sur lui",
   "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
-  "avant": "screen.h - screen.supprimer - GAP * s",
+  "avant": "screen.h - screen.au_dessus - GAP * s",
   "apres": "screen.h - GAP * s",
   "cmd": [
    "bash",

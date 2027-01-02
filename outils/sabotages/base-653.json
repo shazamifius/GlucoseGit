@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "653 — le fil ne dit plus qu'un document est resté en route",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "        if self.dernier > 0 && !self.une_entiere {",
+  "apres": "        if self.dernier > 0 && !self.une_entiere && self.salle.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "base_653"
+  ]
+ },
+ {
+  "nom": "653 — toute salle passe pour inachevée",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "        if self.dernier > 0 && !self.une_entiere {",
+  "apres": "        if self.dernier > 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "base_653"
+  ]
+ },
+ {
+  "nom": "653 — une salle vide passe pour inachevée",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "        if self.dernier > 0 && !self.une_entiere {",
+  "apres": "        if !self.une_entiere {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "base_653"
+  ]
+ },
+ {
+  "nom": "653 — une lettre qui ne s'ouvre pas passe pour un morceau",
+  "fichier": "crates/glucose-desktop/src/salle/lien/numerotes.rs",
+  "avant": "        self.une_entiere |= !matches!(lu, Ok(None));",
+  "apres": "        self.une_entiere |= matches!(lu, Ok(Some(_)));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "base_653"
+  ]
+ },
+ {
+  "nom": "653 — celui qui a le document ne le redonne pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            let vide = n == 0 || retour.inachevee;",
+  "apres": "            let vide = n == 0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "base_653"
+  ]
+ },
+ {
+  "nom": "653 — une lettre illisible fait redonner le document",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            let vide = n == 0 || retour.inachevee;",
+  "apres": "            let vide = n == 0 || !retour.inachevee || retour.refuse;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "base_653"
+  ]
+ }
+]

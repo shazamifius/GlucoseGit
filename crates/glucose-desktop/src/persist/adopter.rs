@@ -21,6 +21,14 @@ pub(crate) struct Memoire {
     pub provenances: Provenances,
 }
 
+/// **Ce que l'adoption a remis d'aplomb.** `change` : l'état affiché n'est plus celui qu'on a lu, et l'histoire devra l'apprendre
+/// (🐞 239). Chacun de ceux qui changent le document le dit ; le comparer à l'original demandait d'en garder une copie entière.
+pub(crate) struct Remis {
+    /// Les sujets disparus, ou d'un poids aberrant.
+    pub repares: usize,
+    pub change: bool,
+}
+
 impl GlucoseApp {
     /// **Le document qu'on quitte** s'écrit une dernière fois ; s'il n'a pas pu, son écriture
     /// s'abandonne ici — le toast l'a dit — plutôt que de retenir le suivant. Ses objets (images,
@@ -32,7 +40,7 @@ impl GlucoseApp {
             // Ce qui n'est pas encore confié l'est d'abord : resté dans la file, il ferait naître un brouillon.
             self.terminer_les_gestes_en_cours();
             self.consigner();
-            self.abandonner_le_brouillon();
+            self.lacher_le_document();
         }
         if !self.fermer_le_document() {
             self.disque.ecriture = None;
@@ -53,14 +61,14 @@ impl GlucoseApp {
         self.oublier_ce_qui_attendait();
     }
 
-    /// **Fait de `projet` le document courant**, et rend le nombre de réparations du chargement.
+    /// **Fait de `projet` le document courant**, et rend ce que le chargement y a changé.
     ///
     /// Le chargement vide l'annulation (JRN-2) ; ce qu'il a mis dans la file de sortie
     /// n'appartient à personne. Puis chaque texte prend la hauteur de son texte, et pousse sa
     /// membrane s'il grandit (TEXT-FIT-1 et 2) : une normalisation hors du journal, la même pour
     /// les trois chemins. Pour un canevas rejoint, elle ne change rien quand celui qui partage
     /// l'a déjà faite (la même mesure, la même police).
-    pub(crate) fn adopter_le_projet(&mut self, projet: Project, memoire: Memoire) -> usize {
+    pub(crate) fn adopter_le_projet(&mut self, projet: Project, memoire: Memoire) -> Remis {
         if let Some(s) = self.editing_session.take() {
             self.noter_une_saisie_perdue(&s);
         }
@@ -73,11 +81,13 @@ impl GlucoseApp {
         self.store.journal.prendre_les_ecrits();
         self.store.retenir_les_noms_donnes();
         self.reconnaitre_ce_qui_est_d_ici();
-        self.fit_all_text_cards();
+        let change = self.fit_all_text_cards() || self.store.remis_d_aplomb;
         self.store.bump_version();
-        repares
+        Remis { repares, change }
     }
 }
 
+#[cfg(test)]
+mod change_740_tests;
 #[cfg(test)]
 mod tests;

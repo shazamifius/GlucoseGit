@@ -1,0 +1,38 @@
+[
+ {
+  "nom": "DISQUE — un travail pas commité se propose à vider",
+  "fichier": "outils/borne.sh",
+  "avant": "        [ -z \"$(git -C \"$arbre\" status --porcelain 2>/dev/null)\" ] || continue\n",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_un_disque_plein_nomme_le_plus_gros_travail_fusionne"
+  ]
+ },
+ {
+  "nom": "DISQUE — un travail qui n'est nulle part ailleurs se propose à vider",
+  "fichier": "outils/borne.sh",
+  "avant": "            | grep -qvxF -- \"$branche\" || continue",
+  "apres": "            | grep -q . || continue",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_un_disque_plein_nomme_le_plus_gros_travail_fusionne"
+  ]
+ },
+ {
+  "nom": "DISQUE — le dernier vu passe pour le plus gros",
+  "fichier": "outils/borne.sh",
+  "avant": "        [ \"${ko:-0}\" -gt \"$gros\" ] || continue",
+  "apres": "        [ -n \"$dit\" ] && continue",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "outils.test_borne.Borne.test_un_disque_plein_nomme_le_plus_gros_travail_fusionne"
+  ]
+ }
+]

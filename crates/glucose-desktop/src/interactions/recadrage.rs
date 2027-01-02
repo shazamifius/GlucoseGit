@@ -69,6 +69,9 @@ impl GlucoseApp {
     /// reprend. Une image qui n'est pas du tout dans le magasin n'est pas attendue — elle n'a
     /// pas de pixels, et le compte-rendu le dira.
     pub(crate) fn poursuivre_les_bordures(&mut self) {
+        if self.la_main_tient() {
+            return;
+        }
         let Some(lot) = self.attentes.bordures.as_ref() else {
             return;
         };

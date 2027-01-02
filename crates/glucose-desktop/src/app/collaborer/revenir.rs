@@ -48,6 +48,10 @@ pub struct Retour {
     a_reconnaitre: bool,
     /// La salle vient de refuser que j'écrive : elle l'emporte partout (🐞 398).
     pub(super) refuse: bool,
+    /// Elle n'a que des morceaux d'un document jamais arrivé entier (🐞 653).
+    inachevee: bool,
+    /// Le numéro où je la remplirai, quand la main aura lâché (🐞 678).
+    a_redonner: Option<u64>,
     base: Option<Arc<Project>>,
     /// Ses gestes, que le fil relit ; ceux qui arrivent entre-temps ; et ce qu'il en a fait.
     gestes: Arc<Vec<(u64, GestePartage)>>,
@@ -104,6 +108,8 @@ impl GlucoseApp {
             trouvee: String::new(),
             a_reconnaitre: false,
             refuse: false,
+            inachevee: false,
+            a_redonner: None,
             base: None,
             gestes: Arc::default(),
             arrivees: Vec::new(),
@@ -250,6 +256,15 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le partage a été coupé pendant que son document partait** (🐞 653) : la salle n'est pas vide, et n'a pas de document. Celui
+    /// qui l'a le redonne, comme à une salle vide.
+    pub(super) fn la_base_est_restee_en_route(&mut self) {
+        let cp = self.lancement.agents.partage.as_mut();
+        if let Some(retour) = cp.and_then(|cp| cp.retour.as_mut()) {
+            retour.inachevee = true;
+        }
+    }
+
     /// **La salle est vide : ce Glucose, qui a le canevas, la remplit** (🐞 42) — la base part la
     /// première, puis chaque geste, exactement comme au premier partage.
     fn redonner_le_canevas_a_la_salle(&mut self, marque: &str) {
@@ -274,15 +289,21 @@ impl GlucoseApp {
             return;
         };
         let (marque, ecrivain) = (cp.qui.marque.clone(), cp.code.peut_ecrire());
-        let Some(retour) = &cp.retour else {
+        let Some(retour) = cp.retour.as_mut() else {
             return;
         };
         if retour.base.is_none() {
             // 🐞 42 : la salle est VIDE (un autre serveur, une salle effacée) et ce fichier a le
             // droit d'écrire : il la remplit, comme au premier partage. Sans cela, tous attendent
             // « le canevas arrive » pour toujours. Un lecteur, lui, attend : il ne peut rien donner.
-            if n > 0 || !ecrivain || retour.refuse {
+            let vide = n == 0 || retour.inachevee;
+            if !vide || !ecrivain || retour.refuse {
                 return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
+            }
+            // Parti au milieu d'un geste, le document dirait une place, et le geste une autre (🐞 678).
+            if self.store.in_live_edit() {
+                retour.a_redonner = Some(n);
+                return;
             }
             return match cp.retour.take().is_some_and(|r| r.a_reconnaitre) {
                 true => self.ne_pas_entrer(),
@@ -291,6 +312,18 @@ impl GlucoseApp {
         }
         if let Some((joue, sur)) = self.jouer_ici(n) {
             self.poser_le_retour(joue, &sur);
+        }
+    }
+
+    /// **La main a lâché** : la salle qui attendait mon document le reçoit (🐞 678).
+    pub(super) fn redonner_au_lacher(&mut self) {
+        if self.store.in_live_edit() {
+            return;
+        }
+        let partage = self.lancement.agents.partage.as_mut();
+        let retour = partage.and_then(|cp| cp.retour.as_mut());
+        if let Some(n) = retour.and_then(|r| r.a_redonner.take()) {
+            self.revenir_quand_la_salle_est_la(n);
         }
     }
 

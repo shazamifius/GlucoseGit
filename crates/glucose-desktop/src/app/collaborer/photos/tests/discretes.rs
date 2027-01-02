@@ -207,11 +207,11 @@ fn discret_323_le_reglage_se_dit_et_se_retient() {
     app.montrer_collaborer();
     let dit = cliquer(&mut app, "Ce que disent tes photos");
     assert!(dit.contains("partent sans le lieu"), "{dit}");
-    let dit = cliquer(&mut app, "Envoyer les photos avec");
+    let dit = cliquer(&mut app, "Envoyer avec le lieu");
     assert!(dit.contains("partent entières"), "{dit}");
     app.une_lettre_qui_passe(d_alice(demande(&[CLE], false)));
     assert_eq!(octets_partis(&ordres), entiere);
-    let dit = cliquer(&mut app, "Envoyer les photos sans");
+    let dit = cliquer(&mut app, "Envoyer sans le lieu");
     assert!(dit.contains("partent sans le lieu"), "{dit}");
     app.une_lettre_qui_passe(d_alice(demande(&[CLE], false)));
     assert!(!dit_un_texte_cache(&octets_partis(&ordres)));

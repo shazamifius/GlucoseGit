@@ -19,8 +19,8 @@ premier, avant tout autre geste.
 
 **Une épreuve sans fin s'arrête, et se nomme** : le 25/12/2026, un sabotage a fait tourner une épreuve en
 rond 36 minutes, et la machine attendait. Un sabotage a la durée de son témoin, plus une marge ; au-delà,
-il est arrêté et son verdict est « NE FINIT PAS » — ce n'est pas une garde qui tombe : l'épreuve est à
-réparer, pour qu'elle dise ce qu'elle a vu au lieu de tourner.
+il est arrêté, une seule fois, et son verdict est « NE FINIT PAS ». **La faute compte comme vue** : le code intact
+finit, lui. Mais le total le dit à part : l'épreuve est à borner, pour qu'elle dise ce qu'elle a vu au lieu de tourner.
 
 **Un seul saboteur par arbre** (fiche 455) : un second avait pris le code saboté du premier pour
 l'original, et l'avait remis. Le second refuse maintenant, et dit lequel tourne. Le verrou est celui du noyau
@@ -46,6 +46,7 @@ import time
 # La racine du dépôt : le dossier parent de celui-ci.
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JOURNAL = os.path.join(RACINE, "target", "sabotage-en-cours.json")
+A_NOUS = "outils/saboter.py\n"
 VIVANT = os.path.join(RACINE, "target", "saboteur.pid")
 
 
@@ -55,8 +56,44 @@ def ecrire(chemin, texte):
     os.utime(chemin, None)
 
 
+def verrou_de_git():
+    """**Aucun commit dans cet arbre tant qu'un sabotage y est** : le verrou de l'index, que Git respecte déjà. Le 01/01, un
+    `commit -a` a emporté un fichier saboté. Rien hors d'un arbre de Git (`--en-copie`)."""
+    git = subprocess.run(["git", "-C", RACINE, "rev-parse", "--show-toplevel", "--absolute-git-dir"],
+                         capture_output=True, text=True, check=False).stdout.split("\n")
+    la = len(git) > 1 and os.path.realpath(git[0]) == os.path.realpath(RACINE)
+    return os.path.join(git[1], "index.lock") if la else None
+
+
+def fermer_git():
+    """Un commit qui s'écrit à cet instant finit d'abord ; un verrou qui reste n'est pas le nôtre, et le refus se dit."""
+    if not (verrou := verrou_de_git()):
+        return
+    for _ in range(100):
+        try:
+            with open(verrou, "x", encoding="utf-8") as f:
+                f.write(A_NOUS)
+            return
+        except FileExistsError:
+            time.sleep(0.1)
+    sys.exit(f"REFUSÉ — Git tient {verrou} depuis dix secondes : un commit en cours, ou un verrou oublié")
+
+
+def rouvrir_git():
+    try:
+        verrou = verrou_de_git()
+        with open(verrou or os.devnull, encoding="utf-8") as f:
+            le_notre = f.read() == A_NOUS
+        if le_notre:
+            os.remove(verrou)
+    except FileNotFoundError:
+        pass
+
+
 def noter(originaux):
     """Le journal s'écrit d'un seul geste (renommé), avant le premier octet saboté."""
+    rouvrir_git()
+    fermer_git()
     os.makedirs(os.path.dirname(JOURNAL), exist_ok=True)
     with open(JOURNAL + ".neuf", "w", encoding="utf-8") as f:
         json.dump(originaux, f, ensure_ascii=False)
@@ -72,6 +109,7 @@ def remettre():
         return []
     for chemin, texte in originaux.items():
         ecrire(chemin, texte)
+    rouvrir_git()
     os.remove(JOURNAL)
     return list(originaux)
 
@@ -161,7 +199,8 @@ def poster_le_gardien():
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, pass_fds=[v.fileno() for v in VERROU]))
 
 
-# Ce qu'un sabotage a de plus que son témoin, en secondes (valeur essayée : 120).
+# Ce qu'un sabotage a de plus que son témoin, en secondes : la plus longue patience d'une épreuve (`recv_timeout` et ses
+# pareils). Plus court, celle qui attend puis tombe serait arrêtée avant de l'avoir dit.
 MARGE = float(os.environ.get("SABOTEUR_MARGE", "120"))
 
 
@@ -259,11 +298,18 @@ def finies(sortie):
 VUS = {}
 
 
-def sans_fin(cmd, sortie):
+def sans_fin(du_temoin, sortie, duree):
     """**Le verdict d'un sabotage qui tourne en rond** : les épreuves que le témoin finissait, et pas lui."""
-    restees = [n for n in VUS[tuple(cmd)][1] if n not in finies(sortie)]
+    restees = [n for n in du_temoin if n not in finies(sortie)]
     tombe = f" ; tombées avant : {dire(tombees(sortie))}" if tombees(sortie) else ""
-    return f"NE FINIT PAS (arrêté après {DUREE[0]:.0f} s) : {dire(restees) or 'elle ne dit pas son nom'}{tombe}"
+    return f"NE FINIT PAS (arrêté après {duree:.0f} s) : {dire(restees) or 'elle ne dit pas son nom'}{tombe}"
+
+
+def total(verdicts, ecrits):
+    """Rend `(combien de fautes vues, ce qu'on en dit)`."""
+    tombes, arretes = (sum(v.startswith(quoi) for v in verdicts) for quoi in ("TOMBE", "NE FINIT PAS"))
+    a_borner = f", et {arretes} vus sans finir (leur épreuve est à borner)" if arretes else ""
+    return tombes + arretes, f"{tombes} tombés sur {ecrits} écrits{a_borner}"
 
 
 def sautees(sortie):
@@ -365,7 +411,7 @@ def lancer(sab):
         dernieres = [l for l in sortie.splitlines() if l.strip()][-1:] or [""]
         return f"ÉCHOUE SANS ÉPREUVE TOMBÉE (code {code}) : {dernieres[0][:120]}"
     except NeFinitPas as e:
-        return sans_fin(sab["cmd"], e.sortie)
+        return sans_fin(VUS[tuple(sab["cmd"])][1], e.sortie, DUREE[0])
     finally:
         remettre()
 
@@ -502,15 +548,16 @@ def main():
                 print(f"TÉMOIN QUI {quoi} — le code intact, sous « {commande} » ({sab['fichier_json']}) :",
                       *("    " + l for l in detail), sep="\n", flush=True)
     # Les témoins d'abord, tous sur le même code intact : entre deux sabotages, chacun recompilait tout.
-    tombes = 0
+    verdicts = []
     for sab in [] if seulement_les_temoins else sabotages:
         verdict = (lancer(sab) if temoins[tuple(sab["cmd"])][0] is None
                    else "SANS TÉMOIN (voir plus haut)")
-        tombes += verdict.startswith("TOMBE")
+        verdicts.append(verdict)
         print(f"{sab['nom']:60s} {verdict}", flush=True)
-    manque = not seulement_les_temoins and tombes < len(sabotages)
+    vues, dit = total(verdicts, len(sabotages))
+    manque = not seulement_les_temoins and vues < len(sabotages)
     if not seulement_les_temoins:
-        print(f"{tombes} tombés sur {len(sabotages)} écrits, dans {len(fichiers)} fichier(s)", flush=True)
+        print(f"{dit}, dans {len(fichiers)} fichier(s)", flush=True)
     sys.exit(1 if manque or any(t[0] is not None for t in temoins.values()) else 0)
 
 

@@ -102,11 +102,11 @@ pub fn prise_au_bas(ui: &UiState) -> f32 {
     (points + couleurs) * ui.scale()
 }
 
-/// **Ce que « Supprimer » prend au-dessus de la rangée étroite**, en pixels : les barres qui se posent là montent au-dessus de lui. Un
-/// tiroir ouvert lui laisse sa colonne, et l'englobe.
-pub(in crate::ui) fn supprimer_au_dessus(ui: &UiState) -> f32 {
-    let seul = (ui.neuve.as_ref()).is_some_and(|n| n.etroite && n.choisi && !n.couleurs);
-    if seul && prise_au_bas(ui) > 0.0 {
+/// **Ce que les places du dessus prennent au-dessus de la rangée étroite**, en pixels : les barres qui se posent là montent
+/// au-dessus d'elles. Un tiroir ouvert les englobe.
+pub(in crate::ui) fn au_dessus(ui: &UiState) -> f32 {
+    let ferme = ui.neuve.as_ref().is_some_and(|n| n.etroite && !n.couleurs);
+    if ferme && prise_au_bas(ui) > 0.0 && !choix::du_dessus(ui).is_empty() {
         ETROITE * ui.scale()
     } else {
         0.0
@@ -184,8 +184,11 @@ pub fn placer(store: &Store, ui: &UiState, typo: &Typography, ecran: (f32, f32))
             for (place, dite) in (1..4).rev().zip(gestes) {
                 six[place] = dite;
             }
-            let boite = (gauche, haut - hauteur, colonne, hauteur);
-            cases.push(Case::dite(choix::supprimer(), boite, Forme::Haute));
+        }
+        for (place, dite) in choix::du_dessus(ui) {
+            let x = gauche + place as f32 * colonne;
+            let boite = (x, haut - hauteur, colonne, hauteur);
+            cases.push(Case::dite(dite, boite, Forme::Haute));
         }
         (gauche, colonne, haut, hauteur)
     } else {

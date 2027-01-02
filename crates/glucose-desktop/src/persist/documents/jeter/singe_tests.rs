@@ -2,7 +2,7 @@
 //! hasard. À la fin, chaque texte est quelque part : parmi les documents, ou parmi les jetés s'il a été jeté et pas repris. Et
 //! chaque partage est retrouvé par son document, d'où qu'il revienne.
 //!
-//! Au téléphone, où rien ne se demande : c'est la règle que le bureau suivra. `GRAINES=1000` pour une longue course.
+//! Au téléphone comme au bureau, où rien ne se demande non plus (fiche 743). `GRAINES=1000` pour une longue course.
 
 use super::*;
 use crate::app::collaborer::reprise::{lire, retenir, Souvenir};
@@ -15,21 +15,23 @@ use std::collections::BTreeSet;
 type Textes = BTreeSet<String>;
 
 struct Singe {
+    telephone: bool,
     d: PathBuf,
     app: GlucoseApp,
     hasard: u64,
     ecrits: usize,
     /// Ce qui a été jeté, et pas repris.
     jetes: Textes,
+    corbeille: Vec<Jete>,
     /// Chaque partage : son code, et un texte que son document porte.
     partages: Vec<(String, String)>,
     recit: Vec<String>,
 }
 
-fn chez(d: &Path) -> GlucoseApp {
+fn chez(d: &Path, telephone: bool) -> GlucoseApp {
     let mut app = GlucoseApp::new();
     app.habiter(d);
-    app.ui.documents_ranges = true;
+    app.ui.documents_ranges = telephone;
     app.retrouver_le_travail(None);
     app
 }
@@ -136,34 +138,38 @@ impl Singe {
             0..=2 => {
                 self.ecrire();
             }
-            3 => self.app.laisser_puis(Ensuite::Vierge),
+            3 => {
+                self.app.laisser_puis(Ensuite::Vierge);
+                self.rien_ne_se_demande();
+            }
             4 => {
                 if let Some(lequel) = self.un_document() {
                     self.app.laisser_puis(Ensuite::Ouvrir(lequel));
+                    self.rien_ne_se_demande();
                 }
             }
             5 => {
                 self.app.consigner();
                 if self.app.se_jette() {
-                    self.jetes.extend(self.ce_qui_part());
-                    self.app.jeter_ce_document();
+                    let textes = self.ce_qui_part();
+                    self.jeter(textes, |app| app.jeter_ce_document());
                 }
             }
             6 => {
                 let ouvert = self.app.project_path.clone();
                 let autre = self.un_document().filter(|c| Some(c) != ouvert.as_ref());
                 if let Some(lequel) = autre {
-                    self.jetes.extend(textes_du_fichier(&lequel));
-                    self.app.jeter_le_document(&lequel);
+                    let textes = textes_du_fichier(&lequel);
+                    self.jeter(textes, |app| app.jeter_le_document(&lequel));
                 }
             }
             7 => {
-                let tous = corbeille::les_jetes(&self.app.disque.documents);
-                let i = self.tirer(tous.len());
-                if let Some(j) = tous.get(i) {
+                let i = self.tirer(self.corbeille.len());
+                if i < self.corbeille.len() {
+                    let j = self.corbeille.remove(i);
                     let repris = textes_du_fichier(&j.ou);
                     self.jetes.retain(|t| !repris.contains(t));
-                    self.app.reprendre_un_jete(j.clone(), false);
+                    self.app.reprendre_un_jete(j, false);
                 }
             }
             8 => self.partager(),
@@ -173,17 +179,33 @@ impl Singe {
         self.app.ui.question = None;
     }
 
+    /// Un Windows peut refuser sa Corbeille : ce qui n'est pas parti est gardé.
+    fn jeter(&mut self, textes: Textes, geste: impl FnOnce(&mut GlucoseApp)) {
+        self.app.disque.jete = None;
+        geste(&mut self.app);
+        if let Some(d) = &self.app.disque.jete {
+            self.corbeille.push(d.jete.clone());
+            self.jetes.extend(textes);
+        }
+    }
+
+    fn rien_ne_se_demande(&self) {
+        let titre = self.app.ui.question.as_ref().map(|(q, _)| &q.titre);
+        assert!(titre.is_none(), "{titre:?} : {}", self.recit.join(" "));
+    }
+
     /// Fermé par la croix, ou tué une fois son dernier geste écrit.
     fn relancer(&mut self) {
         self.app.consigner();
         if self.tirer(2) == 0 {
             self.app.fermer_puis(Apres::Quitter);
+            self.rien_ne_se_demande();
         }
         if let Some(e) = &self.app.disque.ecriture {
             e.synchroniser().expect("écrit");
         }
         self.app = GlucoseApp::new();
-        self.app = chez(&self.d);
+        self.app = chez(&self.d, self.telephone);
     }
 
     fn verifier(mut self, graine: u64) {
@@ -198,7 +220,7 @@ impl Singe {
             gardes.extend(textes_du_fichier(&c));
         }
         let mut a_la_corbeille = Textes::new();
-        for j in corbeille::les_jetes(&documents) {
+        for j in &self.corbeille {
             a_la_corbeille.extend(textes_du_fichier(&j.ou));
         }
         let recit = self.recit.join(" ");
@@ -220,7 +242,12 @@ impl Singe {
     fn verifier_les_partages(&mut self, graine: u64) {
         self.app.adopter_un_document_vierge();
         let documents = self.app.disque.documents.clone();
-        for j in corbeille::les_jetes(&documents) {
+        let jetes = match self.telephone {
+            true => corbeille::les_jetes(&documents),
+            // Au bureau, la Corbeille du système ne se relit pas : c'est lui qui s'en souvient.
+            false => std::mem::take(&mut self.corbeille),
+        };
+        for j in jetes {
             self.app.reprendre_un_jete(j, false);
         }
         let mut ouverts = BTreeSet::new();
@@ -244,21 +271,29 @@ impl Singe {
 fn singe_732_aucun_texte_ne_se_perd() {
     let graines = std::env::var("GRAINES").ok().and_then(|g| g.parse().ok());
     for graine in 1..=graines.unwrap_or(25u64) {
-        let d = dossier(&format!("singe-732-{graine}"));
-        let app = chez(&d);
-        let mut singe = Singe {
-            d: d.clone(),
-            app,
-            hasard: graine.wrapping_mul(0x9E37_79B9_7F4A_7C15),
-            ecrits: 0,
-            jetes: Textes::new(),
-            partages: Vec::new(),
-            recit: Vec::new(),
-        };
-        for _ in 0..30 {
-            singe.un_geste();
+        for telephone in [true, false] {
+            une_graine(graine, telephone);
         }
-        singe.verifier(graine);
-        let _ = std::fs::remove_dir_all(&d);
     }
+}
+
+fn une_graine(graine: u64, telephone: bool) {
+    let d = dossier(&format!("singe-732-{graine}-{telephone}"));
+    let app = chez(&d, telephone);
+    let mut singe = Singe {
+        telephone,
+        corbeille: Vec::new(),
+        d: d.clone(),
+        app,
+        hasard: graine.wrapping_mul(0x9E37_79B9_7F4A_7C15),
+        ecrits: 0,
+        jetes: Textes::new(),
+        partages: Vec::new(),
+        recit: Vec::new(),
+    };
+    for _ in 0..30 {
+        singe.un_geste();
+    }
+    singe.verifier(graine);
+    let _ = std::fs::remove_dir_all(&d);
 }

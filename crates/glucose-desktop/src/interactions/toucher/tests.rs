@@ -96,13 +96,14 @@ fn test_un_doigt_sur_le_vide_deplace_le_canevas_et_glisse() {
     assert!(!app.au_doigt(), "le doigt levé, plus rien ne le suit");
 }
 
-/// **Un doigt sur un nœud le glisse**, comme la souris.
+/// **Un doigt sur un nœud choisi le glisse**, comme la souris ; pas choisi, il reste (🐞 611, `glisser_611_tests.rs`).
 #[test]
-fn test_un_doigt_sur_un_noeud_le_glisse() {
+fn test_un_doigt_sur_un_noeud_choisi_le_glisse() {
     let mut app = app();
     let board = app.store.project.active_board_id.clone();
     app.store
         .add_image(&board, BoardImage::new("a", 0.0, 0.0, 100.0, 100.0));
+    app.store.select_image("a".into(), false);
     let vp = app.store.viewport();
     let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     let profondeur = app.store.undo_depth();
@@ -586,11 +587,11 @@ fn test_dossier_1_l_appui_long_sur_un_dossier_le_supprime_et_s_annule() {
     assert_eq!(dossiers(&app), 1, "annuler rend le dossier");
 }
 
-/// **Un doigt dans le vide d'une membrane déplace la vue, qu'elle soit choisie ou non** ; près de son
-/// bord ou sur son titre, il l'emporte (fiche 654).
+/// **Un doigt dans le vide d'une membrane déplace la vue, qu'elle soit choisie ou non** (fiche 654) ; près de son
+/// bord ou sur son titre, il l'emporte si elle est choisie (🐞 611).
 #[test]
 fn doigt_654_le_vide_d_une_membrane_deplace_la_vue() {
-    // L'endroit, en unités du monde, et si la membrane doit suivre.
+    // L'endroit, en unités du monde, et si la membrane, choisie, doit suivre.
     let endroits = [
         ((150.0, 150.0), false),
         ((580.0, 150.0), true),
@@ -600,6 +601,7 @@ fn doigt_654_le_vide_d_une_membrane_deplace_la_vue() {
         .into_iter()
         .flat_map(|c| endroits.map(|e| (c, e)))
     {
+        let suit = suit && choisie;
         let mut app = app();
         let board = app.store.project.active_board_id.clone();
         let mut m = glucose_core::types::Annotation::membrane("M", -300.0, -200.0, 900.0, 700.0);

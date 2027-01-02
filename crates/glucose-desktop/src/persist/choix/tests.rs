@@ -6,7 +6,7 @@ use crate::app::GlucoseApp;
 use crate::dialogue::epreuve::choisir;
 use crate::epreuve::Dossier;
 use crate::interactions::question::tests::repondre;
-use crate::persist::close::Apres;
+use crate::persist::close::{Apres, Ensuite, AILLEURS};
 use crate::ui::question::Reponse;
 use std::path::PathBuf;
 
@@ -18,15 +18,33 @@ fn travail_sans_nom() -> GlucoseApp {
     app
 }
 
+/// Le même, et le disque de son brouillon n'en prend plus rien : la seule fois où fermer demande où (fiche 743).
+fn travail_que_le_disque_refuse() -> GlucoseApp {
+    let mut app = travail_sans_nom();
+    app.consigner();
+    let e = app.disque.ecriture.as_ref().expect("un brouillon");
+    e.synchroniser().expect("écrit");
+    e.laisser_la_place(Some(0));
+    crate::persist::disque::tests::noter(&mut app, "deux", "refusé");
+    app
+}
+
+/// Le disque qu'on choisit accepte : l'épreuve règle la place de tous ceux qu'écrit ce fil.
+fn la_bas_il_y_a_de_la_place(app: &GlucoseApp) {
+    let e = app.disque.ecriture.as_ref().expect("un brouillon");
+    e.laisser_la_place(None);
+}
+
 /// **Fermer un travail sans nom en l'enregistrant** : le sélecteur demande où ; le choix revenu,
 /// le document s'écrit là — extension comprise —, puis la fenêtre part.
 #[test]
 fn test_dial_2_fermer_en_enregistrant_ecrit_puis_ferme() {
     let d = Dossier::nouveau("fermer");
-    let mut app = travail_sans_nom();
+    let mut app = travail_que_le_disque_refuse();
     app.fermer_puis(Apres::Quitter);
     choisir(Some(vec![d.join("carnet")]));
-    repondre(&mut app, Reponse::Oui);
+    la_bas_il_y_a_de_la_place(&app);
+    repondre(&mut app, AILLEURS);
     assert!(!app.ui.fermer_la_fenetre, "rien ne part avant le choix");
     app.suivre_les_fichiers_choisis();
     let ecrit = d.join("carnet.glucose");
@@ -38,10 +56,10 @@ fn test_dial_2_fermer_en_enregistrant_ecrit_puis_ferme() {
 /// **Renoncer au sélecteur ne ferme rien et ne perd rien** : la fenêtre reste, le travail aussi.
 #[test]
 fn test_dial_2_renoncer_au_selecteur_garde_tout() {
-    let mut app = travail_sans_nom();
+    let mut app = travail_que_le_disque_refuse();
     app.fermer_puis(Apres::Quitter);
     choisir(None);
-    repondre(&mut app, Reponse::Oui);
+    repondre(&mut app, AILLEURS);
     app.suivre_les_fichiers_choisis();
     assert!(!app.ui.fermer_la_fenetre, "la fenêtre reste");
     assert!(app.is_dirty(), "le travail reste");
@@ -53,10 +71,11 @@ fn test_dial_2_renoncer_au_selecteur_garde_tout() {
 #[test]
 fn test_dial_2_laisser_en_enregistrant_ecrit_puis_continue() {
     let d = Dossier::nouveau("laisser");
-    let mut app = travail_sans_nom();
-    app.nouveau_document();
+    let mut app = travail_que_le_disque_refuse();
+    app.laisser_puis(Ensuite::Vierge);
     choisir(Some(vec![d.join("garde.glucose")]));
-    repondre(&mut app, Reponse::Oui);
+    la_bas_il_y_a_de_la_place(&app);
+    repondre(&mut app, AILLEURS);
     app.suivre_les_fichiers_choisis();
     assert!(d.join("garde.glucose").exists(), "il s'est écrit");
     assert!(app.project_path.is_none(), "le vierge l'a remplacé");
@@ -69,11 +88,11 @@ fn test_dial_2_laisser_en_enregistrant_ecrit_puis_continue() {
 /// **Une mise à jour qui attendait l'enregistrement est reportée** si l'on renonce — et le dit.
 #[test]
 fn test_dial_2_la_mise_a_jour_se_reporte_si_l_on_renonce() {
-    let mut app = travail_sans_nom();
+    let mut app = travail_que_le_disque_refuse();
     app.ui.current_toast = None;
     app.fermer_puis(Apres::Installer(PathBuf::from("glucose.exe")));
     choisir(None);
-    repondre(&mut app, Reponse::Oui);
+    repondre(&mut app, AILLEURS);
     app.suivre_les_fichiers_choisis();
     let toast = app.ui.current_toast.as_ref().expect("elle le dit");
     assert!(toast.message.contains("reportée"), "{}", toast.message);
@@ -115,18 +134,18 @@ fn test_dial_2_ouvrir_au_choix() {
 #[test]
 fn test_dial_2_un_enregistrement_rate_ne_ferme_rien() {
     let nulle_part = PathBuf::from("C:/nulle-part/dossier-absent/carnet.glucose");
-    let mut app = travail_sans_nom();
+    let mut app = travail_que_le_disque_refuse();
     app.fermer_puis(Apres::Quitter);
     choisir(Some(vec![nulle_part.clone()]));
-    repondre(&mut app, Reponse::Oui);
+    repondre(&mut app, AILLEURS);
     app.suivre_les_fichiers_choisis();
     assert!(!app.ui.fermer_la_fenetre, "la fenêtre reste");
     assert!(app.is_dirty(), "le travail reste");
 
-    let mut app = travail_sans_nom();
-    app.nouveau_document();
+    let mut app = travail_que_le_disque_refuse();
+    app.laisser_puis(Ensuite::Vierge);
     choisir(Some(vec![nulle_part]));
-    repondre(&mut app, Reponse::Oui);
+    repondre(&mut app, AILLEURS);
     app.suivre_les_fichiers_choisis();
     assert!(
         !app.store.active_board().unwrap().annotations.is_empty(),

@@ -50,8 +50,8 @@
  {
   "nom": "un document touché reste enfermé",
   "fichier": "crates/glucose-core/src/store/ids.rs",
-  "avant": "        self.raccrocher_les_rideaux();\n",
-  "apres": "",
+  "avant": "let raccroche = self.raccrocher_les_rideaux();",
+  "apres": "let raccroche = false;",
   "cmd": [
    "cargo",
    "test",

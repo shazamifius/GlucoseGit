@@ -48,11 +48,11 @@ impl GlucoseApp {
 
     /// **La bande du haut, sa languette et sa barre dépliée, un tiroir ou la carte réduite sont-ils là ?** Les barres du bas, qui
     /// suivent la sélection, n'y sont pas : on n'en connaît que la hauteur, et un texte se lit à côté d'elles.
-    pub(crate) fn un_morceau_sous(&self, (x, y): (f64, f64)) -> bool {
+    pub(crate) fn un_morceau_sous(&self, ici: (f64, f64)) -> bool {
         if self.ui.sans_interface() {
             return false;
         }
-        let (x, y) = (x as f32, y as f32);
+        let (x, y) = (ici.0 as f32, ici.1 as f32);
         let (w, h) = self.taille_de_la_fenetre();
         let ecran = self.screen_frame(w, h);
         let dans = |(bx, by, bw, bh): (f32, f32, f32, f32)| {
@@ -69,7 +69,7 @@ impl GlucoseApp {
             || carte.is_some_and(dans)
             || rail.is_some_and(|r| dans(r.languette) || r.panneau.is_some_and(dans))
             || self.un_tiroir_sous((x, y))
-            || self.la_neuve_est_sous(self.mouse_pos)
+            || self.la_neuve_est_sous(ici)
     }
 }
 

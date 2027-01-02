@@ -20,7 +20,7 @@
 //! Le panneau a la hauteur de ce qu'il montre ([`hauteur_de`]), mesurée sur la même mise en
 //! page — aucune hauteur écrite à la main (TIROIR-2).
 
-use super::WidgetRect;
+use super::{PanelClickResult, Reglage, WidgetRect};
 use crate::params::ScaledRect;
 use glucose_core::gabarits::{a_choisir, suivi, Choix};
 use glucose_core::store::Store;
@@ -236,30 +236,21 @@ pub fn hauteur_naturelle() -> f32 {
     layout_presets_panel(unite, &contenu).bas
 }
 
-/// Ce qu'un clic dans le panneau demande.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GabaritIntent {
-    /// Armer ce gabarit : il suivra le curseur jusqu'au clic qui le pose.
-    Armer(String),
-    /// Retirer le gabarit du tableau : toutes ses zones.
-    Retirer,
-}
-
 /// Le clic : « Retirer », ou une rangée ; ailleurs, rien.
 pub fn click_presets_panel(
     layout: &PresetsPanelLayout,
     contenu: &Contenu<'_>,
     (px, py): (f32, f32),
-) -> Option<GabaritIntent> {
+) -> Option<PanelClickResult> {
     if layout
         .suivie
         .as_ref()
         .is_some_and(|s| s.retirer.contains(px, py))
     {
-        return Some(GabaritIntent::Retirer);
+        return Some(PanelClickResult::Reglage(Reglage::RetirerLaPlanche));
     }
     let row = layout.rows.iter().find(|r| r.rect.contains(px, py))?;
-    Some(GabaritIntent::Armer(
+    Some(PanelClickResult::Gabarit(
         contenu.choix[row.index].id.to_string(),
     ))
 }

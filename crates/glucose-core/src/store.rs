@@ -80,6 +80,8 @@ mod ordonner;
 pub mod participation;
 pub mod poussees;
 pub mod pousser;
+mod premiers_mots;
+pub use premiers_mots::{est_vierge, premiers_mots};
 mod ranger;
 mod rassembler;
 pub mod redresser;
@@ -187,6 +189,9 @@ pub struct Store {
     /// **Ce que la dernière adoption a ramené dans le monde** (fiche 409) : chaque nœud et ce
     /// qu'il avait de plus loin. La porte qui a adopté le prend et le dit.
     pub ramenes_au_monde: Vec<crate::monde::Ramene>,
+    /// **La dernière adoption a-t-elle changé l'état qu'on lui donnait ?** Un rideau raccroché, un sujet disparu, un nœud ou une
+    /// caméra ramenés au monde.
+    pub remis_d_aplomb: bool,
 
     /// **La hauteur que chaque texte montre, quand elle n'est pas la sienne** (🐞 203, fiche 442) :
     /// le bureau, qui a les polices, la pose avant chaque ordre d'un agent et la retire après. Ce
@@ -326,6 +331,7 @@ impl Store {
             fenetre_des_liens: None,
             prete: None,
             ramenes_au_monde: Vec::new(),
+            remis_d_aplomb: false,
             hauteurs_montrees: std::collections::HashMap::new(),
         }
     }

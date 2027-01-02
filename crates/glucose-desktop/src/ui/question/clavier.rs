@@ -13,6 +13,10 @@ pub fn echappatoire(q: &Question) -> Option<Reponse> {
 
 /// **La réponse en évidence avance de `pas`**, et revient au début après la dernière.
 pub fn deplacer_le_focus(q: &mut Question, pas: isize) {
+    // D'abord encadrer la première qu'on voit.
+    if std::mem::take(&mut q.defilee) {
+        return;
+    }
     let n = q.choix.len() as isize;
     if std::mem::take(&mut q.venue_seule) {
         // La première qu'on choisit : le début, ou la fin en reculant.
@@ -29,7 +33,7 @@ pub fn deplacer_le_focus(q: &mut Question, pas: isize) {
 
 /// La réponse en évidence, si la question en a : une question venue seule n'en a pas (🐞 433).
 pub fn reponse_en_evidence(q: &Question) -> Option<Reponse> {
-    let choisie = q.choix.get(q.focus).filter(|_| !q.venue_seule);
+    let choisie = (q.choix.get(q.focus)).filter(|_| !q.venue_seule && !q.defilee);
     choisie.map(|(_, r)| *r)
 }
 

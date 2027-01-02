@@ -192,7 +192,7 @@ impl Toast {
     }
 
     /// Une image l'a montré, et il n'a pas fini.
-    fn se_voit(&self) -> bool {
+    pub(crate) fn se_voit(&self) -> bool {
         self.montre_depuis.get().is_some() && !self.is_expired()
     }
 
@@ -243,6 +243,36 @@ impl Toast {
 }
 
 impl super::UiState {
+    pub fn show_toast(&mut self, msg: impl Into<String>) {
+        self.current_toast = Some(Toast::new(msg));
+    }
+
+    /// **Un message de plus, sans effacer celui qui est là** : au lancement, ses raccourcis et
+    /// son thème peuvent avoir chacun une faute à dire, et un seul message s'affiche à la fois.
+    pub fn ajouter_au_toast(&mut self, msg: impl Into<String>) {
+        let msg = msg.into();
+        match self.current_toast.take() {
+            Some(la) => {
+                self.current_toast = Some(Toast {
+                    alerte: la.alerte,
+                    ..Toast::a_lire(a_la_suite(&la.message, &msg))
+                })
+            }
+            None => self.show_toast(msg),
+        }
+    }
+
+    /// **Un message qui demande d'être lu**, plus long à l'écran (MOTEUR-1).
+    pub fn show_toast_a_lire(&mut self, msg: impl Into<String>) {
+        self.current_toast = Some(Toast::a_lire(msg));
+    }
+
+    /// Le message du toast affiché, s'il y en a un — ce que les tests lisent.
+    #[cfg(test)]
+    pub fn toast_message(&self) -> Option<&str> {
+        self.current_toast.as_ref().map(|t| t.message.as_str())
+    }
+
     /// **Un message sur ses données** : il reste jusqu'au geste, au
     /// jaune d'alerte.
     pub fn show_alerte(&mut self, msg: impl Into<String>) {
@@ -428,7 +458,7 @@ pub(crate) fn bas_du_toast(
     let s = crate::theme::clamp_ui_scale(scale);
     match sous.and_then(|store| super::couleurs::sommet_des_barres(store, typo, (visible, scale))) {
         Some(sommet) => sommet - super::bas::AU_DESSUS * s,
-        None => visible.h - 28.0 * s,
+        None => visible.h - visible.au_dessus - 28.0 * s,
     }
 }
 

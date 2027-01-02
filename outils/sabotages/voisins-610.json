@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "610 — deux voisins s'éloignent sans que rien les retienne",
+  "fichier": "crates/glucose-core/src/layout/resserrer/voisins.rs",
+  "avant": "                    groupes.joindre(*a, *b);\n                    un_de_plus = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisins_610"
+  ]
+ },
+ {
+  "nom": "610 — réunis, leur vide reste",
+  "fichier": "crates/glucose-core/src/layout/resserrer/voisins.rs",
+  "avant": "retire += (b[k] - fin - air).max(0.0);",
+  "apres": "retire += (b[k] - fin - air).min(0.0).max(0.0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisins_610"
+  ]
+ },
+ {
+  "nom": "610 — un tour de plus les éloigne",
+  "fichier": "crates/glucose-core/src/layout/resserrer/voisins.rs",
+  "avant": "                if !perdus.is_empty() {",
+  "apres": "                if perdus.len() > 1_000 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisins_610"
+  ]
+ },
+ {
+  "nom": "610 — un bloc loin de tout n'a pas de voisin",
+  "fichier": "crates/glucose-core/src/layout/resserrer/voisins.rs",
+  "avant": "    for &a in &isoles {",
+  "apres": "    for &a in isoles.iter().take(0) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisins_610"
+  ]
+ },
+ {
+  "nom": "610 — un rien fait basculer un niveau déjà rangé",
+  "fichier": "crates/glucose-core/src/layout/resserrer.rs",
+  "avant": "    nombres.map(|v| (v * GRAIN).round() / GRAIN)",
+  "apres": "    nombres.map(|v| (v * GRAIN) / GRAIN)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisins_610"
+  ]
+ }
+]

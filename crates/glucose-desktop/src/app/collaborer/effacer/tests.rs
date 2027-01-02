@@ -6,6 +6,7 @@ use crate::persist::disque::tests::{dossier, image_suivante};
 use crate::salle::lien::{self, Lien, Nouvelle};
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::{Corps, Lettre};
+use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::Main;
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -263,5 +264,28 @@ fn effacer_732_sans_reponse_cela_se_dit_et_ne_repart_pas() {
         };
         assert!(fenetre(&app).0.starts_with(dit), "{}", fenetre(&app).0);
         assert!(partis(&confies).is_empty(), "rien ne repart seul");
+    }
+}
+
+/// **🐞 653 : le document n'est arrivé qu'à moitié dans la salle, et celui qui le partage l'arrête** : l'ordre part, sans attendre que
+/// le document y soit de nouveau entier. Une salle dont il reste à lire quelque chose, elle, se garde.
+#[test]
+fn base_653_un_partage_incomplet_s_arrete() {
+    for (inachevee, ordres, dit) in [(true, 1, EN_ROUTE), (false, 0, ARRIVE_ENCORE)] {
+        let mut app = GlucoseApp::new();
+        app.lancement.agents.boite =
+            Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+        assert!(app.revenir_par_le_code(admin(), (0, Lecture::ParChamp), String::new()));
+        let (fil, _salle, confies): (Lien, _, _) = lien::a_l_ecoute();
+        let cp = app.lancement.agents.partage.as_mut().expect("son partage");
+        cp.lien = fil;
+        entrer(&mut app, NEUF);
+        if inachevee {
+            app.une_nouvelle(Nouvelle::RienDEntier);
+        }
+        app.une_nouvelle(Nouvelle::AJour(2));
+        vers_le_relais(&mut app);
+        assert_eq!(partis(&confies).len(), ordres, "{dit}");
+        assert!(fenetre(&app).0.contains(dit), "{}", fenetre(&app).0);
     }
 }

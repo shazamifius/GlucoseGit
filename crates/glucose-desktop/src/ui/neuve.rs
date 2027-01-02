@@ -39,6 +39,10 @@ pub struct Neuve {
     /// Où il est rangé, en une phrase.
     pub lieu: String,
     pub defaire: bool,
+    /// Quelque chose vient d'être défait, et se refait encore : « Rétablir » se montre.
+    pub refaire: bool,
+    /// Ce qui est choisi se copie : un dossier seul, pas encore.
+    pub copiable: bool,
     /// Combien de réponses l'attendent (`app/non_lus.rs`).
     pub reponses: usize,
     /// Quelque chose est choisi : ses gestes ont leur ligne ([`choix`]).

@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "673 — le vol emporte l'onglet qu'on ouvre",
+  "fichier": "crates/glucose-desktop/src/app/mouvement.rs",
+  "avant": "        if self.arriver_ailleurs() {\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_673"
+  ]
+ },
+ {
+  "nom": "673 — quitté en vol, le tableau reste en chemin",
+  "fichier": "crates/glucose-desktop/src/interactions/vol.rs",
+  "avant": "            self.store.set_viewport(&la, cible);\n",
+  "apres": "            let _ = (&la, cible);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_673"
+  ]
+ },
+ {
+  "nom": "673 — quitté en écrivant, il reste de près",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "                self.store.set_viewport(&a.tableau, a.avant);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_673"
+  ]
+ },
+ {
+  "nom": "673 — quitté en s'approchant, il reste de près",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "        self.arriver_ailleurs();\n        let ici",
+  "apres": "        let ici",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_673"
+  ]
+ }
+]

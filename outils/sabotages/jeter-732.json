@@ -452,7 +452,7 @@
  {
   "nom": "732 — ressorti à la main, il ne la retrouve pas",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
-  "avant": "Some(dou) => *dou == nom && !Path::new(ou).exists(),",
+  "avant": "Some(dou) => *dou == nom && n_y_est_plus(Path::new(ou)),",
   "apres": "Some(_) => false,",
   "cmd": [
    "nix",
@@ -470,7 +470,7 @@
  {
   "nom": "732 — une copie prend le partage de celui qui est jeté",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/jete.rs",
-  "avant": " && !Path::new(ou).exists(),",
+  "avant": " && n_y_est_plus(Path::new(ou)),",
   "apres": ",",
   "cmd": [
    "nix",

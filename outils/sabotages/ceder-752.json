@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "752 — sous Linux et Android, un ouvrier ne cède plus",
+  "fichier": "crates/glucose-desktop/src/plateforme/priorite.rs",
+  "avant": "du_processus() + CRANS",
+  "apres": "du_processus()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_un_fil_qui_cede"
+  ]
+ }
+]

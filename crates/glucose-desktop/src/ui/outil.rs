@@ -11,6 +11,8 @@ pub enum ActiveTool {
     Arrow,
     Folder,
     Membrane,
+    /// Choisir plusieurs nœuds, l'un après l'autre (🐞 594).
+    Plusieurs,
 }
 
 impl ActiveTool {
@@ -28,6 +30,7 @@ impl ActiveTool {
             Self::Arrow => IconType::Arrow,
             Self::Folder => IconType::Folder,
             Self::Membrane => IconType::Membrane,
+            Self::Plusieurs => IconType::Plusieurs,
         }
     }
 
@@ -42,18 +45,21 @@ impl ActiveTool {
             Self::Arrow => "Flèche",
             Self::Folder => "Dossier",
             Self::Membrane => "Membrane",
+            Self::Plusieurs => "Plusieurs",
         }
     }
 
-    /// **Le geste qu'il attend**, dit tant qu'il est en main (🐞 567). La flèche seule en a un qui ne se devine pas : les
+    /// **Le geste qu'il attend**, dit tant qu'il est en main (🐞 567). Deux en ont un qui ne se devine pas : les
     /// autres posent là où l'on touche.
     ///
     /// `un_touche` : elle tient déjà son premier texte (fiche 725).
     pub fn consigne(self, un_touche: bool) -> Option<&'static str> {
-        (self == Self::Arrow).then_some(match un_touche {
-            true => "Touche l'autre texte",
-            false => "Glisse d'un texte à l'autre",
-        })
+        match self {
+            Self::Arrow if un_touche => Some("Touche l'autre texte"),
+            Self::Arrow => Some("Glisse d'un texte à l'autre"),
+            Self::Plusieurs => Some("Touche chaque bloc à choisir"),
+            _ => None,
+        }
     }
 
     /// Ce que cet outil vient de poser, dit à l'utilisateur — ou `None` pour ceux qui ne
@@ -64,7 +70,7 @@ impl ActiveTool {
     /// tenir d'accord, et une de plus à chaque outil ajouté.
     pub fn creation_label(self) -> Option<&'static str> {
         match self {
-            Self::Select | Self::Pan | Self::Arrow => None,
+            Self::Select | Self::Pan | Self::Arrow | Self::Plusieurs => None,
             Self::Text => Some("Édition du texte"),
             Self::Sticky => Some("Édition du post-it"),
             Self::Folder => Some("Dossier créé"),

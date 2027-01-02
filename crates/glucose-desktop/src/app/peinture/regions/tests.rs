@@ -648,3 +648,44 @@ fn test_bug_53_l_image_decalee_ne_differe_que_d_un_sous_echantillon_sur_les_cont
         }
     }
 }
+
+/// **Le premier choix après un lancement a ses gestes tout de suite, dans la neuve** (fiche 744) : une image par régions gardait sous lui
+/// l'ancienne barre, jusqu'à la première image entière.
+#[test]
+fn regions_744_le_premier_choix_a_les_gestes_de_la_neuve() {
+    let mut app = application((300.0, 200.0));
+    app.store.clear_selection();
+    app.basculer_l_interface();
+    app.ui.current_toast = None;
+    for _ in 0..3 {
+        app.une_image_sans_fenetre(TAILLE);
+    }
+    app.peindre_ce_qui_a_change(TAILLE, false);
+    app.store.select_annotation("m".into(), false);
+    app.sonder();
+    let par_regions = peindre_par_regions(&mut app, "le premier choix");
+    assert!(app.ui.neuve.as_ref().is_some_and(|n| n.choisi));
+    assert_eq!(comparer(&mut app, &par_regions), None);
+}
+
+/// **Le système redit la taille de la fenêtre**, comme Android à l'ouverture, et rien n'a changé : l'image reste là (🐞 713).
+#[test]
+fn bug_713_une_taille_redite_ne_noircit_pas_l_ecran() {
+    for taille in [TAILLE, (TAILLE.0 - 80, TAILLE.1)] {
+        let mut app = application((100.0, 120.0));
+        app.une_image_sans_fenetre(TAILLE);
+        // La sonde retient la chrome : l'image suivante se contenterait de ce qui a changé.
+        app.sonder();
+        app.peindre_ce_qui_a_change(TAILLE, false);
+        app.fenetre_retaillee(taille);
+        let ne = app.faire_naitre_le_tampon(taille);
+        assert_eq!(ne, taille != TAILLE);
+        app.peindre_ce_qui_a_change(taille, ne);
+        let vue = app.pixmap.as_ref().expect("une image").data().to_vec();
+        app.tout_repeindre();
+        app.peindre_ce_qui_a_change(taille, false);
+        let complete = app.pixmap.as_ref().expect("une image");
+        assert_eq!(vue.len(), complete.data().len(), "{taille:?}");
+        assert!(vue == complete.data(), "{taille:?} : l'écran a noirci");
+    }
+}

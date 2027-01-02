@@ -47,6 +47,10 @@ impl Porte for PorteDEpreuve {
         a_lire.as_ref().is_some_and(|lu| lu.texte.is_some())
     }
 
+    fn porte_quelque_chose(&self) -> bool {
+        self.a_lire.lock().expect("verrou").is_some()
+    }
+
     fn lire(&self, _ouvrir: bool) -> Option<Lu> {
         self.a_lire.lock().expect("verrou").take()
     }

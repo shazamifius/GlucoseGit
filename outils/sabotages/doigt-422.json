@@ -22,8 +22,8 @@
  {
   "nom": "422 — une liste presse dès l'appui",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "        self.icone || self.liste\n",
-  "apres": "        self.icone\n",
+  "avant": "self.icone || self.liste || self.bouton\n",
+  "apres": "self.icone || self.bouton\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -62,8 +62,8 @@
  {
   "nom": "422 — le second doigt laisse la rangée se presser",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "                self.changer_l_attente(a, Etat::Rien);\n                self.ce_qui_attend_sous(ici).se_presse()\n",
-  "apres": "                self.ce_qui_attend_sous(ici).se_presse()\n",
+  "avant": "                self.changer_l_attente(a, Etat::Rien);\n                true\n",
+  "apres": "                true\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -82,8 +82,8 @@
  {
   "nom": "422 — le second doigt presse ce qu'il touche",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "                self.ce_qui_attend_sous(ici).se_presse()\n",
-  "apres": "                false\n",
+  "avant": "                self.changer_l_attente(a, Etat::Rien);\n                true\n",
+  "apres": "                self.changer_l_attente(a, Etat::Rien);\n                false\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

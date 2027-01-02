@@ -41,10 +41,37 @@ mod tests {
         ko.expect("RssAnon") / 1024.0
     }
 
-    /// **Des trous entre deux morceaux qui vivent** : l'allocateur ne les rend pas de lui-même, `rendre` si. Les morceaux sont
-    /// trop petits pour avoir leur place à part, et un sur mille reste : aucun bout du tas n'est libre d'un tenant.
+    const SEULE: &str = "GLUCOSE_TAS_D_EPREUVE";
+
+    /// **Des trous entre deux morceaux qui vivent** : l'allocateur ne les rend pas de lui-même, `rendre` si. Elle se mesure dans un
+    /// programme à elle : à côté des autres épreuves, ce qu'elles prenaient pendant ce temps la faisait tomber.
     #[test]
     fn tas_740_les_trous_reviennent_au_systeme() {
+        let fini = std::process::Command::new(std::env::current_exe().expect("l'épreuve"))
+            .args([
+                "--exact",
+                "plateforme::tas::tests::les_trous_d_un_programme_seul",
+            ])
+            .args(["--ignored", "--test-threads=1", "--nocapture"])
+            .env(SEULE, "1")
+            .output()
+            .expect("le programme seul");
+        let dit = String::from_utf8_lossy(&fini.stdout);
+        // Un nom d'épreuve qui change ne lancerait rien, et tout passerait.
+        assert!(
+            fini.status.success() && dit.contains("1 passed"),
+            "{dit}{}",
+            String::from_utf8_lossy(&fini.stderr)
+        );
+    }
+
+    /// Les morceaux sont trop petits pour avoir leur place à part, et un sur mille reste : aucun bout du tas n'est libre d'un tenant.
+    #[test]
+    #[ignore = "lancée seule par tas_740_les_trous_reviennent_au_systeme"]
+    fn les_trous_d_un_programme_seul() {
+        if std::env::var_os(SEULE).is_none() {
+            return;
+        }
         let mut tous: Vec<Option<Vec<u8>>> = (0..200_000).map(|_| Some(vec![1; 1000])).collect();
         for (i, m) in tous.iter_mut().enumerate() {
             if i % 1000 != 0 {
@@ -55,8 +82,8 @@ mod tests {
         super::rendre();
         let rendu = avant - a_lui();
         assert!(tous.iter().flatten().count() == 200);
-        // Deux cents de libres ; les autres épreuves, à côté, en prennent et en rendent.
-        assert!(rendu > 100.0, "rendu : {rendu} Mo sur {avant}");
+        // Deux cents de libres, moins les pages des morceaux qui restent.
+        assert!(rendu > 150.0, "rendu : {rendu} Mo sur {avant}");
     }
 
     /// La relecture du passé rend sa place, une fois le lecteur et les repères lâchés.

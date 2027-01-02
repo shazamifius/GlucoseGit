@@ -264,3 +264,161 @@ fn ordre_592_ecarter_defait_les_chevauchements_et_rien_d_autre() {
     }
     assert!(exerces > 200, "la scène exerce le cas : {exerces}");
 }
+
+/// Des notes à leurs tailles, loin les unes des autres : ce qu'une main pose.
+fn eparses(graine: u64) -> Vec<ASerrer> {
+    let mut h = Hasard::de(graine);
+    let n = 2 + h.sous(14);
+    (0..n)
+        .map(|_| {
+            let (x, y) = (h.reel() * 6_000.0, h.reel() * 4_000.0);
+            bloc(x, y, 130.0 + h.reel() * 200.0, 52.0 + h.reel() * 90.0)
+        })
+        .collect()
+}
+
+/// **Le document de Malo** (🐞 610) : une grande membrane, le mot d'accueil, une note, et deux idées l'une sous l'autre, à
+/// l'écart. Tout se resserre ; les deux idées aussi, l'une sous l'autre.
+#[test]
+fn voisins_610_deux_idees_a_l_ecart_restent_l_une_sous_l_autre() {
+    let v = poses(&[
+        bloc(-590.0, -1130.0, 567.0, 1398.0),
+        bloc(0.0, 0.0, 470.0, 267.0),
+        bloc(1370.0, 42.0, 184.0, 52.0),
+        bloc(4006.0, 1494.0, 211.0, 52.0),
+        bloc(4006.0, 1903.0, 191.0, 52.0),
+    ]);
+    let (haute, basse) = (v[3].avant, v[4].avant);
+    assert_eq!(haute.left, basse.left, "au même bord");
+    assert_eq!(basse.top - haute.bottom(), 32.0, "l'écart se resserre");
+    let n = niveau(&v);
+    assert!(n.total(0) < 1_600.0 && n.total(1) < 1_400.0, "tout se voit");
+}
+
+/// **Trois notes à écarts égaux sont voisines deux à deux** : la colonne reste une colonne.
+#[test]
+fn voisins_610_une_colonne_a_l_ecart_reste_une_colonne() {
+    let en_colonne = |k: usize| bloc(5000.0, 2000.0 + 400.0 * k as f64, 200.0, 50.0);
+    let mut blocs = vec![
+        bloc(0.0, 0.0, 600.0, 3000.0),
+        bloc(900.0, 0.0, 600.0, 300.0),
+    ];
+    blocs.extend((0..3).map(en_colonne));
+    let v = poses(&blocs);
+    for k in 3..5 {
+        let (dessus, dessous) = (v[k - 1].avant, v[k].avant);
+        assert_eq!(dessus.left, dessous.left);
+        assert_eq!(dessous.top - dessus.bottom(), 32.0);
+    }
+}
+
+/// **Au hasard** : deux voisins qui ne se recouvraient pas ne s'éloignent jamais ; rien ne se recouvre, et une seconde fois rien
+/// ne bouge.
+#[test]
+fn voisins_610_au_hasard_aucun_ne_s_eloigne() {
+    let mut vus = 0;
+    // 1871 et 2193 : un tour de plus en éloignerait deux, et il faut reprendre du départ.
+    for graine in (0..400).chain([1_871, 2_193]) {
+        for avant in [au_hasard(graine), eparses(graine), pareilles(graine)] {
+            let apres = poses(&avant);
+            let (n, m) = (niveau(&avant), niveau(&apres));
+            assert!(m.propre(), "graine {graine} : ça se recouvre");
+            for (a, b, ecart) in voisins::voisins(&n.boites, &n.airs) {
+                let permis = ecart.max(n.airs[a]).max(n.airs[b]) + RIEN;
+                let neuf = separe_de(&m.boites[a], &m.boites[b]);
+                vus += usize::from(ecart >= 0.0);
+                assert!(
+                    ecart < 0.0 || neuf <= permis,
+                    "graine {graine} : {a} et {b}, de {ecart} à {neuf}"
+                );
+            }
+            for (a, b) in m.boites.iter().zip(&niveau(&poses(&apres)).boites) {
+                let bouge = (a[0] - b[0]).abs() + (a[1] - b[1]).abs();
+                assert!(bouge < RIEN, "graine {graine} : bouge encore de {bouge}");
+            }
+        }
+    }
+    assert!(vus > 800, "trop peu de voisins vus : {vus}");
+}
+
+/// Les voisins se trouvent sans regarder toutes les paires ; ce sont les mêmes.
+#[test]
+fn voisins_610_les_memes_que_par_paires() {
+    for graine in 0..400 {
+        for blocs in [au_hasard(graine), eparses(graine)] {
+            let n = niveau(&blocs);
+            let qui = 0..n.boites.len();
+            let pres = |a: usize| {
+                let autres = qui.clone().filter(move |b| *b != a);
+                let ecarts = autres.map(|b| separe_de(&n.boites[a], &n.boites[b]));
+                ecarts.fold(f64::INFINITY, f64::min)
+            };
+            let mut attendus = Vec::new();
+            for a in qui.clone() {
+                for b in a + 1..n.boites.len() {
+                    if separe_de(&n.boites[a], &n.boites[b]) <= pres(a).min(pres(b)) + RIEN {
+                        attendus.push((a, b));
+                    }
+                }
+            }
+            let trouves: Vec<_> = (voisins::voisins(&n.boites, &n.airs).iter())
+                .map(|c| (c.0, c.1))
+                .collect();
+            assert_eq!(trouves, attendus, "graine {graine}");
+        }
+    }
+}
+
+/// Des notes toutes de la même taille, et un grand bloc : les égalités abondent.
+fn pareilles(graine: u64) -> Vec<ASerrer> {
+    let mut h = Hasard::de(graine);
+    let n = 3 + h.sous(10);
+    let mut blocs: Vec<ASerrer> = (0..n)
+        .map(|_| bloc(h.reel() * 5_000.0, h.reel() * 4_000.0, 600.0, 200.0))
+        .collect();
+    blocs[0] = ASerrer {
+        air: 145.570_227_71,
+        ..bloc(
+            blocs[0].avant.left,
+            blocs[0].avant.top,
+            1_500.0,
+            975.467_256_5,
+        )
+    };
+    blocs
+}
+
+/// **Déplacé d'un pas quelconque, un niveau rangé le reste** : les mêmes places à ce qu'une addition perd près, et un départage ne
+/// fait rien basculer. Une membrane qui bouge emporte ainsi son dedans, et un second « Ranger » n'y trouvait pas la même chose.
+/// `GRAINES=14500` pour une longue course : vingt-neuf mille tableaux.
+#[test]
+fn voisins_610_deplace_il_reste_range() {
+    // Les dernières basculaient, jugées par la recherche entière.
+    let connues = [
+        1_599, 5_958, 6_633, 9_937, 13_809, 14_106, 14_361, 15_386, 18_915,
+    ];
+    let graines = std::env::var("GRAINES").ok().and_then(|g| g.parse().ok());
+    for graine in (0..graines.unwrap_or(600)).chain(connues) {
+        for (sorte, avant) in [
+            ("pareilles", pareilles(graine)),
+            ("éparses", eparses(graine)),
+        ] {
+            let mut apres = poses(&avant);
+            let mut h = Hasard::de(graine + 9);
+            let (dx, dy) = (h.reel() * 9_999.1, h.reel() * 9_999.1);
+            for b in &mut apres {
+                b.avant.left += dx;
+                b.avant.top += dy;
+            }
+            // Le coin de l'ensemble revient à l'origine s'il bouge : seules comptent les places entre elles.
+            let coin = |v: &[ASerrer]| {
+                let n = niveau(v).a_l_origine();
+                n.boites
+            };
+            for (a, b) in coin(&apres).iter().zip(&coin(&poses(&apres))) {
+                let bouge = (a[0] - b[0]).abs() + (a[1] - b[1]).abs();
+                assert!(bouge < RIEN, "{sorte} {graine} : bouge encore de {bouge}");
+            }
+        }
+    }
+}

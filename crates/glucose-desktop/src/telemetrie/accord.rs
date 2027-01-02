@@ -78,6 +78,19 @@ impl Accord {
         self.envoyer == Some(true) && *cle >= *crate::boite_noire::fichiers::cle(self.depuis, 0)
     }
 
+    /// [`Self::couvre`], d'une session qui a commencé à cet instant.
+    pub fn couvre_depuis(&self, debut_ms: u64) -> bool {
+        self.couvre(&crate::boite_noire::fichiers::cle(debut_ms, 0))
+    }
+
+    /// Un « oui » donné avant toute session, retenu dans ce dossier.
+    #[cfg(test)]
+    pub(crate) fn donner(dossier: &Path) {
+        let mut a = Self::charger(dossier);
+        (a.envoyer, a.depuis) = (Some(true), 0);
+        a.retenir(dossier).expect("retenu");
+    }
+
     /// **Est-ce encore la réponse de cette machine ?** Un « non » donné depuis a tiré un autre identifiant (🐞 521).
     pub fn tient_encore(&self, dossier: &Path) -> bool {
         let relu = Self::charger(dossier);

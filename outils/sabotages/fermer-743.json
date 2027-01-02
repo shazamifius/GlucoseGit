@@ -1,0 +1,527 @@
+[
+ {
+  "nom": "743 — le nom vient de derrière un rideau",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": ".filter(|b| !caches.contains(&b.id))",
+  "apres": ".filter(|b| !caches.contains(&b.id) || b.id != \"\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "743 — le reflet d'un secret nomme le document",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": "mirror_of.is_none().then_some(text.as_str())",
+  "apres": "(mirror_of.is_none() || mirror_of.is_some()).then_some(text.as_str())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "743 — la carte d'accueil nomme le document",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": "des(false).or_else(|| des(true))",
+  "apres": "des(true).or_else(|| des(false))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "743 — le nom s'arrête au milieu d'un mot",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": "!nom.is_empty() && long > NOM_MAX",
+  "apres": "nom.chars().count() > NOM_MAX && long > NOM_MAX",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "743 — le titre ne suit pas le premier mot",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "*e == etat && *p",
+  "apres": "(*e == etat || e.0 > 0) && *p",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_743"
+  ]
+ },
+ {
+  "nom": "743 — l'ancien dossier ne se lit plus",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/ouvrir.rs",
+  "avant": "[&self.disque.documents, &self.disque.documents_d_avant]",
+  "apres": "[&self.disque.documents, &self.disque.documents]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_743"
+  ]
+ },
+ {
+  "nom": "743 — quitter quand même efface le brouillon",
+  "fichier": "crates/glucose-desktop/src/persist/disque/fermer.rs",
+  "avant": "                e.laisser();\n            }\n",
+  "apres": "                e.laisser();\n            } else {\n                e.abandonner();\n            }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_perdre"
+  ]
+ },
+ {
+  "nom": "743 — ranger avec des changements en attente",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "        let retient = self.ce_qui_retient();\n",
+  "apres": "        let retient = None;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_perdre"
+  ]
+ },
+ {
+  "nom": "743 — partir quand rien n'est né",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "            None => Some(question_de_ce_qui_n_est_nulle_part(",
+  "apres": "            None if true => None,\n            None => Some(question_de_ce_qui_n_est_nulle_part(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_ce_qui"
+  ]
+ },
+ {
+  "nom": "743 — un rangement refusé retient la fenêtre",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "            Some(_) => self.ce_qui_retient(),\n",
+  "apres": "            Some(_) => Some(Question::default()),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_un_rangement"
+  ]
+ },
+ {
+  "nom": "743 — ranger avant de valider la frappe",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "        self.terminer_les_gestes_en_cours();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fermer_743_la_frappe"
+  ]
+ },
+ {
+  "nom": "743 — une carte sans un mot laisse un document",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "        if self.rien_n_y_fut_ecrit() {\n",
+  "apres": "        if false && self.rien_n_y_fut_ecrit() {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_rien"
+  ]
+ },
+ {
+  "nom": "743 — un texte effacé passe pour rien",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/vide.rs",
+  "avant": "text.trim().is_empty()",
+  "apres": "text.len() < usize::MAX",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_rien"
+  ]
+ },
+ {
+  "nom": "743 — un canevas rejoint encore vide s'efface",
+  "fichier": "crates/glucose-desktop/src/persist/close/laisser.rs",
+  "avant": "            && self.salle_du_document().is_none()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — « Enregistrer ailleurs » ne mène nulle part",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "            return self.enregistrer_sous_puis(Puis::Fermer(apres));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_reessayer"
+  ]
+ },
+ {
+  "nom": "743 — ce qu'on n'écrivait plus sur place prend le nom de l'autre",
+  "fichier": "crates/glucose-desktop/src/persist/documents.rs",
+  "avant": "{} (ma version)",
+  "apres": "{}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "743"
+  ]
+ },
+ {
+  "nom": "743 — Ctrl+N ne demande plus devant un travail sans nom",
+  "fichier": "crates/glucose-desktop/src/persist/nouveau.rs",
+  "avant": "self.ui.documents_ranges && self.is_dirty()",
+  "apres": "self.is_dirty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_popup_1_le_travail"
+  ]
+ },
+ {
+  "nom": "743 — le tombé se range",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/anciens.rs",
+  "avant": "!tombes.contains(b) && ",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "anciens_743"
+  ]
+ },
+ {
+  "nom": "743 — une frappe qui attend se range sans elle",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/anciens.rs",
+  "avant": "            !frappe.exists()\n                && ",
+  "apres": "            ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "anciens_743"
+  ]
+ },
+ {
+  "nom": "743 — ce que le disque a refusé perd son document",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/anciens.rs",
+  "avant": "                && !abri::quelque_chose_attend(&frappe)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "anciens_743"
+  ]
+ },
+ {
+  "nom": "743 — le brouillon d'une autre fenêtre se range",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/anciens.rs",
+  "avant": " && !tenu_ailleurs(b)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "anciens_743"
+  ]
+ },
+ {
+  "nom": "743 — ranger recopie au lieu de renommer",
+  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "avant": "let renomme = oublier && ",
+  "apres": "let renomme = false && oublier && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_un_disque"
+  ]
+ },
+ {
+  "nom": "743 — un jalon que le disque plein refuse",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "let range = !ecraser && self.sans_nom();",
+  "apres": "let range = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_un_disque"
+  ]
+ },
+ {
+  "nom": "743 — renommer prend un nom pris",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/remplace.rs",
+  "avant": "crate::persist::atomic::renommer_sans_ecraser(&self.chemin, vers)",
+  "apres": "std::fs::rename(&self.chemin, vers)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ranger_693"
+  ]
+ },
+ {
+  "nom": "743 — un dossier relatif suit l'endroit d'où on lance Glucose",
+  "fichier": "crates/glucose-desktop/src/chemins.rs",
+  "avant": "d.is_absolute() && !cfg!",
+  "apres": "!cfg!",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_743"
+  ]
+ },
+ {
+  "nom": "743 — fermé, on oublie ce que les autres n'ont pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "            return Some(p.en_attente());\n",
+  "apres": "            return Some(p.en_attente() * 0);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — la liste marque aussi qui a tout envoyé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "        Some(0) => None,\n        Some(_) => Some(PAS_ENVOYE),",
+  "apres": "        Some(_) => Some(PAS_ENVOYE),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — tué, Glucose laisse croire que tout est parti",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "(s.dedans && s.ouvert).then_some(PAS_SUR)",
+  "apres": "(s.dedans && s.ouvert && s.attendaient.is_some()).then_some(PAS_SUR)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — écrit loin de la salle, tout passe encore pour parti",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "(trace == Some(ou)).then_some(combien)",
+  "apres": "(trace == Some(ou) || trace.is_some()).then_some(combien)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — « Nouveau texte » nomme le document",
+  "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
+  "avant": "(de_naissance.iter()).any",
+  "apres": "(de_naissance.iter().skip(9)).any",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mots_743"
+  ]
+ },
+ {
+  "nom": "743 — une carte neuve laisse un document",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/vide.rs",
+  "avant": " || text == NEW_TEXT",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quitter_743_rien"
+  ]
+ },
+ {
+  "nom": "743 — tous les partages d'avant disent « peut-être »",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "(s.dedans && s.ouvert)",
+  "apres": "(s.dedans || s.ouvert)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — fermé loin de la salle après y avoir écrit, on ne le dit plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "ouvert: attendaient.is_none(),",
+  "apres": "ouvert: false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — quitté, un partage promet encore de partir",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise/attend.rs",
+  "avant": "s.attendaient.filter(|_| s.dedans)",
+  "apres": "s.attendaient.filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rejoint_743"
+  ]
+ },
+ {
+  "nom": "743 — pendant la saisie, Ctrl+N ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "\"s\" | \"S\" | \"n\" | \"N\" | \"o\"",
+  "apres": "\"s\" | \"S\" | \"o\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_743"
+  ]
+ }
+]

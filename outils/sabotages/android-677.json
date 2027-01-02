@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "677 — la réserve écrase un nom pris",
+  "fichier": "crates/glucose-desktop/src/persist/atomic/exclusif.rs",
+  "avant": "    std::fs::File::create_new(path)?;",
+  "apres": "    std::fs::File::create(path)?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_677"
+  ]
+ },
+ {
+  "nom": "677 — un renommage refusé laisse sa réserve",
+  "fichier": "crates/glucose-desktop/src/persist/atomic/exclusif.rs",
+  "avant": "        let _ = effacer(path);\n    })",
+  "apres": "        if path.as_os_str().is_empty() { let _ = effacer(path); }\n    })",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_677"
+  ]
+ }
+]

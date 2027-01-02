@@ -303,7 +303,7 @@ pub struct GlucoseApp {
     /// pile d'undo fait déjà avancer la version, et elle seule (la navigation ne la touche pas).
     pub saved_version: u64,
     /// Dernier titre posé sur la fenêtre, pour ne pas repayer un appel système par frame.
-    pub window_title_cache: String,
+    pub titre: crate::persist::commands::Titre,
     /// Ce que la session a observe : ce qui coute, et ce qui a gele (CHRONIQUE-1).
     ///
     /// Enregistre en permanence, chez l'utilisateur, pendant l'usage reel. C'est la seule
@@ -463,7 +463,7 @@ impl GlucoseApp {
             cadence: crate::cadence::Cadence::inconnue(),
             disque,
             project_path: None,
-            window_title_cache: String::new(),
+            titre: Default::default(),
             chronique: crate::chronique::Chronique::nouvelle(),
             echelle_precedente: 1.0,
             salissure: std::cell::Cell::new(crate::salissure::Salissure::Tout),
@@ -514,19 +514,13 @@ impl GlucoseApp {
                 }
             }
 
-            let need_new_pixmap = match &self.pixmap {
-                Some(p) => p.width() != width || p.height() != height,
-                None => true,
-            };
-            if need_new_pixmap {
-                self.pixmap = Pixmap::new(width, height);
-            }
+            let ne = self.faire_naitre_le_tampon((width, height));
 
             // La camera bouge ICI, une seule fois par image, et jamais dans l'evenement :
             // c'est ce qui fait qu'une diagonale est une diagonale et non un escalier.
             self.bouger_la_camera(width, height);
 
-            let tampon_neuf = need_new_pixmap | self.accorder_le_tampon_reduit(width, height);
+            let tampon_neuf = ne | self.accorder_le_tampon_reduit(width, height);
             // Un `Ctrl+B` qui attend ses originaux, un rangement qui attend ses couleurs, les
             // redemandent ou s'appliquent (ETAGES-1, ORDONNER-2) — avant la peinture, pour que
             // ce qu'ils changent se voie ici.

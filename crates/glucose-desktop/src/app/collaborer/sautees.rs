@@ -110,23 +110,24 @@ impl GlucoseApp {
         }
     }
 
-    /// **Ce qui est supprimé ou revenu sans que l'un ait vu l'autre** (🐞 568), en phrases, et les nœuds dont elles parlent. Revenu
-    /// depuis, un nœud supprimé n'a manqué à personne ; supprimé de nouveau, un nœud revenu non plus.
-    fn dire_les_suppressions_croisees(&mut self) -> (Vec<String>, HashSet<String>) {
+    /// **Ce qui est supprimé ou revenu sans que l'un ait vu l'autre** (🐞 568), en phrases, puis les nœuds supprimés : ceux qui le sont
+    /// encore, et ceux qu'on a remis depuis. Revenu, un nœud supprimé n'a manqué à personne ; supprimé de nouveau, un nœud revenu non plus.
+    fn dire_les_suppressions_croisees(&mut self) -> (Vec<String>, [HashSet<String>; 2]) {
         let Some(p) = self.store.partage.as_mut() else {
             return Default::default();
         };
         let mut remis = std::mem::take(&mut p.remis_par_un_autre);
         let mut partis = std::mem::take(&mut p.supprimes_sans_voir);
-        let dont = partis.iter().map(|s| s.id.clone()).collect();
         let projet = &self.store.project;
         let la = |id: &String| du_noeud_s_il_y_est(projet, id).is_some();
+        let noms = partis.iter().map(|s| s.id.clone());
+        let (revenus, encore_partis) = noms.partition(&la);
         remis.retain(|r| la(&r.id));
         partis.retain(|s| !la(&s.id));
         let phrases = ce_qui_m_est_revenu(&remis, projet)
             .into_iter()
             .chain(ce_qui_est_parti_sans_etre_vu(&partis, &self.ui.clavier));
-        (phrases.collect(), dont)
+        (phrases.collect(), [encore_partis, revenus])
     }
 
     /// **Ce que les autres viennent de changer ici** : une membrane revenue parce qu'un de mes rideaux personnels y vit,
@@ -153,9 +154,14 @@ impl GlucoseApp {
                 || mots.iter().any(|(id, _)| id == nom)
                 || perdus.iter().any(|o| o.id == *nom)
         };
-        let (suppressions, dont) = self.dire_les_suppressions_croisees();
-        let deja_dit = |nom: &String| revenu(nom) || dont.contains(nom);
-        croises.retain(|c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if deja_dit(nom)));
+        let (suppressions, [partis, remis]) = self.dire_les_suppressions_croisees();
+        // Supprimé puis remis, sa suppression ne se dit plus ; des mots remplacés avant elle, si (🐞 596).
+        let deja_dit = |nom: &String, champs: &[&str]| {
+            revenu(nom) || partis.contains(nom) || remis.contains(nom) && champs == ["le tout"]
+        };
+        croises.retain(
+            |c| !matches!(&c.rencontre, Rencontre::Conflit(nom, champs) if deja_dit(nom, champs)),
+        );
         let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
         let mots = ce_qui_est_revenu(&mots, &self.store.project);
         let supprime = ce_qui_est_supprime(&perdus, &self.ui.clavier);
@@ -358,5 +364,69 @@ mod tests {
             Some("autre chose"),
             "une seule fois"
         );
+    }
+
+    /// 🐞 596 : « Bob » renomme la membrane que j'ai renommée, la supprime, puis la remet, et tout m'arrive d'un coup. Mon titre n'y est plus,
+    /// et l'écran le dit ; remise sans que rien ait été remplacé, elle ne dit rien.
+    #[test]
+    fn mots_596_remplaces_puis_supprimes_et_remis_cela_se_dit() {
+        let nommer = |a: &mut Annotation, mots: &str| {
+            let Annotation::Membrane { text, .. } = a else {
+                panic!("une membrane");
+            };
+            *text = Some(mots.into());
+        };
+        for recrit in [true, false] {
+            let mut app = partage(Code::neuf([7; 32]));
+            let board = app.store.project.active_board_id.clone();
+            (app.store).add_annotation(&board, Annotation::membrane("n", 0.0, 0.0, 300.0, 200.0));
+            let lue = app.store.project.annotation(&board, "n").cloned().unwrap();
+            if recrit {
+                (app.store).update_annotation(&board, "n", |a| nommer(a, "mon titre"));
+            }
+            // Déplacée aussi : « Bob » la supprime sans l'avoir vu, et sa suppression se croise.
+            (app.store).update_annotation(&board, "n", |a| a.translate(9.0, 0.0));
+            app.store.partager_les_gestes();
+            let mut siens = lue.clone();
+            nommer(&mut siens, "le sien");
+            let la = if recrit { &siens } else { &lue };
+            let cases = [
+                recrit.then(|| Slot::changed(0, lue.clone(), siens.clone())),
+                Some(Slot::removed(0, la.clone())),
+                Some(Slot::inserted(0, la.clone())),
+            ];
+            let mut arrivees: Vec<(String, Main, GestePartage)> = Vec::new();
+            for s in app.store.prendre_les_sortants() {
+                match s.envoi {
+                    Envoi::Geste(geste) => arrivees.push((s.id, s.main, geste)),
+                    Envoi::Base(_) => arrivees.push((s.id, s.main, GestePartage::default())),
+                    Envoi::Ecrit { .. } => {}
+                }
+            }
+            for (k, slot) in cases.into_iter().flatten().enumerate() {
+                let par = Main::Participant {
+                    marque: "b0b".into(),
+                    nom: "Bob".into(),
+                };
+                let board = board.clone();
+                let editions = vec![EditionPartagee::Telle(Edit::Annotation { board, slot })];
+                arrivees.push((format!("b0b-{k}"), par, GestePartage { editions }));
+            }
+            for (n, (id, main, geste)) in (1..).zip(arrivees) {
+                app.store.recevoir(Arrivee { n, id, main, geste });
+            }
+            app.suivre_le_canevas_partage();
+            let Some(Annotation::Membrane { text, .. }) = app.store.project.annotation(&board, "n")
+            else {
+                panic!("elle est là");
+            };
+            let dit = app.ui.toast_message().unwrap_or_default();
+            if recrit {
+                assert_eq!(text.as_deref(), Some("le sien"), "le décor");
+                assert!(dit.starts_with("« Bob » a remplacé"), "{dit}");
+            } else {
+                assert!(!dit.contains("a remplacé"), "{dit}");
+            }
+        }
     }
 }
