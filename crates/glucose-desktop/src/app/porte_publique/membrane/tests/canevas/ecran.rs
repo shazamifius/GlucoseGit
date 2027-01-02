@@ -672,3 +672,33 @@ fn ecran_692_une_membrane_rangee_dans_une_autre_ne_se_referme_pas_seule() {
     assert!(texte.contains("rangée dans « Missions »"), "{texte}");
     assert!(!texte.contains("ne la lira plus"), "{texte}");
 }
+
+/// 🐞 693 — **tous les écrans disent la même chose de qui a un accès** : une IA qui entre par le document partagé se lit partout, la
+/// porte de cet appareil ouverte ou fermée.
+#[test]
+fn ecran_693_aucun_ecran_n_oublie_celle_du_document() {
+    let d = dossier("ecran-693");
+    let mut s = page_de_nova(&d);
+    for porte_d_ici in [true, false] {
+        if !porte_d_ici {
+            s.porte.app.lancement.agents.publique = None;
+        }
+        let mut dits = vec![s.porte.app.qui_a_la_porte()];
+        s.porte.app.montrer_les_ia();
+        dits.push(a_l_ecran(&s).texte.clone());
+        for chemin in ["Les accès à ce document…", "IA…"] {
+            s.porte.app.montrer_collaborer();
+            toucher(&mut s, chemin);
+            dits.push(a_l_ecran(&s).texte.clone());
+        }
+        for dit in dits {
+            assert!(dit.contains("Nova (nova.exemple)"), "{porte_d_ici} : {dit}");
+            let faux = ["Aucune IA", "aucune.", "l'accès des IA est fermé"];
+            assert!(
+                !faux.iter().any(|f| dit.contains(f)),
+                "{porte_d_ici} : {dit}"
+            );
+        }
+        assert!(s.porte.app.une_ia_peut_entrer());
+    }
+}

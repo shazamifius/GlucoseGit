@@ -82,7 +82,7 @@ fn ce_qui_s_est_passe(d_ici: bool, entree: Entree) -> &'static str {
 impl GlucoseApp {
     /// Ce que l'effacement fera, avant de le faire.
     pub(super) fn demander_d_effacer_du_relais(&mut self) {
-        let aux_ia = self.lancement.agents.publique.is_some() || self.le_canevas_a_des_ia();
+        let aux_ia = self.une_ia_peut_entrer();
         let les_ia = if aux_ia { LES_IA_AUSSI } else { "" };
         let question = Question {
             titre: "Arrêter de partager".into(),

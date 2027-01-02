@@ -92,7 +92,7 @@ impl GlucoseApp {
     /// Le titre du panneau, et une ligne par appareil qui a accès.
     pub(super) fn qui_y_a_acces(&self, cp: &CanevasPartage) -> (String, Vec<Ligne>) {
         let liste = cp.qui_entre.liste.as_ref();
-        let une_ia = self.lancement.agents.publique.is_some() || self.le_canevas_a_des_ia();
+        let une_ia = self.une_ia_peut_entrer();
         let Some(liste) = liste.filter(|_| cp.code.peut_administrer()) else {
             let la: Vec<_> = cp.presents().iter().map(|p| p.nom.clone()).collect();
             let titre = match la.is_empty() && une_ia {

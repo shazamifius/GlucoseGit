@@ -130,6 +130,15 @@ impl Liste {
     }
 }
 
+/// Les unes, puis les autres, s'il y en a.
+fn a_la_suite(unes: String, autres: &str) -> String {
+    match (unes.is_empty(), autres.is_empty()) {
+        (_, true) => unes,
+        (true, _) => autres.into(),
+        _ => format!("{unes}\n\n{autres}"),
+    }
+}
+
 impl GlucoseApp {
     /// **Les IA qui ont la porte**, celle qui n'a plus donné signe depuis le plus longtemps d'abord.
     pub(super) fn les_ia_de_la_porte(&self) -> Result<Vec<Accord>, String> {
@@ -167,7 +176,8 @@ impl GlucoseApp {
         let refusees: Vec<Rangee> = refusees
             .map(|(hote, fois)| Rangee::Refusee(hote.into(), fois))
             .collect();
-        let personne = accords.is_empty() && illisible.is_none();
+        let personne =
+            accords.is_empty() && illisible.is_none() && self.les_ia_du_canevas().is_empty();
         let ici = self.document_tenu();
         let tues = &self.lancement.agents.acces.tues;
         let pas_ici = |a: &Accord| {
@@ -222,6 +232,7 @@ impl GlucoseApp {
             let permis = vues.iter().map(|r| r.permis(maintenant));
             permis.collect::<Vec<_>>().join("\n")
         };
+        let texte = a_la_suite(texte, &self.celles_du_document());
         Liste {
             texte,
             personne,

@@ -225,9 +225,9 @@ impl GlucoseApp {
 
     /// La porte du nuage et la clé Google, en une ligne.
     fn etat_des_ia(&self) -> String {
-        let porte = match self.lancement.agents.publique {
-            Some(_) => "l'accès des IA est ouvert",
-            None => "l'accès des IA est fermé",
+        let porte = match self.une_ia_peut_entrer() {
+            true => "l'accès des IA est ouvert",
+            false => "l'accès des IA est fermé",
         };
         let cle = match self.cle_google() {
             Some(_) => "ta clé Google est branchée",

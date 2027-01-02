@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "679 — le pouce sur la rangée laisse l'index seul",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.poser_sans_presser(a.id, a.depart);\n                self.toucher.bref = None;\n",
+  "apres": "                self.toucher.bref = None;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pincer_679"
+  ]
+ },
+ {
+  "nom": "679 — deux doigts posés annulent",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
+  "avant": "                self.toucher.bref = None;\n                false\n",
+  "apres": "                false\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pincer_679"
+  ]
+ },
+ {
+  "nom": "691 — un numéro démesuré se croit",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": ".filter(|n| *n < DEMESURE)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "nom_691"
+  ]
+ },
+ {
+  "nom": "691 — passé la borne, un nom se redonne",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "self.next_id < DEMESURE || !self.id_exists(&neuf)",
+  "apres": "true",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "nom_691"
+  ]
+ },
+ {
+  "nom": "692 — le bouton se propose quand même",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": " && dehors.is_none()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_692"
+  ]
+ },
+ {
+  "nom": "692 — touché trop tard, il agit",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/canevas/reglages.rs",
+  "avant": "reponse == FERMER && self.la_membrane_qui_la_porte(ia, membrane).is_some()",
+  "apres": "false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_692"
+  ]
+ },
+ {
+  "nom": "693 — un écran ne lit que la porte d'ici",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/liste.rs",
+  "avant": "a_la_suite(texte, &self.celles_du_document())",
+  "apres": "a_la_suite(texte, \"\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_693"
+  ]
+ },
+ {
+  "nom": "693 — la porte du document ne compte pas",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique/qui.rs",
+  "avant": " || self.le_canevas_a_des_ia()",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ecran_693"
+  ]
+ }
+]
