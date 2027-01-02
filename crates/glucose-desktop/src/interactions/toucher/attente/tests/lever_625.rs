@@ -143,3 +143,45 @@ fn lever_625_glisser_sur_le_menu_ne_fait_rien() {
         assert_eq!(app.store.undo_depth(), pas);
     }
 }
+
+/// 🐞 679 — **le pouce sur un bouton, l'index sur le canevas : ils pincent.** La vue suit les deux, le bloc choisi ne bouge pas, rien ne
+/// se presse ; et sans avoir bougé, ils n'annulent rien.
+#[test]
+fn pincer_679_le_pouce_sur_la_rangee() {
+    for glisse_d_abord in [false, true] {
+        let mut app = app();
+        let pouce = case(&app, "Supprimer");
+        let index = (60.0, 220.0);
+        let (vue, pas) = (app.store.viewport(), app.store.undo_depth());
+        app.un_doigt(1, Started, pouce);
+        if glisse_d_abord {
+            app.un_doigt(1, Moved, (pouce.0, pouce.1 - 60.0));
+        }
+        app.un_doigt(2, Started, index);
+        app.un_doigt(2, Moved, (index.0 - 30.0, index.1 - 90.0));
+        app.un_doigt(2, Moved, (index.0 - 50.0, index.1 - 180.0));
+        let attendue = app
+            .toucher
+            .attente
+            .take()
+            .expect("les deux doigts mènent la vue");
+        assert!(attendue.echelle > 1.05, "{attendue:?}");
+        app.un_doigt(2, Ended, (index.0 - 50.0, index.1 - 180.0));
+        app.un_doigt(1, Ended, pouce);
+        assert_eq!(
+            app.store.undo_depth(),
+            pas,
+            "rien n'a bougé, rien ne s'annule"
+        );
+        assert_eq!(textes(&app), 1);
+        assert_eq!(app.store.viewport(), vue, "la vue ne part qu'à l'image");
+        assert!(!app.un_doigt_est_pose());
+
+        // Deux doigts posés puis levés : ni pression, ni annulation.
+        app.un_doigt(1, Started, pouce);
+        app.un_doigt(2, Started, index);
+        app.un_doigt(2, Ended, index);
+        app.un_doigt(1, Ended, pouce);
+        assert_eq!((textes(&app), app.store.undo_depth()), (1, pas));
+    }
+}

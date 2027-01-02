@@ -121,9 +121,17 @@ impl GlucoseApp {
             Etat::Defile(_) => true,
             // Le premier n'est plus à Glucose : celui-ci est seul.
             Etat::DeCote(_) => self.commencer_l_attente(id, ici),
-            _ if a.sous.se_presse() => {
+            _ if a.sous.se_presse() && self.ce_qui_attend_sous(ici).se_presse() => {
                 self.changer_l_attente(a, Etat::Rien);
-                self.ce_qui_attend_sous(ici).se_presse()
+                true
+            }
+            // Le pouce sur la rangée, l'index sur le canevas : ils pincent (🐞 679). Seul, l'index emportait le bloc choisi. Levés sans
+            // avoir bougé, ils n'annulent rien : ce n'étaient pas deux doigts sur le canevas.
+            _ if a.sous.se_presse() => {
+                self.oublier_l_attente();
+                self.poser_sans_presser(a.id, a.depart);
+                self.toucher.bref = None;
+                false
             }
             // Deux doigts : ils annulent, ou pincent. Le premier n'a rien pressé.
             _ if a.sous.dehors => {
@@ -163,7 +171,11 @@ impl GlucoseApp {
                 true
             }
             (Etat::Defile(_) | Etat::Rien, TouchPhase::Ended) => self.oublier_l_attente(),
-            (Etat::Rien, TouchPhase::Moved) => true,
+            (Etat::Rien, TouchPhase::Moved) => {
+                // Un second doigt peut encore venir pincer avec lui : il part d'où il est.
+                self.toucher.attente_du_doigt = Some(Attente { depart: ici, ..a });
+                true
+            }
         }
     }
 

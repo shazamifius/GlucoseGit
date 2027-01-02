@@ -102,8 +102,8 @@
  {
   "nom": "626 — le second doigt fait appuyer le premier",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/attente.rs",
-  "avant": "                self.poser_sans_presser(a.id, a.depart);",
-  "apres": "                self.poser_un_doigt(a.id, a.depart);",
+  "avant": "                self.poser_sans_presser(a.id, a.depart);\n                false\n",
+  "apres": "                self.poser_un_doigt(a.id, a.depart);\n                false\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
