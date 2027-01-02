@@ -382,6 +382,7 @@ impl GlucoseApp {
                 self.une_lettre_qui_passe_de(*lettre, de);
             }
             Nouvelle::AJour(n) => self.salle_a_jour(n),
+            Nouvelle::RienDEntier => self.la_base_est_restee_en_route(),
             Nouvelle::Appareils(liste) => self.recevoir_les_appareils(liste),
             Nouvelle::Salle(mot) => self.la_salle_dit(mot),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.

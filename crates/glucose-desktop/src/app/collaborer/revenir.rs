@@ -48,6 +48,8 @@ pub struct Retour {
     a_reconnaitre: bool,
     /// La salle vient de refuser que j'écrive : elle l'emporte partout (🐞 398).
     pub(super) refuse: bool,
+    /// Elle n'a que des morceaux d'un document jamais arrivé entier (🐞 653).
+    inachevee: bool,
     base: Option<Arc<Project>>,
     /// Ses gestes, que le fil relit ; ceux qui arrivent entre-temps ; et ce qu'il en a fait.
     gestes: Arc<Vec<(u64, GestePartage)>>,
@@ -104,6 +106,7 @@ impl GlucoseApp {
             trouvee: String::new(),
             a_reconnaitre: false,
             refuse: false,
+            inachevee: false,
             base: None,
             gestes: Arc::default(),
             arrivees: Vec::new(),
@@ -250,6 +253,15 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le partage a été coupé pendant que son document partait** (🐞 653) : la salle n'est pas vide, et n'a pas de document. Celui
+    /// qui l'a le redonne, comme à une salle vide.
+    pub(super) fn la_base_est_restee_en_route(&mut self) {
+        let cp = self.lancement.agents.partage.as_mut();
+        if let Some(retour) = cp.and_then(|cp| cp.retour.as_mut()) {
+            retour.inachevee = true;
+        }
+    }
+
     /// **La salle est vide : ce Glucose, qui a le canevas, la remplit** (🐞 42) — la base part la
     /// première, puis chaque geste, exactement comme au premier partage.
     fn redonner_le_canevas_a_la_salle(&mut self, marque: &str) {
@@ -281,7 +293,8 @@ impl GlucoseApp {
             // 🐞 42 : la salle est VIDE (un autre serveur, une salle effacée) et ce fichier a le
             // droit d'écrire : il la remplit, comme au premier partage. Sans cela, tous attendent
             // « le canevas arrive » pour toujours. Un lecteur, lui, attend : il ne peut rien donner.
-            if n > 0 || !ecrivain || retour.refuse {
+            let vide = n == 0 || retour.inachevee;
+            if !vide || !ecrivain || retour.refuse {
                 return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
             }
             return match cp.retour.take().is_some_and(|r| r.a_reconnaitre) {

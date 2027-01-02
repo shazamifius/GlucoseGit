@@ -206,6 +206,26 @@ fn revenir_dans_une_salle_vide_la_remplit() {
     }
 }
 
+/// **🐞 653 : un partage coupé pendant que son document partait** : la salle a des morceaux et pas de document. Celui qui l'a le redonne,
+/// et peut alors l'arrêter ; une lettre qu'on n'a pas su lire, elle, n'est pas une salle sans document : rien ne s'y remplit.
+#[test]
+fn base_653_un_partage_coupe_en_route_se_redonne() {
+    for (inachevee, entre) in [(true, true), (false, false)] {
+        let mut app = crate::app::GlucoseApp::new();
+        app.lancement.agents.boite =
+            Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+        let code = Code::neuf([8; 32]);
+        assert!(app.revenir_par_le_code(code, (0, Lecture::ParChamp), String::new()));
+        if inachevee {
+            app.une_nouvelle(Nouvelle::RienDEntier);
+        }
+        app.une_nouvelle(Nouvelle::AJour(2));
+        let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
+        let dedans = entree == Some(Entree::Dedans);
+        assert_eq!((dedans, app.store.partage.is_some()), (entre, entre));
+    }
+}
+
 /// **🐞 43 : la fenêtre Collaborer ouverte se récrit quand l'état du partage change** — « Il se
 /// relie… » ne reste pas affiché une fois le lien fait ; une autre fenêtre n'est pas touchée.
 #[test]

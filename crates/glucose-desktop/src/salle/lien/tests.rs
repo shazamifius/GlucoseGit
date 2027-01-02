@@ -727,3 +727,47 @@ fn effacer_598_un_refus_inattendu_n_efface_rien() {
         .expect("lu");
     assert!(note.0.is_empty());
 }
+
+/// **🐞 653 — le fil reconnaît une salle dont le document n'est jamais arrivé entier** : des morceaux seuls le disent, et seulement
+/// avant « à jour ». Le dernier morceau venu, ou une lettre qui ne s'ouvre pas, et il se tait.
+#[test]
+fn base_653_des_morceaux_seuls_se_disent() {
+    let deux = vec![7; MORCEAU + 1];
+    for (combien, abime, dit) in [
+        (0, false, false),
+        (1, false, true),
+        (2, false, false),
+        (1, true, false),
+    ] {
+        let (lien, mut fil) = un_fil();
+        let (mut note, mut a_jour) = (Note::default(), false);
+        let parts = fil.sceller("b0b-1", &deux).expect("scellée");
+        assert_eq!(parts.len(), 2);
+        for (n, (l, o)) in (1_u32..).zip(parts.into_iter().take(combien)) {
+            let m = message(vec![
+                ("t", Json::texte("geste")),
+                ("n", Json::from(f64::from(n))),
+                ("l", Json::texte(if abime { "b0b-2_0".into() } else { l })),
+                ("o", Json::texte(o)),
+            ]);
+            fil.recevoir(&m, &mut note, &mut a_jour).expect("reçue");
+        }
+        let fini = message(vec![
+            ("t", Json::texte("a_jour")),
+            ("n", Json::from(combien as f64)),
+        ]);
+        fil.recevoir(&fini, &mut note, &mut a_jour).expect("à jour");
+        let dites: Vec<Nouvelle> = std::iter::from_fn(|| lien.nouvelles.try_recv().ok()).collect();
+        let rang = |f: fn(&Nouvelle) -> bool| dites.iter().position(f);
+        let (en_route, la) = (
+            rang(|d| matches!(d, Nouvelle::RienDEntier)),
+            rang(|d| matches!(d, Nouvelle::AJour(_))),
+        );
+        assert_eq!(
+            en_route.is_some(),
+            dit,
+            "{combien} morceaux, abîmé : {abime}"
+        );
+        assert!(la.is_some() && en_route.is_none_or(|e| Some(e) < la));
+    }
+}

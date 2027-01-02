@@ -88,6 +88,8 @@ pub enum Nouvelle {
     Passe(Box<Lettre>, Option<String>),
     /// Tout ce que la salle gardait est arrivé ; ce qui suit vient en direct.
     AJour(u64),
+    /// Juste avant : elle ne garde que des morceaux de lettres jamais finies, un partage coupé pendant que son document partait (🐞 653).
+    RienDEntier,
     /// Qui est entré dans la salle, pour son administrateur.
     Appareils(appareils::Liste),
     /// Ce que la salle dit d'elle et de ses accords.
@@ -193,6 +195,8 @@ struct Fil {
     /// Le numéro du dernier morceau reçu : tous ceux d'avant sont arrivés, dans l'ordre.
     dernier: u64,
     reassemblage: Reassemblage,
+    /// Une lettre est venue entière, lisible ou non.
+    une_entiere: bool,
     /// **Un canevas jamais ouvert ici n'entre que dans la place libre** (🐞 540) ; lu, il n'a plus de borne.
     attend_une_base: Option<Machine>,
     /// Ce qui passe se réassemble à part : ses morceaux ne sont pas numérotés.
@@ -276,6 +280,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         moi: Moi::default(),
         dernier: depuis,
         reassemblage: Reassemblage::default(),
+        une_entiere: depuis > 0,
         attend_une_base: None,
         passes: Reassemblage::default(),
         redemande: None,
@@ -568,6 +573,9 @@ impl Fil {
         }
         for (l, o) in self.envoyes.iter().flat_map(|(_, parts)| parts) {
             canal.envoyer(&geste(l, o))?;
+        }
+        if self.dernier > 0 && !self.une_entiere {
+            self.dire(Nouvelle::RienDEntier);
         }
         self.dire(Nouvelle::AJour(self.dernier));
         self.sur_le_registre("a_jour", m, canal)
