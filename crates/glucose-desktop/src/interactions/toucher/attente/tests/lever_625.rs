@@ -108,6 +108,17 @@ fn lever_625_glisser_sur_une_feuille_ne_fait_rien() {
     }
 }
 
+/// Ce qui est sous un doigt ne dépend pas d'où la main était avant : après un toucher sur la rangée, deux doigts hors du texte
+/// validaient encore la saisie.
+#[test]
+fn lever_625_le_dernier_bouton_touche_ne_couvre_pas_le_canevas() {
+    let mut app = app();
+    let la = case(&app, "Supprimer");
+    app.mouse_pos = la;
+    assert!(app.un_morceau_sous(la));
+    assert!(!app.un_morceau_sous((la.0, la.1 - 300.0)));
+}
+
 /// Le menu de l'appui long, dans les deux interfaces : le parcourir du doigt ne fait rien, et le laisse ouvert.
 #[test]
 fn lever_625_glisser_sur_le_menu_ne_fait_rien() {
