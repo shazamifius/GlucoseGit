@@ -176,3 +176,45 @@ fn bug_515_devant_le_passe_les_doigts_ne_touchent_pas_au_present() {
     doigt(&mut app, 0, TouchPhase::Ended, (900.0, 800.0));
     assert_eq!(app.store.compte_de_la_selection(), 0);
 }
+
+/// 🐞 626 — **deux doigts reprennent le dernier mot, où que se pose le premier** : tombé hors du texte, il validait la saisie, et
+/// l'annulation emportait tout ce qu'on venait d'écrire.
+#[test]
+fn mot_626_deux_doigts_hors_du_texte_ne_reprennent_qu_un_mot() {
+    use crate::interactions::text_edit::keys::Command;
+    let (mut app, ..) = deux_images();
+    app.ui.active_tool = crate::ui::ActiveTool::Text;
+    assert!(app.place_with_tool(-300.0, 100.0));
+    for mot in ["Le", " ", "pain", " ", "coûte", " ", "cher"] {
+        app.apply_text_command(Command::Insert(mot.into()), false);
+    }
+    app.une_image_sans_fenetre((1_280, 720));
+    let ecrit = |app: &GlucoseApp| app.editing_session.as_ref().map(|s| s.buffer.clone());
+    assert_eq!(ecrit(&app).as_deref(), Some("Le pain coûte cher"));
+    let (loin, a_cote) = ((900.0, 600.0), (980.0, 600.0));
+    let deux = |app: &mut GlucoseApp, glisse: f64| {
+        doigt(app, 1, TouchPhase::Started, loin);
+        doigt(app, 2, TouchPhase::Started, a_cote);
+        if glisse > 0.0 {
+            doigt(app, 2, TouchPhase::Moved, (a_cote.0 + glisse, a_cote.1));
+        }
+        doigt(app, 2, TouchPhase::Ended, (a_cote.0 + glisse, a_cote.1));
+        doigt(app, 1, TouchPhase::Ended, loin);
+    };
+    deux(&mut app, 0.0);
+    let reste = ecrit(&app).expect("on écrit encore");
+    assert_eq!(reste, "Le pain coûte ");
+    // Pincer, pareil : la vue change, la saisie reste.
+    deux(&mut app, 120.0);
+    assert_eq!(ecrit(&app), Some(reste.clone()));
+    // Un seul doigt, levé sur place, la valide comme avant.
+    doigt(&mut app, 1, TouchPhase::Started, loin);
+    assert!(app.editing_session.is_some(), "rien au poser");
+    doigt(&mut app, 1, TouchPhase::Ended, loin);
+    assert!(app.editing_session.is_none());
+    let b = app.store.active_board().expect("un tableau");
+    assert!(b
+        .annotations
+        .iter()
+        .any(|a| a.own_text().as_ref() == Some(&reste)));
+}

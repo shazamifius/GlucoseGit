@@ -65,3 +65,51 @@ fn pointe_607_elle_suit_la_courbe() {
         assert!(by < y - 5.0, "elle s'ouvre vers le haut");
     }
 }
+
+/// **De très loin, les pointes d'un vrai document** : tout son tableau à l'écran, au PC puis au téléphone, à regarder.
+/// `GLUCOSE_607=<copie.glucose> GLUCOSE_607_ICI=<dossier> cargo test -p glucose-desktop --lib -- --ignored pointe_607_de_loin`
+#[test]
+#[ignore = "demande la copie d'un document"]
+fn pointe_607_de_loin_sur_un_vrai_document() {
+    let (copie, ici) = (
+        std::env::var("GLUCOSE_607"),
+        std::env::var("GLUCOSE_607_ICI"),
+    );
+    let (copie, ici) = (copie.expect("une copie"), ici.expect("un dossier"));
+    let mut app = crate::app::GlucoseApp::new();
+    app.open_from(copie.into());
+    for (nom, ecran) in [
+        ("ordinateur", (1_920, 1_080)),
+        ("telephone", (1_080, 2_400)),
+    ] {
+        let b = app.store.project.active_board_id.clone();
+        let boite = app.store.content_bounds(&b).expect("un tableau plein");
+        let (l, h) = (f64::from(ecran.0), f64::from(ecran.1));
+        let scale = ((l - 80.0) / boite.width).min((h - 200.0) / boite.height);
+        let vue = Viewport {
+            x: l / 2.0 - (boite.left + boite.width / 2.0) * scale,
+            y: h / 2.0 - (boite.top + boite.height / 2.0) * scale,
+            scale,
+        };
+        for (loin, vue) in [("tout", vue), ("moitie", au_milieu(vue, (l, h), 3.0))] {
+            app.store.set_viewport(&b, vue);
+            app.pixmap = None;
+            app.une_image_sans_fenetre(ecran);
+            app.une_image_sans_fenetre(ecran);
+            let image = app.pixmap.as_ref().expect("une image");
+            let sortie = std::path::Path::new(&ici).join(format!("loin-{nom}-{loin}.png"));
+            image.save_png(&sortie).expect("écrite");
+            println!("{} : échelle {:.4}", sortie.display(), vue.scale);
+        }
+    }
+}
+
+/// La même vue, `fois` plus près, autour du milieu de l'écran.
+fn au_milieu(vue: Viewport, (l, h): (f64, f64), fois: f64) -> Viewport {
+    let c = (l / 2.0, h / 2.0);
+    Viewport {
+        x: c.0 - (c.0 - vue.x) * fois,
+        y: c.1 - (c.1 - vue.y) * fois,
+        scale: vue.scale * fois,
+    }
+}

@@ -192,7 +192,7 @@ impl Toast {
     }
 
     /// Une image l'a montré, et il n'a pas fini.
-    fn se_voit(&self) -> bool {
+    pub(crate) fn se_voit(&self) -> bool {
         self.montre_depuis.get().is_some() && !self.is_expired()
     }
 

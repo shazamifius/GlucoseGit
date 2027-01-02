@@ -108,6 +108,9 @@ impl GlucoseApp {
     /// **Fait avancer le détourage** — à chaque image et à chaque réveil : une image après l'autre, chacune sur son fil, puis
     /// tout se pose. Un fil mort sans répondre a perdu la sienne, et la suivante part (🐞 546).
     pub(crate) fn poursuivre_le_detourage(&mut self) {
+        if self.la_main_tient() {
+            return;
+        }
         loop {
             let Some(d) = self.attentes.detourage.as_mut() else {
                 return;

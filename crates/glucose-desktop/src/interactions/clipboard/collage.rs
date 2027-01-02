@@ -210,8 +210,14 @@ impl GlucoseApp {
     /// **Pose ce qui est revenu.** Une lecture qui tarde ne retient pas les suivantes. `attendre` : les
     /// épreuves veulent le résultat.
     pub(super) fn suivre_les_collages(&mut self, attendre: bool, maintenant: Instant) {
+        let tenu = self.la_main_tient();
         let mut rang = 0;
         while let Some(collage) = self.echanges.collages.get_mut(rang) {
+            // Ce qui va dans un champ ne touche aucun nœud : le code collé dans la roue s'écrit pendant que la roue tient son geste.
+            if tenu && matches!(collage.vise.cible, Cible::Tableau(_)) {
+                rang += 1;
+                continue;
+            }
             let attente = maintenant.saturating_duration_since(collage.depuis);
             let lu = match recevoir(&collage.recu, attendre) {
                 Reponse::Prete(lu) => lu,

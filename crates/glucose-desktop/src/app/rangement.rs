@@ -112,6 +112,9 @@ impl GlucoseApp {
     /// **Applique le rangement en attente dès que toutes ses couleurs sont lues** — appelée à
     /// chaque image, et au geste lui-même.
     pub(crate) fn poursuivre_le_rangement(&mut self) {
+        if self.la_main_tient() {
+            return;
+        }
         let Some(attente) = self.attentes.rangement.as_mut() else {
             return;
         };

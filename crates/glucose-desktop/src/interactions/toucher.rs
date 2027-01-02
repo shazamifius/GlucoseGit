@@ -227,6 +227,13 @@ impl GlucoseApp {
         }
     }
 
+    /// **Un doigt posé avec un autre**, sans que l'un ni l'autre n'appuie.
+    fn poser_sans_presser(&mut self, id: u64, ici: (f64, f64)) {
+        self.plusieurs_a_la_pose(id, ici);
+        self.toucher.doigts.poses.push((id, ici));
+        self.toucher.doigts.seul = false;
+    }
+
     fn bouger_un_doigt(&mut self, id: u64, ici: (f64, f64)) {
         let avant = self.toucher.doigts.les_deux();
         let Some(place) = self.toucher.doigts.ou(id) else {

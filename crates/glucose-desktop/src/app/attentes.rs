@@ -21,6 +21,8 @@ use crate::ui::question::Suite;
 pub struct Attentes {
     /// Ce qu'on a quitté pour se voir écrire, et qui attend qu'on ait fini (fiche 756).
     pub approcher: crate::interactions::text_edit::approcher::Approcher,
+    /// Les nœuds de chaque vidéo arrivée d'un autre appareil, à mettre au document.
+    pub videos_recues: Vec<Vec<(String, String)>>,
     /// Un `Ctrl+B` dont les originaux reviennent de chez le système.
     pub bordures: Option<LotDeBordures>,
     /// Un rangement par la couleur qui attend ses couleurs.
@@ -74,6 +76,7 @@ impl GlucoseApp {
     pub(crate) fn oublier_ce_qui_attendait(&mut self) {
         self.quitter_les_mesures();
         self.ui.pages.clear();
+        self.attentes.videos_recues.clear();
         self.depot.quitter_le_document();
         self.echanges.quitter_le_document();
         self.disque.imports.clear();
@@ -90,6 +93,13 @@ impl GlucoseApp {
         self.dock_manager.temps.noeud = None;
     }
 
+    /// **La main tient un geste ouvert** (🐞 624). Ce qu'un fil rapporte se pose d'un geste à lui, et les gestes ne s'imbriquent pas : le
+    /// sien fermait celui de la main, et le bloc tenu s'envolait, de tout le chemin à chaque mouvement. Tout ce qui pose plus tard le
+    /// demande d'abord ; rien ne se perd, cela attend le lâcher.
+    pub(crate) fn la_main_tient(&self) -> bool {
+        self.store.in_live_edit()
+    }
+
     /// Chaque commande en attente redemande ce qui lui manque, ou s'applique si tout est là —
     /// avant la peinture, pour que ce qu'elle change se voie dans l'image qui suit.
     pub(crate) fn poursuivre_les_attentes(&mut self) {
@@ -99,6 +109,7 @@ impl GlucoseApp {
         self.poursuivre_le_rangement();
         self.poursuivre_les_ordres();
         self.poursuivre_le_detourage();
+        self.mettre_les_videos_au_document();
         self.suivre_la_parente();
         self.suivre_la_feuille();
         self.redresser_les_photos();

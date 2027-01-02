@@ -7,7 +7,12 @@
 //! * **une icône sans mot** (fiche 600) : tenue, elle dit son nom ; levée, elle fait ce qu'elle dit. La souris apprend ce nom en
 //!   s'arrêtant, le doigt n'a pas de survol ;
 //! * **une liste qui ne montre pas tout** (🐞 422, [`liste`]) : de haut en bas, elle défile ; levé sur place, la rangée est
-//!   pressée. La molette les faisait toutes défiler, le doigt aucune : il pressait la rangée où il se posait.
+//!   pressée. La molette les faisait toutes défiler, le doigt aucune : il pressait la rangée où il se posait ;
+//! * **un bouton** (🐞 625, [`bouton`]) : la rangée du bas, une feuille, un menu, la barre d'un choix, un message. Il agit quand le doigt
+//!   se lève dessus, sans avoir glissé : un pouce posé sur « Supprimer » pour faire défiler supprimait.
+//!
+//! * **le dehors du texte qu'on écrit** (🐞 626) : le toucher valide la saisie. Deux doigts qui reprennent un mot commençaient par là, et
+//!   l'annulation emportait le texte entier. Un second doigt qui se pose laisse donc la saisie ouverte.
 //!
 //! Annulé tant qu'il attend, l'appui n'a jamais eu lieu. Un doigt posé ailleurs n'attend pas.
 
@@ -18,6 +23,7 @@ use crate::ui::nom_du_bouton::muet_sous;
 use std::time::{Duration, Instant};
 use winit::event::TouchPhase;
 
+mod bouton;
 mod liste;
 
 /// **Combien de temps un doigt parti de côté attend son annulation.** Android l'envoie avec le
@@ -32,12 +38,15 @@ struct Sous {
     icone: bool,
     bord: bool,
     liste: bool,
+    bouton: bool,
+    /// Hors du texte qu'on écrit, sur le canevas.
+    dehors: bool,
 }
 
 impl Sous {
     /// Se poser, ici, c'est presser quelque chose.
     fn se_presse(self) -> bool {
-        self.icone || self.liste
+        self.icone || self.liste || self.bouton
     }
 }
 
@@ -76,10 +85,10 @@ impl GlucoseApp {
 
     fn commencer_l_attente(&mut self, id: u64, ici: (f64, f64)) -> bool {
         let sous = self.ce_qui_attend_sous(ici);
-        if self.un_doigt_est_pose() || !(sous.se_presse() || sous.bord) {
+        if self.un_doigt_est_pose() || !(sous.se_presse() || sous.bord || sous.dehors) {
             return false;
         }
-        if sous.se_presse() {
+        if sous.se_presse() || sous.dehors {
             self.taire_le_nom_du_bouton();
             self.toucher.appui = Some(Appui::nouveau(ici));
         }
@@ -99,6 +108,8 @@ impl GlucoseApp {
             bord: self.au_bord(ici),
             // La barre passe devant les panneaux : une icône n'est jamais dans une liste.
             liste: !icone && self.une_liste_defile_sous(ici),
+            bouton: self.un_bouton_attend_sous(ici),
+            dehors: self.hors_du_texte_ecrit(ici),
         }
     }
 
@@ -113,6 +124,12 @@ impl GlucoseApp {
             _ if a.sous.se_presse() => {
                 self.changer_l_attente(a, Etat::Rien);
                 self.ce_qui_attend_sous(ici).se_presse()
+            }
+            // Deux doigts : ils annulent, ou pincent. Le premier n'a rien pressé.
+            _ if a.sous.dehors => {
+                self.oublier_l_attente();
+                self.poser_sans_presser(a.id, a.depart);
+                false
             }
             _ => {
                 self.rendre_le_doigt(a);
@@ -135,6 +152,7 @@ impl GlucoseApp {
             (Etat::DeCote(depuis), _) if depuis.elapsed() <= ANNULATION => {
                 phase == TouchPhase::Moved || self.oublier_l_attente()
             }
+            (Etat::DeCote(_), _) if a.sous.bouton => self.oublier_l_attente(),
             (Etat::DeCote(_), _) => {
                 self.rendre_le_doigt(a);
                 self.bouger_un_doigt(a.id, ici);
@@ -163,6 +181,8 @@ impl GlucoseApp {
             Sous { bord: true, .. } if de_cote => {
                 self.changer_l_attente(a, Etat::DeCote(Instant::now()));
             }
+            // Parti d'un bouton, il ne le presse plus.
+            Sous { bouton: true, .. } => self.changer_l_attente(a, Etat::Rien),
             _ => {
                 self.rendre_le_doigt(a);
                 return false;
@@ -201,6 +221,13 @@ impl GlucoseApp {
         self.poser_un_doigt(a.id, a.depart);
     }
 
+    /// Le doigt est-il sur le canevas, hors du texte qu'on écrit ?
+    fn hors_du_texte_ecrit(&self, ici: (f64, f64)) -> bool {
+        self.editing_session.is_some()
+            && !self.un_morceau_sous(ici)
+            && !self.dans_le_texte_ecrit(self.store.viewport().vers_le_monde(ici))
+    }
+
     /// Ce point tombe-t-il dans la bande que le système se réserve ? Il en dit la largeur ; zéro quand le retour est un bouton.
     fn au_bord(&self, (x, _): (f64, f64)) -> bool {
         let (gauche, droite) = self.ui.marges.gestes;
@@ -236,7 +263,12 @@ impl GlucoseApp {
     /// document de la palette, lui, se gère d'un appui long : le doigt lui est rendu. Rend `true` si l'attente continue.
     pub(super) fn la_rangee_tenue_attend(&mut self) -> bool {
         let tenue = self.toucher.attente_du_doigt;
-        let Some(a) = tenue.filter(|a| a.sous.liste) else {
+        // Tenu hors du texte qu'on écrit, il le valide, et l'appui long suit son cours.
+        if let Some(a) = tenue.filter(|a| a.sous.dehors && !a.sous.se_presse()) {
+            self.rendre_le_doigt(a);
+            return false;
+        }
+        let Some(a) = tenue.filter(|a| a.sous.liste || a.sous.bouton) else {
             return false;
         };
         if !self.une_rangee_se_tient_sous(a.depart) {
