@@ -35,6 +35,20 @@ impl GlucoseApp {
         true
     }
 
+    /// **Les vidéos arrivées entrent au document**, chacune d'un geste à elle.
+    pub(crate) fn mettre_les_videos_au_document(&mut self) {
+        if self.la_main_tient() {
+            return;
+        }
+        for noeuds in std::mem::take(&mut self.attentes.videos_recues) {
+            self.store.begin_live_edit();
+            for (board, id) in noeuds {
+                self.store.mettre_dans_le_document(&board, &[id]);
+            }
+            self.store.end_live_edit();
+        }
+    }
+
     /// **Un morceau de vidéo arrive** : il s'ajoute au fichier, on demande le suivant, la barre le
     /// dit ; au bout, la vidéo entre au document.
     pub(super) fn une_video_arrive(
@@ -84,11 +98,8 @@ impl GlucoseApp {
                 // Le dessin la tenait pour introuvable (son affiche, « Vidéo restée chez… ») : il
                 // la relit maintenant que son fichier est là.
                 self.renderer.magasin.oublier(cle);
-                self.store.begin_live_edit();
-                for (board, id) in noeuds {
-                    self.store.mettre_dans_le_document(&board, &[id]);
-                }
-                self.store.end_live_edit();
+                self.attentes.videos_recues.push(noeuds);
+                self.mettre_les_videos_au_document();
                 self.toast_if(
                     true,
                     &String::from("Vidéo arrivée : elle est dans le document"),

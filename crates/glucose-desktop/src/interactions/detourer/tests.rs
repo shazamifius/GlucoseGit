@@ -261,3 +261,78 @@ fn bug_546_un_calcul_mort_ne_bloque_pas_le_detourage() {
     jusqu_a_la_pose(&mut app);
     assert!(src_de(&app, "i").starts_with("detouree:"));
 }
+
+/// 🐞 624 — **une photo qu'on tient pendant que son détourage finit reste sous la main** : la pose attend le lâcher, et le glisser est
+/// un seul geste.
+#[test]
+fn main_624_un_detourage_fini_attend_que_la_main_lache() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app();
+    app.ui.smart_align = false;
+    poser_une_photo_sur_blanc(&mut app, "i", "blanc.png");
+    app.une_image_sans_fenetre((1_280, 720));
+    assert!(app.executer(Commande::RetirerLeFondUni));
+    let board = app.store.project.active_board_id.clone();
+    let place = |app: &GlucoseApp| app.store.image(&board, "i").map(|i| (i.x, i.y)).expect("i");
+    let (depart, echelle) = (place(&app), app.store.viewport().scale);
+    let (x, y) = app.store.viewport().vers_l_ecran(depart);
+    let pas = app.store.undo_depth();
+    app.handle_cursor_moved(PhysicalPosition::new(x, y));
+    app.handle_mouse_down(MouseButton::Left, 1_280.0, 720.0);
+    // Le fil a largement le temps de finir ; la boucle le relève à chaque mouvement.
+    for k in 1..=40 {
+        std::thread::sleep(Duration::from_millis(5));
+        app.poursuivre_les_attentes();
+        app.handle_cursor_moved(PhysicalPosition::new(x + f64::from(k) * 5.0, y));
+        app.vider_le_mouvement();
+    }
+    let voulu = depart.0 + 200.0 / echelle;
+    assert!(
+        (place(&app).0 - voulu).abs() < 1.0,
+        "{:?} pour {voulu}",
+        place(&app)
+    );
+    assert_eq!(
+        src_de(&app, "i"),
+        "blanc.png",
+        "rien ne se pose sous la main"
+    );
+    app.handle_mouse_up(MouseButton::Left);
+    assert_eq!(app.store.undo_depth(), pas + 1, "un seul geste");
+    jusqu_a_la_pose(&mut app);
+    assert!(
+        src_de(&app, "i").starts_with("detouree:"),
+        "posé une fois lâché"
+    );
+    assert!((place(&app).0 - voulu).abs() < 1.0);
+}
+
+/// Aucun de ceux qui posent plus tard n'oublie de demander : sans cette ligne, le geste de la main se ferme.
+#[test]
+fn main_624_tous_ceux_qui_posent_plus_tard_demandent() {
+    let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for (fichier, fonction) in [
+        ("interactions/recadrage.rs", "fn poursuivre_les_bordures"),
+        ("interactions/ordre.rs", "fn poursuivre_les_ordres"),
+        ("app/rangement.rs", "fn poursuivre_le_rangement"),
+        ("interactions/detourer.rs", "fn poursuivre_le_detourage"),
+        (
+            "interactions/clipboard/collage.rs",
+            "fn suivre_les_collages",
+        ),
+        ("interactions/depot_web.rs", "fn relever_les_depots"),
+        (
+            "app/collaborer/videos_arrivee.rs",
+            "fn mettre_les_videos_au_document",
+        ),
+    ] {
+        let source = std::fs::read_to_string(racine.join(fichier)).expect(fichier);
+        let (_, corps) = source.split_once(fonction).expect(fonction);
+        let debut: String = corps.lines().take(4).collect();
+        assert!(
+            debut.contains("self.la_main_tient()"),
+            "{fonction} : {debut}"
+        );
+    }
+}

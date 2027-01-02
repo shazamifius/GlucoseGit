@@ -120,7 +120,7 @@ impl GlucoseApp {
     /// qui ouvre et ferme son propre geste, refermait ce glisser-là. Elle attend dans son
     /// canal que la main ait fini.
     pub(crate) fn relever_les_depots(&mut self) {
-        if self.store.in_live_edit() || self.sans_surface() {
+        if self.la_main_tient() || self.sans_surface() {
             return;
         }
         self.suivre_les_attendues();
