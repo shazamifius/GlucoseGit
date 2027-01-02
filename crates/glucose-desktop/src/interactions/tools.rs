@@ -31,6 +31,9 @@ pub const NEW_TEXT: &str = "Nouveau texte";
 pub const NEW_STICKY: &str = "Nouvelle note";
 /// Le nom d'une membrane fraîche.
 pub const NEW_MEMBRANE: &str = "Groupe";
+
+/// Ce que dit un nœud qu'on vient de poser, et qui ne nomme rien.
+pub const DE_NAISSANCE: [&str; 3] = [NEW_TEXT, NEW_STICKY, NEW_MEMBRANE];
 /// Le nom d'un dossier frais.
 pub const NEW_FOLDER: &str = "Dossier";
 
