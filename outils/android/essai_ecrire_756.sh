@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # **Écrire de loin, et se voir écrire** (🐞 613, fiche 756), clavier ouvert : on recule, on pose un texte tout en bas, la vue s'approche
-# et le montre au-dessus du clavier ; fini, elle est revenue au pixel. Puis le même texte, rouvert de deux touchers.
+# et le montre au-dessus du clavier ; fini, elle est revenue au pixel. Puis le même texte, rouvert par le bouton « Écrire ».
 # Efface les données de Glucose sur ce téléphone. Regarder `2-ecrit.png` (le mot, lisible, au-dessus du clavier) et `tout.png`.
 #
 #   GLUCOSE_TELEPHONE=… bash outils/android/essai_ecrire_756.sh <dossier>
@@ -49,9 +49,9 @@ sh_ input text maliste; sleep 1.5; T capture "$D/2-ecrit.png"
 sh_ input keyevent 4; sleep 1; sh_ input keyevent 4; sleep 2.5; T capture "$D/3-fini.png"
 m=$(meme 0-de-loin 3-fini); juge "${m%% *}" "fini, la vue est revenue au pixel : $m"
 m=$(meme 0-de-loin 2-ecrit); juge "$([ "$m" = oui ] && echo non || echo oui)" "pendant qu'on écrit, elle s'était approchée"
-sh_ input tap 200 700; sleep 1; sh_ "input tap 560 1910; input tap 560 1910"; sleep 2.5; T capture "$D/4-rouvert.png"
+sh_ input tap 200 700; sleep 1; sh_ input tap 560 1910; sleep 1; sh_ input tap 526 2107; sleep 2.5; T capture "$D/4-rouvert.png"
 sh_ input keyevent 4; sleep 1; sh_ input keyevent 4; sleep 2.5; T capture "$D/5-referme.png"
-m=$(meme 3-fini 5-referme); juge "${m%% *}" "rouvert de deux touchers, puis refermé : revenue encore : $m"
+m=$(meme 3-fini 5-referme); juge "${m%% *}" "rouvert par « Écrire », puis refermé : revenue encore : $m"
 
 # Ce qui se regarde : un texte plus haut que l'écran, sa dernière ligne visible ; un bloc tout en bas ; l'appareil tourné en écrivant.
 sh_ input tap 200 700; sleep 1; sh_ input keyevent 48; sleep 0.5; sh_ input tap 540 2050; sleep 2.5
