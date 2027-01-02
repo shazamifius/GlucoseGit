@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # **« Arrêter de partager » arrive en retard** (🐞 598) : deux vrais Glucose dans un canevas partagé ; l'ordre de A reste en route.
 #   1. La ligne de A tombe, il se relie, B écrit, puis l'ancien ordre arrive : la salle le refuse, et le partage continue.
-#   2. B tape sans s'arrêter, A écrit et arrête : un seul « Arrêter » suffit. Ce que B avait envoyé est chez A, et plus rien n'y vient.
+#   2. B tape sans s'arrêter, et A, sur une ligne lente d'une demi-seconde (`LENTE`), arrête : un seul « Arrêter » suffit. Ce que B avait envoyé est chez A, et plus rien n'y vient.
 #
 #   GLUCOSE_EXE=<binaire> PORTE=<outils/porte qui lit « lu »> bash outils/pilote/essai_arreter_en_retard_598.sh <dossier neuf>
 #
@@ -20,10 +20,11 @@ juge() { if [ "$1" = oui ]; then echo "OUI  $2"; else echo "NON  $2"; faux=1; fi
 attendre() { for _ in $(seq 40); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
 collaborer() { "$1" ctrlmaj p; sleep 0.8; "$1" taper collaborer; sleep 0.8; "$1" touche Return; sleep 1.5
   for _ in $(seq 1 "$2"); do "$1" touche Tab; sleep 0.3; done; "$1" touche Return; }
-demarrer() { local r=$RELAIS; [ "$1" = A ] && r=http://127.0.0.1:$LIGNE   # A passe par une ligne qui se coupe.
+demarrer() { local r=$RELAIS; [ "$1" = A ] && r=http://127.0.0.1:$((LIGNE + 1))   # A passe par une ligne qui se coupe, et lente.
   "$1" demarrer "$D/${1,,}" "$D/$2" GLUCOSE_RELAIS="$r" DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part > /dev/null 2>&1; sleep 4; }
 ordre() { echo "$1" > "$D/ordre"; }
-ligne() { ordre passe; python3 -I "$ICI/mandataire_double.py" "$LIGNE" "$PORT" "$D/ordre" > "$D/ligne.txt" 2>&1 & LA=$!; }
+ligne() { ordre passe; python3 -I "$ICI/mandataire_double.py" "$LIGNE" "$PORT" "$D/ordre" > "$D/ligne.txt" 2>&1 & LA=$!
+  python3 -I "$ICI/ligne_lente.py" $((LIGNE + 1)) "$LIGNE" "${LENTE:-0.5}" > "$D/lente.txt" 2>&1 & LA="$LA $!"; }
 noeuds() { local c="$D/$1.copie"; cp "$(ls -t "$D/${1,,}"/state/glucose/brouillons/*.glucose | head -1)" "$c" && "$DIRE/dire_les_noeuds" "$c"; }
 porte_les() { noeuds "$1" 2>/dev/null | grep -q "$2"; }
 curl -s -m1 -o /dev/null "$RELAIS" && { echo "le port $PORT est pris" >&2; exit 2; }
