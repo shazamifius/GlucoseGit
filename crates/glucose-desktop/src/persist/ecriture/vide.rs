@@ -4,6 +4,7 @@
 
 use super::Ecriture;
 use crate::interactions::tools::NEW_TEXT;
+use crate::mots_d_accueil::de_glucose;
 use glucose_core::persist::histoire::{lire_geste, Genre};
 use glucose_core::store::journal::{Edit, Transaction};
 use glucose_core::store::BIENVENUE;
@@ -40,12 +41,16 @@ fn ne_dit_rien(t: &Transaction) -> bool {
     })
 }
 
-/// La carte d'accueil n'est pas de sa main : la retirer non plus n'est pas un travail.
-fn est_muette(a: &Annotation) -> bool {
+/// **Personne n'a rien écrit dans cette carte** : le seul juge de ce qu'un brouillon a le droit d'effacer, et il lit ses mots. La carte
+/// d'accueil n'est pas de sa main tant qu'elle dit encore un texte de Glucose ; la retirer alors n'est pas un travail.
+pub(in crate::persist) fn est_muette(a: &Annotation) -> bool {
     match a {
-        Annotation::Text { id, text, .. } => {
-            id == BIENVENUE || text.trim().is_empty() || text == NEW_TEXT
-        }
+        Annotation::Text {
+            id,
+            text,
+            mirror_of: None,
+            ..
+        } => text.trim().is_empty() || text == NEW_TEXT || (id == BIENVENUE && de_glucose(text)),
         _ => false,
     }
 }

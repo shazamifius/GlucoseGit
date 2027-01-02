@@ -5,50 +5,10 @@
 
 use super::{text_card, Renderer, Store};
 
-use crate::commandes::dire::ctrl;
-
 use crate::chemins::NOM_D_UN_DOCUMENT_NEUF;
+use crate::mots_d_accueil::bienvenue;
 
 mod partir;
-
-/// **Ce que dit la carte dans l'interface neuve** (🐞 606), au téléphone comme au PC : les mots qui sont à l'écran. Elle parlait de
-/// touches et de molette à un téléphone.
-const DANS_LA_NEUVE: &str = "# Bienvenue dans Glucose !\n\n\
-     **Texte** écrit une idée. **Flèche** en relie deux.\n\
-     **Entourer** les regroupe. **Chercher** les retrouve.\n\
-     Tout se garde au fur et à mesure.";
-
-/// **Ce que dit la carte d'accueil** : les gestes, ceux de la main qui la lit. Chacun est
-/// joué par une épreuve (`accueil/gestes_tests.rs`) : une carte qui ment serait pire que pas de carte.
-fn bienvenue(doigt: bool) -> &'static str {
-    if doigt {
-        "# Bienvenue dans Glucose !\n\n\
-         **Deux touchers dans le vide** ouvrent le menu :\n\
-         - **Écrire ici**\n\
-         - **Relier deux blocs**, puis toucher l'un, et l'autre\n\
-         - **Entourer des blocs**, puis glisser autour\n\
-         - **Chercher…**, pour retrouver\n\n\
-         **Se déplacer** : un doigt glisse, deux doigts zooment.\n\
-         **Revenir en arrière** : toucher l'écran à deux doigts.\n\n\
-         Tout se garde au fur et à mesure."
-    } else {
-        concat!(
-            "# Bienvenue dans Glucose !\n\n\
-         - **Écrire** : `T` puis un clic\n\
-         - **Relier** : `A` puis un clic sur l'un, et sur l'autre\n\
-         - **Entourer** : `M` puis glisser autour\n\
-         - **Se déplacer** : la molette zoome, le clic droit maintenu déplace\n\
-         - **Retrouver** : `",
-            ctrl!(),
-            "+F`\n\
-         - **Revenir en arrière** : `",
-            ctrl!(),
-            "+Z`\n\n\
-         Un clic droit dans le vide ouvre le menu.\n\n\
-         Tout se garde au fur et à mesure."
-        )
-    }
-}
 
 /// Le rendu, le document d'accueil et son disque, branchés l'un à l'autre.
 pub(super) fn de_quoi_commencer() -> (Renderer, Store, crate::persist::disque::Disque) {

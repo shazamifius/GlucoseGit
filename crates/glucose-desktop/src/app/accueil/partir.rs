@@ -3,9 +3,10 @@
 //! Elle s'en va avec la première idée écrite, dans le même geste : « Annuler » rend les deux. Déplacée, changée, reliée, colorée ou
 //! rangée, elle est à l'utilisateur, et reste.
 
-use super::{bienvenue, la_carte, rien_n_est_de_sa_main, DANS_LA_NEUVE};
+use super::{la_carte, rien_n_est_de_sa_main};
 use crate::app::GlucoseApp;
 use crate::interactions::tools::DE_NAISSANCE;
+use crate::mots_d_accueil::{de_glucose, DANS_LA_NEUVE};
 use crate::renderer::TextEditSession;
 use glucose_core::store::BIENVENUE;
 use glucose_core::types::{Annotation, Board};
@@ -26,7 +27,6 @@ fn intacte(tableau: &Board) -> Option<&Annotation> {
     else {
         return None;
     };
-    let de_glucose = [bienvenue(true), bienvenue(false), DANS_LA_NEUVE].contains(&text.as_str());
     let reliee = tableau.fleches().any(|a| {
         let Annotation::Arrow {
             source_id,
@@ -40,7 +40,7 @@ fn intacte(tableau: &Board) -> Option<&Annotation> {
             .iter()
             .any(|b| b.as_deref() == Some(BIENVENUE))
     });
-    ((*x, *y) == (0.0, 0.0) && de_glucose && domains.is_empty() && !reliee).then_some(carte)
+    ((*x, *y) == (0.0, 0.0) && de_glucose(text) && domains.is_empty() && !reliee).then_some(carte)
 }
 
 impl GlucoseApp {

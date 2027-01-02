@@ -173,7 +173,14 @@ impl GlucoseApp {
         let donne = projet.name.trim();
         (!neufs.contains(&donne))
             .then(|| glucose_core::copie_md::nom_sur(donne))
-            .or_else(|| glucose_core::store::premiers_mots(projet, &tools::DE_NAISSANCE))
+            .or_else(|| {
+                let siens = [
+                    &tools::DE_NAISSANCE[..],
+                    &crate::mots_d_accueil::ses_textes()[..],
+                ]
+                .concat();
+                glucose_core::store::premiers_mots(projet, &siens)
+            })
     }
 
     /// Celui sous lequel il se range. Un document qu'on n'écrivait plus à sa place garde le sien, et dit que c'est notre version.

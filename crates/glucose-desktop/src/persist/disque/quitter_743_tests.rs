@@ -4,6 +4,7 @@ use super::*;
 use crate::persist::close::{Apres, Ensuite, AILLEURS};
 use crate::persist::documents::{les_documents, nom_de};
 use crate::ui::question::Reponse;
+use glucose_core::types::Annotation;
 
 /// Glucose chez lui, un travail sans nom entier dans son brouillon.
 fn sans_nom(nom: &str) -> (GlucoseApp, PathBuf) {
@@ -241,4 +242,81 @@ fn quitter_743_range_il_reste_a_soi() {
     noter(&mut app, "deux", "ensuite");
     assert!(app.fermer_le_document());
     relu(&d, &la, &["un", "deux"], "la suite aussi");
+}
+
+/// La carte d'accueil récrite par la main, comme au premier lancement : elle est le seul texte du document.
+fn dans_la_carte_d_accueil(nom: &str, dit: &str) -> (GlucoseApp, PathBuf) {
+    let d = dossier(nom);
+    let mut app = GlucoseApp::new();
+    app.habiter(&d);
+    let accueil = glucose_core::store::BIENVENUE;
+    let t = app.store.project.active_board_id.clone();
+    let la = app.store.project.annotation(&t, accueil);
+    let avant = la.and_then(Annotation::own_text).expect("elle est là");
+    app.start_text_edit(accueil.into(), avant);
+    app.editing_session.as_mut().expect("on écrit").buffer = dit.into();
+    (app, d)
+}
+
+/// 🔴 **Le premier lancement : on écrit dans la carte d'accueil, et nulle part ailleurs** (🐞 672). Par toutes les portes, ces mots
+/// restent, sous leur nom. Ils s'effaçaient, sans une question et sans retour.
+#[test]
+fn quitter_672_ce_qu_on_ecrit_dans_la_carte_d_accueil_reste() {
+    use glucose_core::salle::code::Code;
+    type Porte = fn(&mut GlucoseApp, &Path);
+    // Poser une mise à jour passe par `fermer_puis`, comme la croix.
+    let portes: [(&str, Porte); 4] = [
+        ("fermer", |app, _| app.fermer_puis(Apres::Quitter)),
+        ("nouveau", |app, _| app.laisser_puis(Ensuite::Vierge)),
+        ("ouvrir", |app, d| {
+            let autre = d.join("autre.glucose");
+            let mut lui = GlucoseApp::new();
+            noter(&mut lui, "x", "un autre");
+            lui.save_to(autre.clone());
+            drop(lui);
+            app.laisser_puis(Ensuite::Ouvrir(autre));
+        }),
+        ("rejoindre", |app, _| {
+            app.laisser_puis(Ensuite::Rejoindre(Code::neuf([7; 32])))
+        }),
+    ];
+    for (i, (porte, partir)) in portes.into_iter().enumerate() {
+        for dessous in [false, true] {
+            let accueil = crate::mots_d_accueil::ses_textes()[1];
+            let dit = match dessous {
+                true => format!("{accueil}\n\nAppeler Lina"),
+                false => "Mes courses".to_string(),
+            };
+            let (mut app, d) = dans_la_carte_d_accueil(&format!("quitter-672-{i}-{dessous}"), &dit);
+            partir(&mut app, &d);
+            drop(app);
+            let nom = if dessous {
+                "Appeler Lina"
+            } else {
+                "Mes courses"
+            };
+            assert_eq!(ranges(&d), [nom], "{porte}, dessous {dessous}");
+            let la = les_documents(&d.join("documents"));
+            let mut relu = GlucoseApp::new();
+            relu.open_from(la[0].clone());
+            let b = relu.store.active_board().expect("un tableau");
+            let mots: Vec<_> = b
+                .annotations
+                .iter()
+                .filter_map(Annotation::own_text)
+                .collect();
+            assert!(mots.contains(&dit), "{porte} : {mots:?}");
+        }
+    }
+}
+
+/// Ouverte puis refermée telle quelle, elle n'est le travail de personne : rien ne reste.
+#[test]
+fn quitter_672_la_carte_d_accueil_seulement_lue_ne_laisse_rien() {
+    let accueil = crate::mots_d_accueil::ses_textes()[1];
+    let (mut app, d) = dans_la_carte_d_accueil("quitter-672-lue", accueil);
+    app.fermer_puis(Apres::Quitter);
+    assert!(app.ui.fermer_la_fenetre);
+    drop(app);
+    assert!(brouillons(&d).is_empty() && ranges(&d).is_empty());
 }

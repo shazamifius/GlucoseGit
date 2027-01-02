@@ -166,7 +166,7 @@
  },
  {
   "nom": "523 — la carte nomme une fausse touche",
-  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "fichier": "crates/glucose-desktop/src/mots_d_accueil.rs",
   "avant": "**Relier** : `A`",
   "apres": "**Relier** : `R`",
   "cmd": [
@@ -181,7 +181,7 @@
  },
  {
   "nom": "523 — la carte du doigt nomme une entrée qui n'existe pas",
-  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "fichier": "crates/glucose-desktop/src/mots_d_accueil.rs",
   "avant": "**Écrire ici**",
   "apres": "**Écrire**",
   "cmd": [
@@ -196,7 +196,7 @@
  },
  {
   "nom": "523 — la carte ne rassure plus",
-  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "fichier": "crates/glucose-desktop/src/mots_d_accueil.rs",
   "avant": "         Tout se garde au fur et à mesure.\"\n    } else {",
   "apres": "         Voilà.\"\n    } else {",
   "cmd": [
