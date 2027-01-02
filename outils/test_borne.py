@@ -282,20 +282,22 @@ class Borne(unittest.TestCase):
     def test_chaque_commande_dit_ce_qu_elle_prend_de_la_machine(self):
         """L'attente, la durée, les secondes de processeur, la mémoire au plus haut, la sorte et le code ; une commande
         lancée par une autre ne compte pas deux fois."""
-        occupe = ("import time; t = time.time()\nwhile time.time() < t + 2.2: pass", "cargo", "test")
+        occupe = ("import time\nwhile time.process_time() < 2.2: pass", "cargo", "test")
+        lancee = time.time()
         premiere = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "python3", "-c", *occupe], cwd=self.racine,
                                     env=self.env, stderr=subprocess.DEVNULL)
         while not os.path.exists(self.chemin("target/.borne-tenue")):
             time.sleep(0.02)
         self.borner("bash", "-c", "sleep 1; exit 3", "suite.sh")
         premiere.wait()
+        ecoulees = time.time() - lancee
         une, deux = self.journal()
         attente, duree, processeur, memoire, sorte, code, arbre, commande = une[1:]
         self.assertEqual((attente, sorte, code, arbre), ("0", "épreuves", "0", os.path.basename(self.racine)))
-        self.assertIn(int(duree), (2, 3, 4))
+        self.assertTrue(2 <= int(duree) <= ecoulees + 1, f"{duree} s, sur {ecoulees:.1f} : une machine chargée l'allonge")
         self.assertIn(int(processeur), (2, 3), "elle a tourné tout du long")
         self.assertGreater(int(memoire), 0)
-        self.assertTrue(commande.startswith("python3 -c import time; t = time.time() while"), commande)
+        self.assertTrue(commande.startswith("python3 -c import time while"), commande)
         self.assertGreaterEqual(int(deux[1]), 1, "elle a attendu la première")
         self.assertEqual(int(deux[3]), 0, "elle a dormi")
         self.assertEqual(deux[5:7], ["suite", "3"])
