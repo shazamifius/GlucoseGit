@@ -10,8 +10,9 @@ ses notes, dans les [Releases](https://github.com/shazamifius/GlucoseGit/release
 
 1. **Mettez tous vos appareils à jour ensemble**, et fermez un document sur l'un avant de l'ouvrir sur l'autre.
 2. **Si Glucose affiche « pas enregistré », agissez avant de le fermer** : libérez de la place, ou enregistrez sous un autre nom.
-3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, « Glucose », en
-   haut à gauche, puis « Garder mes documents hors de Glucose… ».
+3. **Au téléphone, installez une version neuve par-dessus l'ancienne.** Désinstaller efface vos documents : avant, la flèche au
+   bord gauche, puis « Réglages » (dans l'interface neuve : le nom du document, puis « Réglages »), puis « Garder mes documents hors
+   de Glucose… ».
 4. **Pour donner un document, choisissez d'abord ce que vous donnez, puis donnez une image** (`Ctrl+E`, un nom en `.png`), ou
    copiez-le dans un document neuf (`Ctrl+N`) : le fichier `.glucose` garde ce que vous avez effacé. Sans choix, l'image porte
    tout le tableau que vous regardez.
@@ -28,10 +29,31 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui peut perdre un texte, ou le montrer
 
+- **Dupliquer une membrane qui a un rideau (`Ctrl+D`) ne duplique pas son rideau.** Les deux membranes montrent le même : effacer
+  ce qu'il porte dans la copie l'efface aussi dans l'original.
+  *En attendant* : copiez et collez la membrane (`Ctrl+C`, `Ctrl+V`). Si c'est arrivé, `Ctrl+Z` le rend.
+- **Supprimer une membrane supprime aussi son rideau et tout ce qui y est écrit, sans le dire.** Ce qui est posé dans la membrane
+  elle-même reste. *En attendant* : si son rideau porte quelque chose, sortez-le d'abord. Si c'est arrivé, `Ctrl+Z` rend tout.
+- **L'IA du tiroir (Gemini) peut lire vos rideaux, même jamais ouverts aux autres.** Ce qu'elle lit part chez Google.
+  *En attendant* : ne lui parlez pas dans un document dont un rideau porte un secret.
+- **Dans un document partagé, `Ctrl+Z` peut retirer les mots d'un autre.** S'il a écrit dans le bloc que vous veniez de changer,
+  annuler votre changement emporte aussi le sien. Ses mots restent dans la Time Machine (`Ctrl+H`).
+  *En attendant* : si un autre y a écrit après vous, corrigez à la main au lieu d'annuler.
+- **« Limiter le lien », sans réseau, dit que c'est fait alors que ça ne l'est pas.** Si vous fermez Glucose avant que le réseau
+  revienne, le lien reste ouvert à ceux qui l'ont.
+  *En attendant* : limitez-le quand Glucose est relié. Si vous l'avez fait sans réseau, refaites-le une fois relié.
+- **Un document partagé que vous déplacez hors de Glucose sort du partage sans le dire.** « Partager » affiche alors que
+  personne d'autre ne le voit : ceux à qui vous l'aviez partagé en gardent pourtant leur exemplaire, et le partage continue sans
+  vous. Ce que vous écrivez ensuite ne leur arrive plus.
+  *En attendant* : laissez un document partagé là où il est. Pour arrêter de le partager, faites-le dans « Partager » avant.
+- **Sur un ordinateur, le code pour écrire peut être copié à la place de celui pour regarder.** Dans « Partager », les lignes
+  descendent quand quelqu'un arrive, juste sous la souris.
+  *En attendant* : relisez la ligne que vous venez de copier avant de l'envoyer.
 - **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
   avec elle.
-  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à
-  gauche, puis « Garder mes documents hors de Glucose… ».
+  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : la flèche au bord
+  gauche, puis « Réglages » (dans l'interface neuve : le nom du document, puis « Réglages »), puis « Garder mes documents hors de
+  Glucose… ».
 - **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
   *En attendant* : donnez une image (`Ctrl+E`, un nom en `.png`), ou copiez ce que vous voulez donner dans un document neuf

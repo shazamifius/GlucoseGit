@@ -41,7 +41,7 @@ qu'une IA peut parcourir comme vous.
 
 > [!NOTE]
 > **Glucose 2 est une bêta.** C'est Glucose réécrit en Rust. La version 1 (Tauri), si vous l'avez,
-> propose d'elle-même de passer à la 2, et vos documents s'y ouvrent sans être réécrits. Ce README
+> propose d'elle-même de passer à la 2 (pas sur un Mac : il faut la télécharger), et vos documents s'y ouvrent sans être réécrits. Ce README
 > décrit la branche `main` : la dernière bêta publiée peut avoir quelques jours de retard sur lui.
 > Chaque bêta est publiée comme une version ordinaire, non comme une « préversion » : c'est voulu. Glucose
 > se met à jour vers la dernière version ordinaire, et GitHub n'y compte jamais une préversion.
@@ -50,9 +50,9 @@ qu'une IA peut parcourir comme vous.
 
 | | | ce qui est mesuré |
 |---|---|---|
-| **Fluide, toujours** | la vue bouge à la cadence de l'écran, quoi qu'il se passe : une action lourde se fait par tranches, sans jamais geler l'image. À l'arrêt, tout est net — le texte aussi, à tout zoom. | 8 000 photos sur la carte intégrée d'un portable de 2017 (Intel UHD 620) : 4,9 ms par image en vol, 9,7 ms en zoom, quand un écran à 60 Hz en laisse 16,7 ; 1 000 photos de 12 Mpx ouvertes ici : 99 images sur 100 sous 4 ms, la première à 74 ms. Sans carte graphique, 600 photos, sur les machines de GitHub (quatre fils) : en zoom, 99 images sur 100 sous 13 ms sous Linux, sous 20 ms sous Windows ; jamais regardé à l'écran d'une telle machine. |
+| **Fluide, toujours** | la vue bouge à la cadence de l'écran, quoi qu'il se passe : une action lourde se fait par tranches, pour ne pas geler l'image (les exceptions connues sont dans les [défauts connus](DEFAUTS-CONNUS.md)). À l'arrêt, tout est net — le texte aussi, à tout zoom. | 8 000 photos sur la carte intégrée d'un portable de 2017 (Intel UHD 620) : 4,9 ms par image en vol, 9,7 ms en zoom, quand un écran à 60 Hz en laisse 16,7 ; 1 000 photos de 12 Mpx ouvertes ici : 99 images sur 100 sous 4 ms, la première à 74 ms. Sans carte graphique, 600 photos, sur les machines de GitHub (quatre fils) : en zoom, 99 images sur 100 sous 13 ms sous Linux, sous 20 ms sous Windows ; jamais regardé à l'écran d'une telle machine. |
 | **Aucune machine exclue** | un vieux PC, une machine sans carte graphique, un téléphone. Deux moteurs, le processeur et la carte graphique, chacun sa voie ; Glucose se place là où il reste de la place, pour ne jamais gêner Blender ou Photoshop ouverts à côté. | essayé à l'écran : un PC Windows (Intel Arc 140T et RTX 5070), un portable de 2017 (i7-8550U, 7,6 Go, Intel UHD 620), un PC sous Linux (RTX 4070 SUPER), un téléphone Android. La voie du processeur seul est mesurée sur les machines de GitHub, qui n'ont qu'elle ; le Mac, par la vérification automatique seulement. |
-| **Vos données d'abord** | chaque geste est enregistré, sans figer l'écran ; le document survit à un plantage, texte en cours compris ; `Ctrl+Z` défait tout ; la **Time Machine** (`Ctrl+H`) remonte le temps geste par geste. | Glucose tué au milieu d'une saisie : le texte tapé revient jusqu'à la dernière lettre enregistrée (une épreuve, par la vraie application) ; le « singe » joue au hasard et vérifie après chaque geste que rien ne casse. Limite connue : à deux, si le même champ d'un même nœud (son texte, sa couleur…) change des deux côtés au même moment, un seul l'emporte — celui dont la valeur est remplacée l'apprend par une phrase, et la Time Machine la garde ; deux champs différents restent tous les deux, en direct comme au retour d'une absence. |
+| **Vos données d'abord** | chaque geste est enregistré, sans figer l'écran ; le document survit à un plantage, texte en cours compris ; `Ctrl+Z` défait tout ; la **Time Machine** (`Ctrl+H`) remonte le temps geste par geste. | Glucose tué au milieu d'une saisie : le texte tapé revient jusqu'à la dernière lettre enregistrée (une épreuve, par la vraie application) ; le « singe » joue au hasard et vérifie après chaque geste que rien ne casse. À deux, un texte récrit des deux côtés au même moment garde d'habitude ses deux versions, côte à côte. Limite connue : pour un autre champ (une couleur, une place…), une seule valeur l'emporte — celui dont la valeur est remplacée l'apprend par une phrase, et la Time Machine la garde ; deux champs différents restent tous les deux, en direct comme au retour d'une absence. |
 | **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. | 24 outils à la porte, chacun avec son geste en face pour vous, une table que deux épreuves tiennent ; le `Ctrl+Z` d'un geste d'IA, éprouvé. |
 | **L'interface s'efface** | monochrome et plate. **La couleur appartient à ce que vous posez.** | un choix, pas une mesure. |
 
@@ -106,7 +106,7 @@ Windows reconnaît (plus bas).
 | Fedora | `Glucose-…x86_64.rpm` |
 | NixOS | `nix run --refresh github:shazamifius/GlucoseGit` — la dernière version publiée, sans rien compiler ; sans `--refresh`, Nix peut relancer pendant une heure celle qu'il a déjà prise. Le code du jour, compilé chez vous : `github:shazamifius/GlucoseGit#glucose` |
 | macOS, **à l'essai** | `Glucose_…_mac.zip`, pour les puces Apple et Intel. macOS arrête la première ouverture ; la page de la version dit les trois pas. Des Mac de GitHub l'ont ouvert, personne encore à la main : [dites-nous ce que vous voyez](https://github.com/shazamifius/GlucoseGit/discussions) |
-| Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos documents vivent dans l'application. Pour en garder une copie ailleurs : « Glucose » (en haut à gauche) › « Garder mes documents hors de Glucose… » |
+| Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos documents vivent dans l'application. Pour en garder une copie ailleurs : la flèche au bord gauche › « Réglages » (dans l'interface neuve : le nom du document › « Réglages ») › « Garder mes documents hors de Glucose… » |
 
 Si Nix répond « experimental Nix feature 'nix-command' is disabled » (un NixOS ou un
 Nix neuf, sur n'importe quelle distribution) :
@@ -153,7 +153,7 @@ et quoi faire en attendant : [**Défauts connus**](DEFAUTS-CONNUS.md).
 | **Dix millions de nœuds** | 362 Mo en mémoire (avant l'index spatial), bâtis en 192 ms ; ce que montre l'écran, retrouvé en 0,13 µs *(16/12/2026, Ryzen 5 7600X)*. Des nœuds fabriqués en mémoire, pas un document de dix millions de photos ouvert | `cargo run --release -p glucose-core --example bench_arena -- 10000000 arene` |
 | **8 000 photos à l'écran**, Intel UHD 620 | un vol de caméra à 4,9 ms par image, un zoom à 9,7 ms *(7/11/2026)* | `outils/banc_hors_ecran.sh` |
 | **429 photos, écran 2560 × 1600** | processeur : 4,2 à 6,3 ms, pixelisé ; carte intégrée : 1,22 ms, net ; carte dédiée : 0,26 ms, net *(21/09/2026)* | `cargo run --release -p glucose-desktop --example bench_voie_gpu` |
-| **Épreuves** | plus de 5 100 *(16/12/2026)* ; chaque garde est sabotée exprès pour vérifier que son épreuve tombe ; un « singe » joue Glucose au hasard (seul et à deux) et vérifie après chaque geste que rien ne casse. Avant chaque publication, elles tournent sous Windows, Linux et deux Mac ; le noyau se compile pour Android et le web, l'APK et le paquet NixOS se construisent ; une version ne se publie pas sur un commit où elles ne sont pas toutes vertes | `cargo test --workspace` |
+| **Épreuves** | plus de 8 500 *(02/01/2027)* ; chaque garde est sabotée exprès pour vérifier que son épreuve tombe ; un « singe » joue Glucose au hasard (seul et à deux) et vérifie après chaque geste que rien ne casse. Avant chaque publication, elles tournent sous Windows, Linux et un Mac Intel ; le noyau se compile pour Android et le web, l'APK et le paquet NixOS se construisent ; une version ne se publie pas sur un commit où elles ne sont pas toutes vertes. Un Mac à puce Apple les joue aussi, à part : GitHub n'en prête pas toujours un, et la publication ne l'attend pas | `cargo test --workspace` |
 
 ## Les dépendances, telles qu'elles sont
 
@@ -218,7 +218,8 @@ hasard.
 - **Une faille** se signale en privé : [la politique de sécurité](.github/SECURITY.md) dit comment, et ce qui
   se connecte à Internet.
 - **De lui-même, Glucose demande une seule chose à internet** : à GitHub, s'il existe une version plus récente. Au
-  lancement, puis au plus une fois par heure quand vous y revenez. Cela se coupe dans « Réglages… ».
+  lancement, puis au plus une fois par heure quand vous y revenez. Cela se coupe dans « Réglages… ». Le reste vient de vous :
+  un partage ou un accès d'IA que vous laissez ouvert se relie aussi, à chaque lancement.
 - **Le journal technique**, éteint tant qu'on ne l'accepte pas : [`TELEMETRIE.md`](TELEMETRIE.md).
 - **L'IA du tiroir** envoie à Google toute la conversation et ce qu'elle a lu du document :
   [ce qui part](GUIDE.md#parler-à-lia-du-tiroir).

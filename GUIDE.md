@@ -46,15 +46,15 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **L'autre** | *Collaborer*, *Rejoindre…*, et y colle le code | *Partager*, *J'ai reçu un code*, et l'y colle |
 
 Envoyez le code, pas le fichier : vous travaillez alors dans le même document, chacun dans son Glucose. **Un code est une clé** : qui l'a
-peut entrer. Gardez pour vous *Copier le code pour administrer*. Pour montrer sans laisser écrire, donnez le code pour regarder.
+peut entrer. Gardez pour vous *Copier le code de tes autres appareils* : il peut tout, même arrêter le partage. Pour montrer sans laisser écrire, donnez le code pour regarder.
 
 ### Vos documents
 
 - **En ouvrir un autre** : `Ctrl+O`. Au téléphone, un appui long dans le vide, puis *Ouvrir un document…*. Dans l'interface neuve, le
   nom du document, en haut, puis *Mes documents*.
 - **En commencer un** : `Ctrl+N`, ou *Nouveau document* aux mêmes endroits. L'ancien reste où il est ; sans nom, il se range parmi tes documents.
-- **En jeter un** : Glucose n'a pas de bouton pour cela sur un ordinateur. Ouvrez-en un autre, puis mettez son fichier `.glucose` à la
-  corbeille.
+- **En jeter un** : *Jeter ce document*, tout en bas du menu du clic droit dans le vide (deux touchers au téléphone) ; dans l'interface
+  neuve, sous le nom du document. Il va à la corbeille, et se reprend.
 
 ### Donner un accès à une IA
 
@@ -174,7 +174,7 @@ Déposer autre chose qu'une image marche aussi :
 | **Voir à quoi un texte est relié** | le choisir : les textes que des flèches lui relient, de proche en proche, s'éclairent avec lui. Rien ne s'allume s'il est seul, ou si plusieurs éléments sont choisis |
 | **Choisir tout ce qui est relié** | clic droit sur un bloc ou une flèche, ou la palette (`Ctrl+Maj+P`) : tout ce que les flèches relient, de proche en proche. Absent si rien n'est relié |
 | **Atteindre l'élément du dessous** | recliquer au même endroit : chaque clic descend d'un cran dans la pile |
-| **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les blocs vers un autre logiciel |
+| **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les blocs vers un autre logiciel, sous Windows et sous Linux avec Wayland |
 | **Déplacer au clavier** | les flèches `← ↑ → ↓` ; avec `Maj`, dix fois plus loin |
 | **Aligner** | `Ctrl` + une flèche : chaque élément choisi vient sur le bord le plus avancé de la sélection, de ce côté ; une membrane emporte son contenu |
 | **Distribuer** | `Ctrl+Maj+→` : côte à côte en ligne, dans l'ordre où ils se tiennent ; `Ctrl+Maj+↓` : en colonne. L'écart est celui du tiroir Trier |
@@ -190,7 +190,7 @@ Déposer autre chose qu'une image marche aussi :
 | **Grouper** | `Ctrl+G` : une membrane neuve entoure ce qui est choisi |
 | **Dater** | `Maj+T` : une date, une période ou une ère. `Maj+R` ouvre la **frise chronologique**, en bas de l'écran : ce qui est daté hors de la fenêtre qu'on y règle s'estompe |
 | **Supprimer** | `Suppr` ou `Retour arrière`. Plusieurs blocs d'un coup : un message dit combien, et *Annuler* est à côté |
-| **Copier, couper** | `Ctrl+C`, `Ctrl+X` : le texte de la sélection part dans le presse-papiers |
+| **Copier, couper** | `Ctrl+C`, `Ctrl+X` : la sélection part dans le presse-papiers, ses textes comme ses photos |
 | **Passer devant, derrière** | `Ctrl+]` et `Ctrl+[`, ou le menu du clic droit |
 | **Annuler, rétablir** | `Ctrl+Z` ; `Ctrl+Y` ou `Ctrl+Maj+Z`. Une sélection perdue revient au premier `Ctrl+Z` ; le suivant défait un geste. Au téléphone, deux doigts touchés, trois pour rétablir |
 | **Revenir (téléphone)** | le geste retour d'Android referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie, l'outil en main, un mot allumé. Dans un dossier, il remonte. Rien d'ouvert : il quitte Glucose |
@@ -332,7 +332,7 @@ un signet.
 ### Membranes et dossiers
 
 Une **membrane** regroupe ce qu'on y dépose : ce qui est posé dedans lui **appartient**, et la
-déplacer emporte son contenu. La supprimer libère son contenu sans rien effacer. Double-clic
+déplacer emporte son contenu. La supprimer libère ce qu'elle contient, mais **emporte son rideau et tout ce qui y est écrit** ; `Ctrl+Z` rend tout. Double-clic
 sur son titre pour la renommer.
 
 **Le mode Focus** : double-cliquez dans le vide d'une membrane, ou clic droit et *Entrer dans la
@@ -465,7 +465,7 @@ pour cette fois. « Tous mes documents » se choisit en toutes lettres : il vaut
 *Collaborer → Les IA qui ont un accès* dit lesquels chacune peut lire, et vous laisse en reprendre un seul.
 
 Sous la membrane, une plaque dit **qui y lit et y écrit**. Touchez-la pour voir ce que l'IA a posé, ou lui reprendre son accès.
-Une IA que vous refusez ne redemande plus d'elle-même : *Collaborer → Les IA qui ont un accès* lui en rend le droit.
+Une IA que vous refusez ne redemande plus, tant que Glucose reste ouvert : *Collaborer → Les IA qui ont un accès* lui en rend le droit.
 
 Une école, une entreprise, peut avoir le sien : le code est dans `outils/porte`, et la variable d'environnement
 `GLUCOSE_RELAIS` donne son adresse, en `https://`. Une adresse qui ne convient pas laisse l'accès fermé ; Glucose ne
@@ -479,7 +479,7 @@ prend jamais un autre serveur à la place.
 **À chaque message partent chez Google** :
 
 - **toute la conversation** de ce document ;
-- **tout ce que l'IA y a lu du document** : vos textes, le nom de qui les a écrits, et un texte retiré si elle a relu
+- **tout ce que l'IA y a lu du document** : vos textes, ceux de vos rideaux compris, même jamais ouverts aux autres, le nom de qui les a écrits, et un texte retiré si elle a relu
   l'histoire. L'image de vos photos ne part pas.
 
 Rien de cela ne passe par notre serveur. **Chaque document a sa conversation** : dans un autre, rien du
