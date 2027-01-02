@@ -54,22 +54,30 @@ pub fn habiter(dossier: &Path) {
     let _ = DONNE.set(dossier.to_path_buf());
 }
 
-/// Les fichiers d'`avant` viennent `ici`, sans jamais en remplacer un. Les dossiers restent : les verrous, la porte et les vues des IA
-/// se refont à chaque lancement. Rend ce qui n'a pas pu venir, et se retentera.
+/// Les fichiers d'`avant` viennent `ici`, et n'y laissent rien : un réglage qu'on éteint plus tard en effaçant son fichier reviendrait,
+/// et une clé d'IA resterait en double (🐞 615). Là des deux côtés, **le dernier écrit gagne** : qui revient un jour à une version
+/// d'avant y règle encore. Les dossiers restent : les verrous, la porte et les vues des IA se refont à chaque lancement. Rend ce qui
+/// n'a pas pu venir, et se retentera.
 fn rapatrier(avant: &Path, ici: &Path) -> Vec<std::io::Error> {
     let Ok(restes) = std::fs::read_dir(avant) else {
         return Vec::new();
     };
     let venir = |reste: std::fs::DirEntry| {
         let place = ici.join(reste.file_name());
-        if !reste.file_type()?.is_file() || place.try_exists()? {
+        if !reste.file_type()?.is_file() || place.is_dir() {
             return Ok(());
         }
-        std::fs::create_dir_all(ici)?;
-        crate::persist::atomic::copier_d_un_bloc(&reste.path(), &place)?;
+        if !place.try_exists()? || ecrit_le(&reste.path())? > ecrit_le(&place)? {
+            std::fs::create_dir_all(ici)?;
+            crate::persist::atomic::copier_d_un_bloc(&reste.path(), &place)?;
+        }
         std::fs::remove_file(reste.path())
     };
     (restes.flatten()).filter_map(|r| venir(r).err()).collect()
+}
+
+fn ecrit_le(fichier: &Path) -> std::io::Result<std::time::SystemTime> {
+    std::fs::metadata(fichier)?.modified()
 }
 
 /// Le dossier de l'application sur cette machine.
@@ -237,12 +245,9 @@ mod tests {
         let ecrire = |p: PathBuf, mot: &str| std::fs::write(p, mot).unwrap();
         let lire = |p: PathBuf| std::fs::read_to_string(p).ok();
         ecrire(cache.join("interface"), "neuve");
-        ecrire(cache.join("minicarte"), "celle du cache");
-        ecrire(ici.join("minicarte"), "la sienne");
         assert!(rapatrier(&cache, &ici).is_empty(), "rien ne se plaint");
         assert_eq!(lire(ici.join("interface")).as_deref(), Some("neuve"));
         assert_eq!(lire(cache.join("interface")), None, "partie du cache");
-        assert_eq!(lire(ici.join("minicarte")).as_deref(), Some("la sienne"));
         assert!(!ici.join("verrous").exists(), "un verrou ne voyage pas");
     }
 
@@ -255,6 +260,42 @@ mod tests {
         assert_eq!(range, au_bureau.then(|| moi.join("Glucose")));
         assert_eq!(dossier_des_documents(Some("relatif".into())), None);
         assert_eq!(dossier_des_documents(None), None);
+    }
+
+    /// 🐞 615 — ce qui reste dans le cache y dormait pour toujours : la clé d'une IA en double, et un réglage éteint en effaçant son
+    /// fichier, rallumé au lancement suivant. De deux versions, la dernière écrite gagne.
+    #[test]
+    fn reglages_615_le_cache_ne_garde_rien_et_le_dernier_ecrit_gagne() {
+        let d = crate::epreuve::Dossier::nouveau("reglages-615");
+        let (cache, ici) = (d.join("cache"), d.join("files/glucose"));
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::create_dir_all(&ici).unwrap();
+        let depart = std::time::SystemTime::now();
+        let ecrire = |p: PathBuf, mot: &str, heures: u64| {
+            std::fs::write(&p, mot).unwrap();
+            let f = std::fs::OpenOptions::new().write(true).open(p).unwrap();
+            let age = std::time::Duration::from_secs(heures * 3600);
+            f.set_modified(depart - age).unwrap();
+        };
+        let lire = |p: PathBuf| std::fs::read_to_string(p).ok();
+        ecrire(cache.join("minicarte"), "d'avant", 9);
+        ecrire(ici.join("minicarte"), "la sienne", 2);
+        ecrire(cache.join("ia-cles.json"), "changée à la 56", 1);
+        ecrire(ici.join("ia-cles.json"), "d'avant", 5);
+        ecrire(cache.join("lumiere"), "pareil", 3);
+        ecrire(ici.join("lumiere"), "déjà là", 3);
+        assert!(rapatrier(&cache, &ici).is_empty(), "rien ne se plaint");
+        for (nom, mot) in [
+            ("minicarte", "la sienne"),
+            ("ia-cles.json", "changée à la 56"),
+            ("lumiere", "déjà là"),
+        ] {
+            assert_eq!(lire(ici.join(nom)).as_deref(), Some(mot), "{nom}");
+            assert_eq!(lire(cache.join(nom)), None, "{nom} : rien en double");
+        }
+        std::fs::remove_file(ici.join("minicarte")).unwrap();
+        assert!(rapatrier(&cache, &ici).is_empty());
+        assert_eq!(lire(ici.join("minicarte")), None, "éteint, il le reste");
     }
 
     #[test]
