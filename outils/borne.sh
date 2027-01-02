@@ -7,7 +7,8 @@
 #
 #   bash outils/borne.sh <commande> [arguments…]
 #   bash outils/borne.sh nix develop -c cargo test --workspace --no-fail-fast
-#   GLUCOSE_VERSION=1 bash outils/borne.sh …   (une version à sortir : la prochaine place libre)
+#   GLUCOSE_DEVANT=1 bash outils/borne.sh …   (une version à sortir : la prochaine place libre)
+#   (jamais « GLUCOSE_VERSION » : c'est la version que porte l'APK, et la commande lancée la lirait)
 #
 # La commande vit dans sa propre part de mémoire (un « scope » de systemd), sans swap. Ce qui la
 # dépasse meurt seul, en une seconde (code 137, ou 143 pour la commande entière). Prouvé le 12/11 :
@@ -94,6 +95,9 @@ ce_qu_elle_lance() {
         *.sh) [ -f "$mot" ] && texte="$texte $(grep -v '^[[:space:]]*#' -- "$mot" | tr '\n' ' ') " ;;
         esac
     done
+    # Un fichier de sabotages n'est pas un programme : le 02/01, « telephone-72.json » a pris la machine entière, et le troisième
+    # poste a attendu vingt minutes.
+    texte=$(printf '%s' "$texte" | sed -E 's#outils/sabotages/(\{[^}]*\}|[^[:space:]{}]*)(\.json)?##g')
     texte=${texte//glucose-bancs/}
     printf '%s' "${texte//banc-arbre/}"
 }
@@ -132,23 +136,27 @@ nuit="$principal/target/nuit/pid"
 # **De jour, elle ne cède qu'à une mesure** (fiche 460) : lancée par `nuit.py jouer jour`, elle ne compile
 # rien et ne prend que le temps dont personne ne veut, sur une part des cœurs. Ce qui partage la machine la
 # laisse tourner ; ce qui la prend entière l'arrête.
-cede='nuit\.py jouer'
-[ -n "$partage" ] && cede='nuit\.py jouer $'
-if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$groupe" ] \
-    && tr '\0' ' ' 2>/dev/null < "/proc/$groupe/cmdline" | grep -q "$cede" \
-    && kill -TERM -- "-$groupe" 2>/dev/null; then
+# **Et à un poste qui attend son tour** (02/01) : le tiers des cœurs qu'elle prend, c'est autant que la file n'a pas.
+la_nuit_cede() {
+    local groupe
+    [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$groupe" ] \
+        && tr '\0' ' ' 2>/dev/null < "/proc/$groupe/cmdline" | grep -q "$1" \
+        && kill -TERM -- "-$groupe" 2>/dev/null || return 0
     echo "borne.sh : la nuit de ce poste cède la place (fiche 430)" >&2
     for _ in $(seq 50); do kill -0 -- "-$groupe" 2>/dev/null || break; sleep 0.1; done
     kill -KILL -- "-$groupe" 2>/dev/null
-fi
+    return 0
+}
+cede='nuit\.py jouer'
+if [ -n "$partage" ]; then la_nuit_cede "$cede \$"; else la_nuit_cede "$cede"; fi
 demande=$(date +%s)
-# **Une version à sortir passe devant** : lancée avec `GLUCOSE_VERSION=1`, elle prend la prochaine place libre, et n'arrête
+# **Une version à sortir passe devant** : lancée avec `GLUCOSE_DEVANT=1`, elle prend la prochaine place libre, et n'arrête
 # jamais celle qui tourne. Le 01/01, 25 minutes de vérifications d'une version en ont attendu 75. Une version attend la
 # machine (9) en tenant la porte des versions (8) ; les autres l'attendent en tenant la file (7), une à la fois. Servie, une
 # autre rend la machine si la porte est tenue, sans quitter la tête de la file : elle repasse juste après, et personne ne
 # perd son rang. Le noyau rend les trois verrous de qui meurt en attendant.
 a_son_tour() {
-    [ -n "${GLUCOSE_VERSION:-}" ] && return 0
+    [ -n "${GLUCOSE_DEVANT:-}" ] && return 0
     flock -s -n 8 && { flock -u 8; return 0; }
     flock -u 9; flock -u 5; flock -u 6
     return 1
@@ -176,7 +184,7 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
     }
     exec 7> "$principal/target/.borne-file" 8> "$principal/target/.borne-version" 9> "$principal/target/.borne-verrou"
     rang=7
-    [ -n "${GLUCOSE_VERSION:-}" ] && rang=8
+    [ -n "${GLUCOSE_DEVANT:-}" ] && rang=8
     # Celle qui tient la machine l'écrit, pour que celle qui attend dise qui, et depuis quand : le 25/12, une
     # épreuve sans fin l'a tenue 36 minutes, et rien ne le disait. Tuée, sa note reste, mais elle a rendu le
     # verrou : personne ne la lit.
@@ -189,6 +197,7 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
         else
             echo "borne.sh : une autre commande bornée tourne (l'autre atelier ?) ; celle-ci attend son tour" >&2
         fi
+        la_nuit_cede "$cede"
         flock $rang
         until la_machine && a_son_tour; do
             flock -s 8

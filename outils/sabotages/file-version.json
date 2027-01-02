@@ -38,8 +38,8 @@
  {
   "nom": "FILE — une version n'attend pas celle qui tourne",
   "fichier": "outils/borne.sh",
-  "avant": "    [ -n \"${GLUCOSE_VERSION:-}\" ] && return 0",
-  "apres": "    [ -n \"${GLUCOSE_VERSION:-}\" ] && { flock -u 9; return 0; }",
+  "avant": "    [ -n \"${GLUCOSE_DEVANT:-}\" ] && return 0",
+  "apres": "    [ -n \"${GLUCOSE_DEVANT:-}\" ] && { flock -u 9; return 0; }",
   "cmd": [
    "python3",
    "-m",

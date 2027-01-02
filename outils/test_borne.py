@@ -6,6 +6,7 @@ retient la pointe de chacune (ce qu'elle écrit puis efface compte). Joué dans 
 un faux `df` (l'espace libre qu'on lui dicte) et un faux `systemd-run` (qui lance la commande nue).
 Lancer : `python3 -m unittest -v test_borne` dans `outils/`.
 """
+import fcntl
 import os
 import re
 import shutil
@@ -195,6 +196,30 @@ class Borne(unittest.TestCase):
         self.borner("true", "cargo", "test", "-p", "x")
         self.assertIsNotNone(nuit.poll(), "la nuit cède à une compilation")
 
+    def test_les_singes_de_jour_cedent_a_qui_attend_son_tour(self):
+        """Le 02/01 : une compilation qui partage la machine les laisse jouer, sauf si elle doit attendre sa place."""
+        jour = self.nuit("nuit.py", "jour")
+        with open(self.chemin("target/.borne-file"), "w") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            attend = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "true", "cargo", "test"], cwd=self.racine,
+                                      env=self.env, stderr=subprocess.DEVNULL)
+            self.addCleanup(attend.wait)
+            jusqu_a = time.time() + 10
+            while jour.poll() is None and time.time() < jusqu_a:
+                time.sleep(0.05)
+            self.assertIsNotNone(jour.poll(), "un poste attend")
+            self.assertIsNone(attend.poll(), "et il attend encore")
+        self.assertEqual(attend.wait(timeout=20), 0)
+
+    def test_un_fichier_de_sabotages_n_est_pas_une_mesure(self):
+        """« telephone-72.json » ne prend pas la machine entière ; un vrai téléphone, si."""
+        jour = self.nuit("nuit.py", "jour")
+        for noms in ("outils/sabotages/telephone-72.json", "outils/sabotages/{banc-1,singe-2}.json"):
+            self.assertEqual(self.borner("true", "python3", "outils/saboter.py", "--ensemble", noms).returncode, 0)
+            self.assertIsNone(jour.poll(), noms)
+        self.borner("true", "cargo", "build", "outils/sabotages/x.json", "telephone_virtuel.sh")
+        self.assertIsNotNone(jour.poll(), "un téléphone")
+
     def test_deux_arbres_une_seule_commande_a_la_fois(self):
         """Fiche 454 : la copie du second atelier (un arbre Git du même dépôt) attend la commande de
         l'autre ; une commande bornée en lance une autre sans s'attendre ; ce qu'elle laisse en fond ne
@@ -255,7 +280,7 @@ class Borne(unittest.TestCase):
         while not self.trace():
             time.sleep(0.02)
         suite = [premiere]
-        for nom, env in (("a", {}), ("b", {}), ("c", {}), ("version", {"GLUCOSE_VERSION": "1"})):
+        for nom, env in (("a", {}), ("b", {}), ("c", {}), ("version", {"GLUCOSE_DEVANT": "1"})):
             suite.append(self.lancer(nom, 0.2, **env))
             self.qu_elle_attende(suite[-1])
         self.assertEqual(self.trace(), ["+longue"], "tous attendent encore")
@@ -267,7 +292,7 @@ class Borne(unittest.TestCase):
         premiere = self.lancer("longue", 2)
         while not self.trace():
             time.sleep(0.02)
-        version = self.lancer("version", GLUCOSE_VERSION="1")
+        version = self.lancer("version", GLUCOSE_DEVANT="1")
         self.qu_elle_attende(version)
         autre = self.lancer("autre")
         self.qu_elle_attende(autre)
