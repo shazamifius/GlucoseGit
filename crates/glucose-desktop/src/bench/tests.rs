@@ -303,7 +303,9 @@ fn test_les_definitions_de_reference_incluent_la_4k() {
 /// (325-330 et 361-366 × 246-266) ; regardée avant/après, agrandie.
 /// **Puis, le 26/12** (ORDRE-2, fiche 587) : la barre du haut porte « Ranger », et « Ordonner » y
 /// devient « Trier » — rien ne change ailleurs (426-1768 × 7-36) ; regardée avant/après.
-const EMPREINTE_TEMOIN: &str = "6def9c9c9c7a3333";
+/// **Puis, le 01/01** (🐞 607, fiche 757) : les flèches ont une pointe au lieu d'un rond, et leur mot la taille d'un texte ; regardée
+/// après, en entier.
+const EMPREINTE_TEMOIN: &str = "661141ca11f0abfe";
 
 #[test]
 fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
@@ -453,7 +455,9 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// **Puis, le 31/12** (fiches 666 et 708) : la barre d'un choix porte « Tourner », « Recadrer » et « Grouper », « Supprimer » au
 /// bout ; regardée après, en entier.
 /// **Puis, le 31/12** (fiche 709) : « Contour » et « Halo » après les couleurs, un texte étant choisi ; regardée après, en entier.
-const EMPREINTE_TEMOIN_SELECTION: &str = "a5ef994abd741248";
+/// **Puis, le 01/01** (🐞 607, fiche 757) : les flèches ont une pointe au lieu d'un rond, et leur mot la taille d'un texte ; regardée
+/// après, en entier.
+const EMPREINTE_TEMOIN_SELECTION: &str = "4d2433914003b099";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -597,7 +601,9 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 30/12** (🐞 475) : les mêmes 77 pixels que la sélection.
 /// **Puis, le 31/12** (fiches 666 et 708) : la même barre, et les libellés des photos au menu ; regardée après, en entier.
 /// **Puis, le 31/12** (fiche 709) : « Contour » et « Halo » après les couleurs, un texte étant choisi ; regardée après, en entier.
-const EMPREINTE_TEMOIN_MENU: &str = "5dd9ad20a30dcac8";
+/// **Puis, le 01/01** (🐞 607, fiche 757) : les flèches ont une pointe au lieu d'un rond, et leur mot la taille d'un texte ; regardée
+/// après, en entier.
+const EMPREINTE_TEMOIN_MENU: &str = "e436aa28f0e9d4af";
 
 #[test]
 #[cfg_attr(

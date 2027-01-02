@@ -85,7 +85,10 @@ fn test_177_une_fleche_vue_en_entier_se_dessine_comme_avant() {
             .collect();
         let p = f64::from(champ.portee());
         let cadre = [-p, -p, f64::from(ECRAN.0) + p, f64::from(ECRAN.1) + p];
-        assert_eq!(champ.segments, champ::decouper(&segments, cadre), "à ×{z}");
+        // Après le trait, sa pointe (🐞 607), si elle est dans le cadre.
+        let le_trait = champ::decouper(&segments, cadre);
+        assert!(champ.segments.starts_with(&le_trait), "à ×{z}");
+        assert!(champ.segments.len() - le_trait.len() <= 2, "à ×{z}");
     }
 }
 

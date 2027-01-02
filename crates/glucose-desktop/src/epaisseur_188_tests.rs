@@ -43,19 +43,16 @@ fn epaisseur(app: &GlucoseApp) -> Option<f64> {
     })
 }
 
-/// Combien de couleurs différentes l'image montre là où est le nœud d'accueil (à l'écran, de
-/// (720, 450) à (1052, 490)) : sous la pastille, une seule.
-fn couleurs_de_l_accueil(app: &mut GlucoseApp) -> usize {
+/// Combien l'image tranche là où est le nœud d'accueil (à l'écran, de (720, 450) à (1052, 490)) : du plus sombre au plus clair. Ses lettres
+/// y sont presque blanches sur noir ; sous un trait qui couvre l'écran, elles s'y noient.
+fn contraste_de_l_accueil(app: &mut GlucoseApp) -> u8 {
     let image = render_frame(app);
     let largeur = image.width() as usize;
-    let mut vues: Vec<[u8; 4]> = (450..490)
+    let verts = (450..490)
         .flat_map(|y| (720..1052).map(move |x| y * largeur + x))
-        .map(|i| image.pixels()[i])
-        .map(|p| [p.red(), p.green(), p.blue(), p.alpha()])
-        .collect();
-    vues.sort_unstable();
-    vues.dedup();
-    vues.len()
+        .map(|i| image.pixels()[i].green());
+    let (bas, haut) = verts.fold((u8::MAX, 0), |(bas, haut), v| (bas.min(v), haut.max(v)));
+    haut - bas
 }
 
 #[test]
@@ -63,12 +60,12 @@ fn bug_188_l_epaisseur_absurde_est_ramenee_dite_et_les_noeuds_se_voient() {
     let mut app = le_document_de_la_fiche_421();
     let dossier = crate::epreuve::Dossier::nouveau("bug-188");
     let chemin = dossier.join("epaisse.glucose");
-    // Le cas est exercé : posée par un geste, hors de toute lecture, la pastille couvre l'accueil.
+    // Le cas est exercé : posée par un geste, hors de toute lecture, son trait couvre l'accueil.
     assert_eq!(epaisseur(&app), Some(1.0e12));
-    assert_eq!(
-        couleurs_de_l_accueil(&mut app),
-        1,
-        "sans la borne, l'accueil est sous la pastille"
+    let couvert = contraste_de_l_accueil(&mut app);
+    assert!(
+        couvert < 40,
+        "sans la borne, l'accueil est sous le trait : {couvert}"
     );
     app.save_to(chemin.clone());
     assert!(app.fermer_le_document());
@@ -93,10 +90,11 @@ fn bug_188_l_epaisseur_absurde_est_ramenee_dite_et_les_noeuds_se_voient() {
         rouvert.saved_version, rouvert.store.version,
         "rien à réenregistrer : le fichier ne change pas en silence"
     );
-    // Les nœuds se voient : la pastille ne couvre plus l'écran d'une seule couleur.
+    // Les nœuds se voient : le trait ne couvre plus l'écran.
+    let vu = contraste_de_l_accueil(&mut rouvert);
     assert!(
-        couleurs_de_l_accueil(&mut rouvert) > 2,
-        "le nœud d'accueil se voit : ses lettres sur son fond"
+        vu > 120,
+        "le nœud d'accueil se voit, ses lettres sur son fond : {vu}"
     );
     assert!(rouvert.fermer_le_document());
     // Fermé, le fichier porte toujours l'épaisseur d'origine : la ramenée n'y est pas écrite en
