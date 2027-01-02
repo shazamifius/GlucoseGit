@@ -37,7 +37,8 @@ Chacun s'explique plus bas, avec le reste.
 - **L'IA du tiroir (Gemini) peut lire vos rideaux, même jamais ouverts aux autres.** Ce qu'elle lit part chez Google.
   *En attendant* : ne lui parlez pas dans un document dont un rideau porte un secret.
 - **Dans un document partagé, `Ctrl+Z` peut retirer les mots d'un autre.** S'il a écrit dans le bloc que vous veniez de changer,
-  annuler votre changement emporte aussi le sien. Ses mots restent dans la Time Machine (`Ctrl+H`).
+  annuler votre changement emporte aussi le sien ; si vous veniez de poser ce bloc, annuler le retire chez tous, ses mots avec.
+  Ils restent dans la Time Machine des deux (`Ctrl+H`).
   *En attendant* : si un autre y a écrit après vous, corrigez à la main au lieu d'annuler.
 - **« Limiter le lien », sans réseau, dit que c'est fait alors que ça ne l'est pas.** Si vous fermez Glucose avant que le réseau
   revienne, le lien reste ouvert à ceux qui l'ont.
@@ -117,6 +118,10 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui gêne, sans rien perdre
 
+- **Glucose peut dire l'accès des IA fermé alors qu'une IA écrit dans votre document.** La fenêtre « L'accès d'une IA » parle de cet
+  appareil, pas du document partagé. Et une IA à qui vous reprenez son accès lit « Glucose n'est pas ouvert » : elle n'entre
+  plus, mais la raison est fausse.
+  *En attendant* : dans cette fenêtre, « L'accès des IA à ce document… » dit qui y entre vraiment, et le reprend.
 - **Une flèche part avec le nœud qu'elle relie, même rangée dans une membrane en « Lire seulement ».** Une IA qui ne peut rien
   toucher dans cette membrane peut retirer, ailleurs, le nœud à l'autre bout. C'est voulu : une flèche ne pointe jamais dans le vide.
   *En attendant* : `Ctrl+Z` rend les deux.
