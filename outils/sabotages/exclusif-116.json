@@ -2,8 +2,8 @@
  {
   "nom": "EXCLUSIF-116 le renommage écrase de nouveau (Linux sans RENAME_NOREPLACE)",
   "fichier": "crates/glucose-desktop/src/persist/atomic/exclusif.rs",
-  "avant": "            libc::RENAME_NOREPLACE as _,",
-  "apres": "            0 as _,",
+  "avant": "            libc::RENAME_NOREPLACE as _,\n        )\n    };\n    sinon(fait, &[libc::EINVAL, libc::ENOSYS], || {\n        par_un_lien(source, path)",
+  "apres": "            0 as _,\n        )\n    };\n    sinon(fait, &[libc::EINVAL, libc::ENOSYS], || {\n        par_un_lien(source, path)",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_116"]
  },
  {

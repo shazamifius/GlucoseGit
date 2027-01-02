@@ -199,6 +199,12 @@ pub fn echanger(a: &Path, b: &Path) -> std::io::Result<()> {
     sync_parent(b)
 }
 
+/// Le renommage seul, pour la réserve d'`exclusif` (🐞 677) : elle s'efface si **lui** échoue, jamais après lui.
+#[cfg(any(target_os = "android", all(test, unix)))]
+fn prendre_sa_reserve(source: &Path, path: &Path) -> std::io::Result<()> {
+    std::fs::rename(source, path)
+}
+
 /// **Le voisin, déjà écrit et poussé sur le disque, prend la place de `path`** (l'allègement,
 /// fiche 331) : celui qui l'a écrit l'a aussi relu et comparé ; il ne reste qu'à renommer, puis
 /// à pousser l'entrée du dossier.

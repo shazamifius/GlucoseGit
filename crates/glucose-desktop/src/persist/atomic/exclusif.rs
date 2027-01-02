@@ -11,11 +11,64 @@
 //! par un lien dur, qui lui non plus n'écrase jamais : le fichier prend son nouveau nom, puis
 //! perd l'ancien. Sans lien dur non plus, le renommage est refusé : mieux vaut un nom qui ne
 //! change pas qu'un document écrasé.
+//!
+//! # 🐞 677 — Android n'a `renameat2` que depuis la version 11
+//!
+//! L'appeler par son nom fait refuser la bibliothèque entière par les Android d'avant, à l'ouverture. Il se demande donc au
+//! système pendant la marche. Le lien dur n'y remplace rien : Android l'interdit aux applications. Le nom se réserve d'abord
+//! (`O_EXCL`, qui refuse un nom pris), puis le fichier prend la place de sa propre réserve.
 
 use std::io;
 use std::path::Path;
 
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(target_os = "android")]
+pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
+    type Renameat2 = unsafe extern "C" fn(
+        libc::c_int,
+        *const libc::c_char,
+        libc::c_int,
+        *const libc::c_char,
+        libc::c_uint,
+    ) -> libc::c_int;
+    let (de, vers) = (chaine_c(source)?, chaine_c(path)?);
+    // SAFETY: le nom finit par un zéro. S'il n'est pas nul, ce pointeur est la fonction `renameat2` du système, de cette
+    // signature ; elle ne lit que deux chaînes C, qui vivent pendant tout l'appel.
+    let fait = unsafe {
+        let f = libc::dlsym(libc::RTLD_DEFAULT, c"renameat2".as_ptr());
+        if f.is_null() {
+            return en_reservant(source, path);
+        }
+        std::mem::transmute::<*mut libc::c_void, Renameat2>(f)(
+            libc::AT_FDCWD,
+            de.as_ptr(),
+            libc::AT_FDCWD,
+            vers.as_ptr(),
+            libc::RENAME_NOREPLACE as _,
+        )
+    };
+    sinon(fait, &[libc::EINVAL, libc::ENOSYS], || {
+        en_reservant(source, path)
+    })
+}
+
+/// **Le nom se réserve, puis le fichier prend la place de sa réserve** : un nom pris est refusé par le système, et seul ce fichier
+/// vide, à nous, est remplacé. Le renommage refusé, la réserve s'efface.
+#[cfg(any(target_os = "android", all(test, unix)))]
+fn en_reservant(source: &Path, path: &Path) -> io::Result<()> {
+    // Un dossier ne remplace qu'un dossier vide.
+    let effacer = if std::fs::symlink_metadata(source)?.is_dir() {
+        std::fs::create_dir(path)?;
+        std::fs::remove_dir
+    } else {
+        std::fs::File::create_new(path)?;
+        std::fs::remove_file
+    };
+    super::prendre_sa_reserve(source, path).inspect_err(|_| {
+        let _ = effacer(path);
+    })
+}
+
+#[cfg(target_os = "linux")]
 pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     let (de, vers) = (chaine_c(source)?, chaine_c(path)?);
     // SAFETY: deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel ; AT_FDCWD
@@ -29,7 +82,9 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
             libc::RENAME_NOREPLACE as _,
         )
     };
-    sinon_par_un_lien(fait, &[libc::EINVAL, libc::ENOSYS], source, path)
+    sinon(fait, &[libc::EINVAL, libc::ENOSYS], || {
+        par_un_lien(source, path)
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -37,7 +92,9 @@ pub(super) fn renommer_exclusif(source: &Path, path: &Path) -> io::Result<()> {
     let (de, vers) = (chaine_c(source)?, chaine_c(path)?);
     // SAFETY: deux chaînes C terminées par un zéro, qui vivent pendant tout l'appel.
     let fait = unsafe { libc::renamex_np(de.as_ptr(), vers.as_ptr(), libc::RENAME_EXCL) };
-    sinon_par_un_lien(fait, &[libc::ENOTSUP, libc::EINVAL], source, path)
+    sinon(fait, &[libc::ENOTSUP, libc::EINVAL], || {
+        par_un_lien(source, path)
+    })
 }
 
 /// Les deux noms changent de fichier ensemble (`RENAME_SWAP`, 10.12) ; un disque qui ne le sait pas refuse, et rien ne bouge.
@@ -96,27 +153,26 @@ fn chaine_c(chemin: &Path) -> io::Result<std::ffi::CString> {
 }
 
 /// Le renommage a réussi ; sinon, si le système de fichiers ne connaît pas le refus (`sans_refus`),
-/// le lien dur ; sinon, son erreur.
+/// l'autre geste ; sinon, son erreur.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
-fn sinon_par_un_lien(
+fn sinon(
     fait: libc::c_int,
     sans_refus: &[libc::c_int],
-    source: &Path,
-    path: &Path,
+    autrement: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
     if fait == 0 {
         return Ok(());
     }
     let erreur = io::Error::last_os_error();
     match erreur.raw_os_error() {
-        Some(code) if sans_refus.contains(&code) => par_un_lien(source, path),
+        Some(code) if sans_refus.contains(&code) => autrement(),
         _ => Err(erreur),
     }
 }
 
 /// **Le lien dur, puis l'oubli de l'ancien nom** : `link` refuse un nom pris (POSIX). Si l'ancien
 /// nom ne s'efface pas, le nouveau s'efface : rien n'a changé, et on le dit.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 fn par_un_lien(source: &Path, path: &Path) -> io::Result<()> {
     std::fs::hard_link(source, path)?;
     if let Err(e) = std::fs::remove_file(source) {
@@ -164,8 +220,35 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// **Le lien dur** (un système de fichiers sans refus) suit la même loi.
+    /// **🐞 677 : en réservant le nom** (un Android d'avant la version 11), la même loi : un nom pris garde ses octets, un nom libre se
+    /// prend, et un renommage refusé ne laisse pas sa réserve.
     #[cfg(unix)]
+    #[test]
+    fn bug_677_reserver_le_nom_n_ecrase_pas_non_plus() {
+        let d = bac("reserve");
+        let (a, b, c) = (d.join("a"), d.join("b"), d.join("c"));
+        std::fs::write(&a, b"a").expect("écrire");
+        std::fs::write(&b, b"b").expect("écrire");
+        let e = en_reservant(&a, &b).expect_err("refusé");
+        assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&b).expect("lire"), b"b", "rien d'écrasé");
+        en_reservant(&a, &c).expect("renommé");
+        assert_eq!(std::fs::read(&c).expect("lire"), b"a");
+        assert!(!a.exists(), "l'ancien nom n'est plus");
+        let (dossier, ailleurs) = (d.join("dossier"), d.join("ailleurs"));
+        std::fs::create_dir(&dossier).expect("un dossier");
+        assert!(en_reservant(&dossier, &c).is_err(), "un nom pris");
+        en_reservant(&dossier, &ailleurs).expect("un dossier aussi");
+        assert!(!dossier.exists() && ailleurs.is_dir());
+        // Un dossier n'entre pas en lui-même : le renommage est refusé après la réserve.
+        let dedans = ailleurs.join("dedans");
+        assert!(en_reservant(&ailleurs, &dedans).is_err());
+        assert!(ailleurs.is_dir() && !dedans.exists(), "rien ne reste");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// **Le lien dur** (un système de fichiers sans refus) suit la même loi.
+    #[cfg(all(unix, not(target_os = "android")))]
     #[test]
     fn bug_116_le_lien_dur_n_ecrase_pas_non_plus() {
         let d = bac("lien");
