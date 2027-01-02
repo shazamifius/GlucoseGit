@@ -38,7 +38,9 @@ impl Fil {
     /// numéro d'abord.
     pub(super) fn lire_le_morceau(&mut self, n: u64, l: &str, o: &str, vive: bool) {
         self.noter_le_morceau(l, o);
-        match self.reassemblage.recevoir(&self.cle, &self.salle, l, o) {
+        let lu = self.reassemblage.recevoir(&self.cle, &self.salle, l, o);
+        self.une_entiere |= !matches!(lu, Ok(None));
+        match lu {
             Err(e) => {
                 self.dire(Nouvelle::Trou(n));
                 self.dire(Nouvelle::Illisible(e));
