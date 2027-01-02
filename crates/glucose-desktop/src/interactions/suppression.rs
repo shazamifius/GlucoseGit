@@ -36,8 +36,10 @@ impl GlucoseApp {
     /// Un geste, un endroit : la touche `Suppr`, la barre d'action, la rangée et le menu appellent la même fonction. Deux
     /// chemins vers un même geste finissent toujours par diverger.
     pub(crate) fn delete_selection(&mut self) {
-        // Une zone de gabarit choisie se retire seule : les nœuds ne sont pas choisis avec elle.
-        if self.retirer_la_zone_choisie() || self.retirer_la_case_choisie() {
+        // Une zone ou une case choisie se retire, si aucun nœud ne l'est : choisie, elle avait lâché les nœuds ; un nœud choisi l'a donc
+        // été après elle, et c'est lui qu'on vise (🐞 627).
+        let un_noeud = self.store.compte_de_la_selection() > 0;
+        if !un_noeud && (self.retirer_la_zone_choisie() || self.retirer_la_case_choisie()) {
             return;
         }
         self.finir_de_choisir();

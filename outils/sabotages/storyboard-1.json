@@ -204,8 +204,8 @@
   {
     "nom": "Suppr ne retire pas la case",
     "fichier": "crates/glucose-desktop/src/interactions/suppression.rs",
-    "avant": "if self.retirer_la_zone_choisie() || self.retirer_la_case_choisie() {",
-    "apres": "if self.retirer_la_zone_choisie() {",
+    "avant": "(self.retirer_la_zone_choisie() || self.retirer_la_case_choisie())",
+    "apres": "self.retirer_la_zone_choisie()",
     "cmd": [
       "cargo",
       "test",

@@ -655,3 +655,23 @@ fn test_p2_3_les_plus_de_la_case_choisie_inserent_une_case() {
         "un Ctrl+Z par clic"
     );
 }
+
+/// 🐞 627 — **une case choisie, puis une photo : `Suppr` retire la photo**, et la case garde sa description.
+#[test]
+fn suppr_627_le_bloc_choisi_part_et_non_la_case() {
+    let (mut app, board) = app();
+    let mut photo = glucose_core::types::BoardImage::new("photo", 60.0, 60.0, 80.0, 80.0);
+    photo.src = None;
+    app.store.add_image(&board, photo);
+    app.store.clear_selection();
+    let point = dans_la_bande(&premiere(&app, &board));
+    glisser(&mut app, point, point);
+    assert!(app.ui.storyboard.choisie.is_some(), "la case est choisie");
+    app.store.select_image("photo".into(), false);
+    app.handle_shortcut_input(&Key::Named(NamedKey::Delete), ElementState::Pressed);
+    assert!(app.store.image(&board, "photo").is_none(), "la photo part");
+    assert_eq!(crate::epreuve::les_cases(&app.store, &board).len(), 8);
+    // Plus rien de choisi sur le tableau : la case, qui se montre choisie, se retire comme avant.
+    app.handle_shortcut_input(&Key::Named(NamedKey::Delete), ElementState::Pressed);
+    assert_eq!(crate::epreuve::les_cases(&app.store, &board).len(), 7);
+}
