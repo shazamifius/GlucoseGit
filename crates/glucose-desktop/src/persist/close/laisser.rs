@@ -9,7 +9,7 @@
 //! laisse le brouillon où il est. Le lancement suivant le rouvre.
 
 use crate::app::GlucoseApp;
-use crate::interactions::tools::NEW_TEXT;
+use crate::persist::ecriture::vide::est_muette;
 use crate::ui::question::{Question, Reponse};
 use glucose_core::store::est_vierge;
 
@@ -115,13 +115,13 @@ impl GlucoseApp {
 
     /// Une carte posée sans un mot, refermée ou non, n'est pas un travail. Un canevas partagé en est un : il sait revenir dans sa salle.
     pub(crate) fn rien_n_y_fut_ecrit(&mut self) -> bool {
-        est_vierge(&self.store.project, NEW_TEXT)
+        est_vierge(&self.store.project, est_muette)
             && self.salle_du_document().is_none()
             && (self.disque.ecriture.as_mut())
                 .is_some_and(|e| e.brouillon && e.rien_n_y_fut_ecrit())
     }
 
-    /// Le seul endroit où Glucose efface un brouillon.
+    /// Le seul endroit où Glucose efface un brouillon ; ses mots viennent d'être lus, geste par geste ([`est_muette`]).
     fn ne_rien_en_laisser(&mut self) {
         if let Some(e) = self.disque.ecriture.take() {
             e.abandonner();

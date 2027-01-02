@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "683 — couper efface ce qu'on est en train d'écrire",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            self.commit_editing();\n        }\n        let a_retirer",
+  "apres": "        }\n        let a_retirer",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_683"
+  ]
+ }
+]

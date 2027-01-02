@@ -152,7 +152,7 @@ impl GlucoseApp {
     /// Le glissement : la vue part décalée de `decalage` pixels et vole jusqu'à la sienne.
     fn glisser(&mut self, decalage: f64) {
         if let Some(cible) = self.decaler_la_vue(decalage) {
-            self.vol.voler_vers(cible);
+            self.voler(cible);
         }
     }
 

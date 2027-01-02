@@ -32,8 +32,8 @@
  {
   "nom": "743 — la carte d'accueil nomme le document",
   "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
-  "avant": "a.id() != BIENVENUE",
-  "apres": "a.id() != \"\"",
+  "avant": "des(false).or_else(|| des(true))",
+  "apres": "des(true).or_else(|| des(false))",
   "cmd": [
    "cargo",
    "test",
@@ -437,8 +437,8 @@
  {
   "nom": "743 — « Nouveau texte » nomme le document",
   "fichier": "crates/glucose-core/src/store/premiers_mots.rs",
-  "avant": "!de_naissance.contains(&dit.trim())",
-  "apres": "!de_naissance.contains(&dit.trim()) || !dit.is_empty()",
+  "avant": "(de_naissance.iter()).any",
+  "apres": "(de_naissance.iter().skip(9)).any",
   "cmd": [
    "cargo",
    "test",

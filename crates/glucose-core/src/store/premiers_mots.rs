@@ -9,31 +9,33 @@ use crate::copie_md::{nom_sur, NOM_MAX};
 use crate::types::{Annotation, Project};
 
 /// Le nom que ses premiers mots lui donnent, qu'un système de fichiers accepte ; rien s'il n'a aucun mot. `de_naissance` : ce que
-/// disent un texte, une note ou une membrane qu'on vient de poser, et que personne n'a écrit.
+/// Glucose écrit lui-même, dans un texte qu'on vient de poser ou sur la carte d'accueil. Une de ses lignes n'en dit rien ; celle qu'on
+/// a ajoutée dessous, si (🐞 672).
 pub fn premiers_mots(projet: &Project, de_naissance: &[&str]) -> Option<String> {
     let caches = derriere_un_rideau_personnel(projet);
     let tableaux = projet.boards.iter().filter(|b| !caches.contains(&b.id));
-    (tableaux.flat_map(|b| &b.annotations))
-        .filter(|a| a.id() != BIENVENUE)
-        .filter_map(ce_qu_il_dit)
-        .filter(|dit| !de_naissance.contains(&dit.trim()))
-        .find_map(nom_de)
+    let notes: Vec<&Annotation> = tableaux.flat_map(|b| &b.annotations).collect();
+    // La carte d'accueil en dernier : celle d'une autre version dit des mots que celle-ci ne reconnaît pas.
+    let des = |accueil: bool| {
+        (notes
+            .iter()
+            .filter(move |a| (a.id() == BIENVENUE) == accueil))
+        .filter_map(|a| ce_qu_il_dit(a))
+        .find_map(|dit| nom_de(dit, de_naissance))
+    };
+    des(false).or_else(|| des(true))
 }
 
-/// **Une feuille où personne n'a rien mis** : celle qu'on vient d'ouvrir, celle de l'accueil, ou un texte posé qui dit encore ce
-/// qu'il dit `de_naissance`.
-pub fn est_vierge(projet: &Project, de_naissance: &str) -> bool {
-    let muet = |a: &Annotation| {
-        let dit = matches!(a, Annotation::Text { .. }).then(|| ce_qu_il_dit(a));
-        a.id() == BIENVENUE || dit.flatten() == Some(de_naissance)
-    };
+/// **Une feuille où personne n'a rien mis** : tout ce qu'elle porte est `muet`, à qui l'efface de le dire en lisant ses mots. La carte
+/// d'accueil se reconnaissait à son nom : récrite, elle passait pour vide, et le travail s'effaçait (🐞 672).
+pub fn est_vierge(projet: &Project, muet: impl Fn(&Annotation) -> bool) -> bool {
     let [t] = projet.boards.as_slice() else {
         return false;
     };
     t.images.is_empty()
         && t.folders.is_empty()
         && t.storyboards.is_empty()
-        && t.annotations.iter().all(muet)
+        && t.annotations.iter().all(&muet)
 }
 
 /// Un reflet montre les mots d'un autre, d'un rideau peut-être : il ne dit rien de lui-même.
@@ -53,8 +55,10 @@ fn ce_qu_il_dit(a: &Annotation) -> Option<&str> {
 }
 
 /// Sa première ligne qui dit quelque chose, jusqu'au dernier mot qui tient en entier.
-fn nom_de(texte: &str) -> Option<String> {
-    let ligne = texte.lines().find(|l| l.contains(char::is_alphanumeric))?;
+fn nom_de(texte: &str, de_naissance: &[&str]) -> Option<String> {
+    let de_glucose =
+        |l: &str| (de_naissance.iter()).any(|n| n.lines().any(|m| m.trim() == l.trim()));
+    let ligne = (texte.lines()).find(|l| l.contains(char::is_alphanumeric) && !de_glucose(l))?;
     // Ce qui ouvre une ligne en Markdown — un titre, une puce, une case — n'en dit rien.
     let ligne = ligne.trim_start_matches(|c: char| !c.is_alphanumeric());
     let mut nom = String::new();
@@ -125,10 +129,25 @@ mod tests {
 
     #[test]
     fn mots_743_la_carte_d_accueil_ne_nomme_rien() {
+        const ACCUEIL: &str = "# Bienvenue !\n\n- **Écrire** : `T`";
+        let nom = |texte: &str| premiers_mots(&avec(&[texte]).project, &[ACCUEIL]);
+        assert_eq!(nom(ACCUEIL), None);
+        // Récrite, ou complétée, ce sont ses mots à lui (🐞 672).
+        assert_eq!(nom("Mes courses").as_deref(), Some("Mes courses"));
+        let dessous = format!("{ACCUEIL}\n\nAppeler Lina");
+        assert_eq!(nom(&dessous).as_deref(), Some("Appeler Lina"));
+        // Celle d'une version passée ne nomme rien tant qu'un autre texte dit quelque chose.
         let mut s = avec(&[]);
         let t = s.active_board_id().to_string();
-        s.add_annotation(&t, Annotation::text(BIENVENUE, 0.0, 0.0, "Bienvenue"));
-        assert_eq!(premiers_mots(&s.project, &[]), None);
+        s.add_annotation(
+            &t,
+            Annotation::text(BIENVENUE, 0.0, 0.0, "Un vieil accueil"),
+        );
+        s.add_annotation(&t, Annotation::text("a", 0.0, 0.0, "Mes courses"));
+        assert_eq!(
+            premiers_mots(&s.project, &[ACCUEIL]).as_deref(),
+            Some("Mes courses")
+        );
     }
 
     /// Ni ce que porte mon rideau, ni un dossier qu'on n'ouvre que de là, même si leur tableau vient le premier.

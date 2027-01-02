@@ -237,6 +237,37 @@ fn bug_503_couper_laisse_un_texte_change_pendant_la_copie() {
     assert!(dit.contains("un texte a changé pendant la copie"), "{dit}");
 }
 
+/// **🐞 683 : on coupe, puis on écrit dans un des blocs avant que la copie soit prête** : ses mots restent, et lui avec. Ils
+/// n'étaient encore que sous le curseur, et s'effaçaient sans retour. Ouvert sans y toucher, il part comme les autres.
+#[test]
+fn bug_683_couper_laisse_ce_qu_on_est_en_train_d_ecrire() {
+    for tape in [true, false] {
+        let d = dossier(&format!("lot-683-{tape}"));
+        let mut app = application(&d);
+        scene(&mut app, &d);
+        let b = app.store.project.active_board_id.clone();
+        tout_selectionner(&mut app);
+        app.copy_selection(true);
+        let note = app.store.project.annotation(&b, "note");
+        let avant = note.and_then(Annotation::own_text).expect("une note");
+        app.start_text_edit("note".into(), avant);
+        if tape {
+            app.editing_session.as_mut().expect("on écrit").buffer = "dix mots de plus".into();
+        }
+        app.suivre_les_echanges(true);
+        app.commit_editing();
+        let ici = &app.store.project.boards[0];
+        assert!(ici.images.is_empty(), "la photo est partie");
+        let restent: Vec<_> = ici
+            .annotations
+            .iter()
+            .filter_map(Annotation::own_text)
+            .collect();
+        let attendus: &[&str] = if tape { &["dix mots de plus"] } else { &[] };
+        assert_eq!(restent, attendus, "tapé : {tape}");
+    }
+}
+
 /// **🐞 503 : une photo que la copie n'a pas pu lire reste** : ce qui se colle n'en aurait que le cadre.
 #[test]
 fn bug_503_couper_laisse_une_photo_illisible() {

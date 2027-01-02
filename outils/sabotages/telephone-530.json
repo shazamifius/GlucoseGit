@@ -172,7 +172,7 @@
  },
  {
   "nom": "Le titre de la bienvenue touche la première ligne",
-  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "fichier": "crates/glucose-desktop/src/mots_d_accueil.rs",
   "avant": "        \"# Bienvenue dans Glucose !\\n\\n\\\n         - ",
   "apres": "        \"# Bienvenue dans Glucose !\\n\\\n         - ",
   "cmd": [

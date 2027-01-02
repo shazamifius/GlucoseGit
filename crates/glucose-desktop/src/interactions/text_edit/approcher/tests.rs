@@ -298,3 +298,98 @@ fn approcher_617_le_bloc_range_pendant_qu_on_l_ecrit_de_pres() {
         assert_eq!((b.id.as_str(), b.viewport), (ici.as_str(), connue));
     }
 }
+
+/// Tant d'images, comme la boucle les fait : c'est le temps qui passe qui fait avancer un vol.
+fn images(app: &mut GlucoseApp, n: usize) {
+    let periode = Duration::from_micros(16_667);
+    app.horloge.accorder(periode);
+    let mut t = app
+        .horloge
+        .derniere_presentation()
+        .unwrap_or_else(Instant::now);
+    for _ in 0..n {
+        t += periode;
+        app.horloge.presentee(t, true);
+        app.bouger_la_camera(1_440, 900);
+    }
+}
+
+/// **On touche un autre onglet pendant que la vue s'approche, ou revient** (🐞 673) : il garde la sienne, et celui qu'on quitte retrouve
+/// celle d'avant. Le vol emportait l'onglet qu'on venait d'ouvrir, qui pouvait paraître vide.
+#[test]
+fn approcher_673_changer_d_onglet_n_emporte_pas_l_autre() {
+    let quand_et_ordre = [
+        ("en s'approchant", 6, false),
+        ("en s'approchant", 6, true),
+        ("en écrivant", 600, false),
+        ("en écrivant", 600, true),
+        ("en revenant", 6, false),
+        ("en revenant", 6, true),
+    ];
+    for (quand, combien, boucle_d_abord) in quand_et_ordre {
+        let mut app = de_loin(0.3);
+        let (un, avant) = (
+            app.store.project.active_board_id.clone(),
+            app.store.viewport(),
+        );
+        let deux = app.store.add_board("Deux");
+        let la_bas = Viewport {
+            x: -700.0,
+            y: 900.0,
+            scale: 2.0,
+        };
+        app.store.set_viewport(&deux, la_bas);
+        app.store.set_active_board_id(&un);
+        ecrire(&mut app, "un");
+        if quand == "en revenant" {
+            voler(&mut app);
+            finir(&mut app);
+        }
+        let partie = app.store.viewport();
+        images(&mut app, combien);
+        assert_ne!(app.store.viewport(), partie, "{quand} : elle vole");
+        app.commit_editing();
+        app.store.set_active_board_id(&deux);
+        // La boucle regarde la saisie avant l'image, ou après.
+        for _ in 0..5 {
+            if boucle_d_abord {
+                app.attente_de_la_saisie();
+            }
+            images(&mut app, 1);
+            app.attente_de_la_saisie();
+        }
+        assert_eq!(app.store.viewport(), la_bas, "{quand} : l'autre onglet");
+        let vue = app.store.board(&un).expect("le premier").viewport;
+        assert_eq!(vue, avant, "{quand} : celui qu'on quitte");
+    }
+}
+
+/// **Aucun vol ne part sans son tableau** : la seule porte est [`GlucoseApp::voler`].
+#[test]
+fn approcher_673_tous_les_vols_passent_par_la_meme_porte() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let (mut piles, mut dehors) = (vec![src], Vec::new());
+    while let Some(d) = piles.pop() {
+        for p in std::fs::read_dir(d)
+            .expect("lisible")
+            .flatten()
+            .map(|e| e.path())
+        {
+            let nom = p.to_string_lossy().replace('\\', "/");
+            if p.is_dir() {
+                piles.push(p);
+            } else if nom.ends_with(".rs")
+                && !nom.contains("test")
+                && !nom.ends_with("interactions/vol.rs")
+            {
+                let dit = std::fs::read_to_string(&p).expect("lisible");
+                let prod = dit.split("#[cfg(test)]").next().unwrap_or_default();
+                let seul = ["voler_vers(", "viser(", "arriver("]
+                    .iter()
+                    .any(|f| prod.contains(&format!("self.vol.{f}")));
+                dehors.extend(seul.then_some(nom));
+            }
+        }
+    }
+    assert!(dehors.is_empty(), "{dehors:?}");
+}

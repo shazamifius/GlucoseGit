@@ -187,7 +187,7 @@ impl GlucoseApp {
             }
             FocusAction::Enter { state, fit, .. } => {
                 self.focus.etat = state;
-                self.vol.voler_vers(Viewport {
+                self.voler(Viewport {
                     y: fit.y + bandeau,
                     ..fit
                 });

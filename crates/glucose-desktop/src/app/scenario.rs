@@ -109,7 +109,7 @@ impl GlucoseApp {
         if let Some((x, y, scale)) = vue_de(&geste) {
             let mut vue = self.store.viewport();
             (vue.x, vue.y, vue.scale) = (x, y, scale);
-            self.vol.voler_vers(vue);
+            self.voler(vue);
         } else if let Some(commande) = Commande::de_l_id(&geste) {
             self.executer(commande);
         }

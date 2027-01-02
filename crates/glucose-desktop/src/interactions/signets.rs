@@ -62,7 +62,7 @@ impl GlucoseApp {
                 false => format!("Signet {cle} vide -- {COMMANDE}+{cle} le pose ici"),
             });
         };
-        self.vol.voler_vers(vue);
+        self.voler(vue);
         self.sonder();
         None
     }

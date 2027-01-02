@@ -93,8 +93,8 @@ impl GlucoseApp {
 
     fn porter_la_vue(&mut self, vue: Option<Viewport>) {
         match vue {
-            Some(vue) if self.renderer.magasin.mouvement_reduit() => self.vol.arriver(vue),
-            Some(vue) => self.vol.voler_vers(vue),
+            Some(vue) if self.renderer.magasin.mouvement_reduit() => self.voler_d_un_coup(vue),
+            Some(vue) => self.voler(vue),
             None => {}
         }
     }

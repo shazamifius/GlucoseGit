@@ -88,8 +88,10 @@ fn secousse_minimale(x: f64) -> f64 {
 /// donc gratuit et sans discontinuité — c'est exactement ce que demande une minimap qu'on
 /// maintient. Pour **partir**, il s'y ajoute le chemin, tracé au premier pas depuis la vue
 /// d'alors, et le temps déjà passé dessus.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Vol {
+    /// **Le tableau où l'on vole** (🐞 673) : sa destination n'a de sens que là.
+    tableau: Option<String>,
     cible: Option<Viewport>,
     depart: Option<Depart>,
     /// Une boîte du monde sur laquelle poser la vue dès que l'écran sera connu — une carte
@@ -105,6 +107,36 @@ pub struct Vol {
 struct Depart {
     chemin: Option<Chemin>,
     ecoule: f64,
+}
+
+impl crate::app::GlucoseApp {
+    /// **Part vers cette vue du tableau actif.** La porte de tous les vols : un vol appartient à son tableau.
+    pub(crate) fn voler(&mut self, cible: Viewport) {
+        self.arriver_ailleurs();
+        self.vol.voler_vers(cible);
+        self.vol.tableau = Some(self.store.project.active_board_id.clone());
+    }
+
+    /// Y arrive, sans voler : le système demande moins de mouvement.
+    pub(crate) fn voler_d_un_coup(&mut self, cible: Viewport) {
+        self.voler(cible);
+        self.vol.arriver(cible);
+    }
+
+    /// **On a changé de tableau en plein vol** : il arrive chez lui, d'un coup, et celui qu'on regarde ne bouge pas. Il l'emportait, et
+    /// le montrait vide (🐞 673). Rend si c'était le cas.
+    pub(crate) fn arriver_ailleurs(&mut self) -> bool {
+        let ici = &self.store.project.active_board_id;
+        let Some(la) = self.vol.tableau.take_if(|t| t != ici) else {
+            return false;
+        };
+        if let Some(cible) = self.vol.cible {
+            self.store.set_viewport(&la, cible);
+        }
+        self.vol.poser();
+        self.vol.parti = false;
+        true
+    }
 }
 
 impl Vol {
@@ -381,7 +413,7 @@ impl crate::app::GlucoseApp {
             return false;
         };
         let (ecran, bandeau) = self.ecran_du_vol();
-        self.vol.voler_vers(vue_sur(boite, ecran, bandeau));
+        self.voler(vue_sur(boite, ecran, bandeau));
         self.sonder();
         true
     }
@@ -417,7 +449,7 @@ impl crate::app::GlucoseApp {
             return;
         }
         let vers = vue_a(boite, vue.scale, ecran, bandeau);
-        self.vol.voler_vers(vers);
+        self.voler(vers);
         self.sonder();
     }
 
@@ -442,11 +474,14 @@ impl crate::app::GlucoseApp {
         };
         let scale = tableau.viewport.scale;
         let utile = (ecran.height - bandeau).max(1.0);
-        self.vol.viser(Viewport {
+        let vers = Viewport {
             scale,
             x: ecran.width / 2.0 - monde.0 * scale,
             y: bandeau + utile / 2.0 - monde.1 * scale,
-        });
+        };
+        self.arriver_ailleurs();
+        self.vol.viser(vers);
+        self.vol.tableau = Some(self.store.project.active_board_id.clone());
         self.sonder();
     }
 }

@@ -66,6 +66,7 @@ pub mod icons;
 pub mod interactions;
 pub mod memoire;
 pub mod mise_a_jour;
+pub(crate) mod mots_d_accueil;
 pub mod params;
 pub mod parente;
 pub mod perception;
