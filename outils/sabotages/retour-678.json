@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "678 — le document part au milieu du geste",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            if self.store.in_live_edit() {\n                retour.a_redonner = Some(n);",
+  "apres": "            if self.store.in_live_edit() && n > 9 {\n                retour.a_redonner = Some(n);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_678"
+  ]
+ },
+ {
+  "nom": "678 — le lâcher ne redonne rien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir/annonce.rs",
+  "avant": "            return self.redonner_au_lacher();",
+  "apres": "            return;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_678"
+  ]
+ }
+]

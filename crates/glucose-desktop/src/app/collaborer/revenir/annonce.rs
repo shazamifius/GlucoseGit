@@ -104,7 +104,7 @@ impl GlucoseApp {
     /// un geste ouvert la réveille en se fermant.
     pub(in crate::app::collaborer) fn revenir_une_fois_annonce(&mut self) {
         let Some(n) = self.attentes.annonce.as_ref().map(|a| a.n) else {
-            return;
+            return self.redonner_au_lacher();
         };
         let reveil = self.lancement.reveil.clone();
         let partage = self.lancement.agents.partage.as_mut();
