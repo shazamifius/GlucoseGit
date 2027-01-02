@@ -12,8 +12,8 @@
 //!
 //! # À quoi une saisie s'accroche — sans horloge
 //!
-//! Pendant qu'on tape, rien d'autre ne change le document : seule la validation y écrit, et
-//! c'est un geste. Une saisie porte donc la somme de la chaîne **juste après le dernier
+//! La validation est un geste. Un autre peut en faire un entre-temps, dans un document partagé : ce qui est tapé se raccroche alors
+//! après lui (🐞 620, fiche 759). Une saisie porte donc la somme de la chaîne **juste après le dernier
 //! geste** qu'elle a vu ([`super::Ouvert::dernier_geste`]). Au retour, elle ne vaut que si le
 //! document n'a pas connu de geste depuis : sinon, c'est que sa validation est déjà écrite.
 //! Les autres entrées — une image scellée, une vue, un jalon — ne changent pas ce qu'on

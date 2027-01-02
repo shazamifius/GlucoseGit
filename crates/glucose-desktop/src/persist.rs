@@ -91,11 +91,17 @@ pub fn now_millis() -> i64 {
         .unwrap_or(0)
 }
 
-/// Impose l'extension `.glucose` à un chemin choisi dans un dialogue.
+/// Ajoute l'extension `.glucose` à un chemin choisi dans un dialogue, s'il ne l'a pas. **Elle s'ajoute, elle ne remplace rien** : ce qui
+/// suit un point est souvent dans le nom. « Budget v1.2 » devenait « Budget v1 », sans un mot (fiche 759).
 pub fn with_glucose_extension(path: PathBuf) -> PathBuf {
     match path.extension().and_then(|e| e.to_str()) {
         Some(ext) if ext.eq_ignore_ascii_case(FILE_EXTENSION) => path,
-        _ => path.with_extension(FILE_EXTENSION),
+        _ => {
+            let mut entier = path.into_os_string();
+            entier.push(".");
+            entier.push(FILE_EXTENSION);
+            entier.into()
+        }
     }
 }
 
@@ -244,8 +250,12 @@ mod tests {
         );
         assert_eq!(
             with_glucose_extension(PathBuf::from("C:/travail/carnet.txt")),
-            PathBuf::from("C:/travail/carnet.glucose")
+            PathBuf::from("C:/travail/carnet.txt.glucose")
         );
+        for nom in ["Budget v1.2", "Réunion 12.05.2027"] {
+            let garde = with_glucose_extension(PathBuf::from(nom));
+            assert_eq!(garde, PathBuf::from(format!("{nom}.glucose")));
+        }
     }
 
     #[test]

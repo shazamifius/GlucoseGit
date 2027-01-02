@@ -331,6 +331,8 @@ impl GlucoseApp {
     /// Fait de l'état après `k` gestes l'état présent — par un geste annulable. Si d'autres y perdraient ce que l'écran n'a pas dit,
     /// rien ne se fait : il le dit (🐞 420).
     pub fn restaurer_le_geste(&mut self, k: usize) {
+        // Ce qu'on tapait entre au document d'abord : restauré, son bloc n'y est plus, et ces mots n'étaient nulle part (fiche 759).
+        self.commit_editing();
         if !self.la_perte_est_annoncee(k) {
             return;
         }

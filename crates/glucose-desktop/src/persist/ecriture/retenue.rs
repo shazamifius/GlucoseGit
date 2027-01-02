@@ -98,6 +98,11 @@ impl Ecriture {
         for (sujets, texte) in r.notes {
             self.rectifier(Some(rang), (&sujets, &texte), r.instant);
         }
+        self.raccrocher_la_frappe();
+    }
+
+    /// Ce qui est tapé tient maintenant au dernier geste écrit.
+    pub(super) fn raccrocher_la_frappe(&self) {
         if self.saisie.is_some() {
             self.scribe.envoyer(Ordre::Saisie(self.saisie.clone()));
         }
