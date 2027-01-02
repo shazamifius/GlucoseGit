@@ -35,8 +35,8 @@
   {
     "nom": "460 — le jour cède à une compilation",
     "fichier": "outils/borne.sh",
-    "avant": "*saboter.py*) cede='nuit\\.py jouer $' ;;",
-    "apres": "*saboter.py*) ;;",
+    "avant": "[ -n \"$partage\" ] && cede=",
+    "apres": "false && cede=",
     "cmd": [
       "bash",
       "-c",
@@ -46,8 +46,8 @@
   {
     "nom": "460 — un banc laisse jouer le jour",
     "fichier": "outils/borne.sh",
-    "avant": "*bench*|*banc*|*singe*) ;;\n",
-    "apres": "",
+    "avant": "    *bench*|*banc*|*singe*|*mesure*|*pilote*",
+    "apres": "    *bench*|*singe*|*mesure*|*pilote*",
     "cmd": [
       "bash",
       "-c",
@@ -57,8 +57,8 @@
   {
     "nom": "460 — la nuit ne cède plus à une compilation",
     "fichier": "outils/borne.sh",
-    "avant": "cede='nuit\\.py jouer $' ;;",
-    "apres": "cede='rien' ;;",
+    "avant": "&& cede='nuit\\.py jouer $'",
+    "apres": "&& cede='rien'",
     "cmd": [
       "bash",
       "-c",
@@ -68,8 +68,8 @@
   {
     "nom": "460 — la suite laisse jouer le jour",
     "fichier": "outils/borne.sh",
-    "avant": "cede='nuit\\.py jouer'\ncase",
-    "apres": "cede='nuit\\.py jouer $'\ncase",
+    "avant": "cede='nuit\\.py jouer'\n[",
+    "apres": "cede='nuit\\.py jouer $'\n[",
     "cmd": [
       "bash",
       "-c",
