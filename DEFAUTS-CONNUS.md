@@ -61,8 +61,9 @@ Chacun s'explique plus bas, avec le reste.
   ou « Rétablir » le rend tout de suite ; un document jeté se reprend parmi les documents jetés.
 - **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
   avec elle.
-  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à
-  gauche, puis « Garder mes documents hors de Glucose… ».
+  *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : la flèche au bord
+  gauche, puis « Réglages » (dans l'interface neuve : le nom du document, puis « Réglages »), puis « Garder mes documents hors de
+  Glucose… ».
 - **Un texte effacé reste dans le fichier.** L'histoire du document le garde, pour `Ctrl+Z` et la Time Machine. Qui
   reçoit votre fichier `.glucose` peut donc relire ce que vous aviez effacé.
   *En attendant* : donnez une image (`Ctrl+E`, un nom en `.png`), ou copiez ce que vous voulez donner dans un document neuf
