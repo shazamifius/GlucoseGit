@@ -20,6 +20,10 @@ impl GlucoseApp {
             .as_ref()
             .map(|cp| match cp.lien.etat() {
                 _ if !cp.code.peut_ecrire() => Synchro::Regarde,
+                // Refusé, rien ne partira plus par ce code : « au retour du lien » serait faux (fiche 759).
+                EtatDuLien::Hors(raison) if crate::salle::lien::dit_refuse(&raison) => {
+                    Synchro::Dehors
+                }
                 EtatDuLien::Hors(_) => Synchro::Coupee(attente),
                 EtatDuLien::Relie if !cp.entree.attend() => Synchro::Reliee,
                 _ => Synchro::EnRoute,

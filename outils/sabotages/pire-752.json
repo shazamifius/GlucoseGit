@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "752 — la pire image ne dit plus où son temps est passé",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "                self.etapes_de_la_pire((maintenant, geste), noms, us);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pire_752"
+  ]
+ }
+]

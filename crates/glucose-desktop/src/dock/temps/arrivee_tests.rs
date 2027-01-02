@@ -36,3 +36,13 @@ fn arrivee_1_un_geste_d_avant_ne_dit_pas_une_fausse_heure() {
         ("il y a 51 s".into(), "Geste 1 · par toi".into())
     );
 }
+
+/// **L'histoire ne se relit plus**, le disque plein, pendant qu'on regarde le passé : le panneau se dessine (fiche 759).
+#[test]
+fn relecture_759_une_histoire_perdue_ne_fait_pas_tomber() {
+    let u = TempsUi {
+        regarde: Some(2),
+        ..TempsUi::default()
+    };
+    assert_eq!(u.de_quand(), "geste 2");
+}

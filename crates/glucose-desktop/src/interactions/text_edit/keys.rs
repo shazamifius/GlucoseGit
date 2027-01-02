@@ -147,7 +147,7 @@ impl Command {
     }
 }
 
-/// La frappe sort-elle de la saisie : une commande de fichier (`Ctrl+S`, `Ctrl+Maj+S`, `Ctrl+O`,
+/// La frappe sort-elle de la saisie : une commande de fichier (`Ctrl+S`, `Ctrl+Maj+S`, `Ctrl+N`, `Ctrl+O`,
 /// `Ctrl+E`), la recherche (`Ctrl+F`) ou la palette (`Ctrl+Maj+P`) ?
 ///
 /// Une session d'édition avale TOUTES les touches — c'est ce qui permet de taper `s` dans une
@@ -160,12 +160,15 @@ pub fn sort_de_la_saisie(modifiers: &ModifiersState, key: &Key) -> bool {
     }
     // `Ctrl+E` est ici pour la meme raison que `Ctrl+S` : exporter un texte encore en cours
     // de frappe exporterait la version d'avant la phrase qu'on vient de taper.
+    // `Ctrl+N` : avalé, rien ne disait pourquoi le document neuf ne venait pas (fiche 743).
     // `Ctrl+F` : avalé, la suite tapée « pour chercher » s'écrivait dans le nœud.
     let Key::Character(c) = key else {
         return false;
     };
-    matches!(c.as_str(), "s" | "S" | "o" | "O" | "e" | "E" | "f" | "F")
-        || (modifiers.shift_key() && matches!(c.as_str(), "p" | "P"))
+    matches!(
+        c.as_str(),
+        "s" | "S" | "n" | "N" | "o" | "O" | "e" | "E" | "f" | "F"
+    ) || (modifiers.shift_key() && matches!(c.as_str(), "p" | "P"))
 }
 
 impl GlucoseApp {

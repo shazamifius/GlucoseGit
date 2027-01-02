@@ -11,6 +11,7 @@
 use super::arbre::{Arbre, Sorte};
 use super::Savoir;
 use crate::geometry::{ARRONDI, RIEN};
+pub(super) use crate::layout::reunis::Reunis;
 use crate::types::{Annotation, Board};
 use std::collections::{HashMap, HashSet};
 
@@ -27,29 +28,6 @@ struct Lien {
     /// Elle dit autre chose que « réponse ».
     autre_mot: bool,
     reponse: bool,
-}
-
-/// Des ensembles qui se réunissent.
-pub(super) struct Reunis(Vec<usize>);
-
-impl Reunis {
-    pub(super) fn de(n: usize) -> Self {
-        Self((0..n).collect())
-    }
-
-    pub(super) fn tete(&mut self, mut i: usize) -> usize {
-        while self.0[i] != i {
-            self.0[i] = self.0[self.0[i]];
-            i = self.0[i];
-        }
-        i
-    }
-
-    pub(super) fn joindre(&mut self, a: usize, b: usize) {
-        let (a, b) = (self.tete(a), self.tete(b));
-        // Le plus petit rang mène : le même résultat, quel que soit l'ordre des flèches.
-        self.0[a.max(b)] = a.min(b);
-    }
 }
 
 /// Les fils du tableau, chacun dans l'ordre où il se lit. `mains` : qui a écrit chaque texte ; un texte qu'elle ne nomme pas

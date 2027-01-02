@@ -278,7 +278,6 @@ preset.enregistrer : son nom ou sa touche
 quoi-de-neuf : son nom ou sa touche
 raccourci.changer : son nom ou sa touche
 raccourcis.retablir : son nom ou sa touche
-ranger : menu caché
 relation.aucune : son nom ou sa touche
 remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché
@@ -392,7 +391,6 @@ preset.enregistrer : son nom ou sa touche
 quoi-de-neuf : son nom ou sa touche
 raccourci.changer : son nom ou sa touche
 raccourcis.retablir : son nom ou sa touche
-ranger : menu caché
 relation.aucune : son nom ou sa touche
 remplacer-par-l-image : menu caché
 renommer-le-dossier : menu caché

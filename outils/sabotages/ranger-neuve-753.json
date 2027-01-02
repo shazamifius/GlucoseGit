@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "610 — « Ranger » quitte le panneau de l'interface neuve",
+  "fichier": "crates/glucose-desktop/src/ui/neuve/panneau.rs",
+  "avant": "        celui_ci.insert(1, ranger);\n",
+  "apres": "        drop(ranger);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chemins"
+  ]
+ }
+]

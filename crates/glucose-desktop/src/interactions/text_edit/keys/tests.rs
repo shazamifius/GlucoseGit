@@ -141,6 +141,8 @@ fn test_file_commands_escape_a_text_session() {
     let ctrl = ModifiersState::CONTROL;
     assert!(sort_de_la_saisie(&ctrl, &touche("s")));
     assert!(sort_de_la_saisie(&ctrl, &touche("O")));
+    assert!(sort_de_la_saisie(&ctrl, &touche("n")));
+    assert!(!sort_de_la_saisie(&AUCUN, &touche("n")));
     assert!(!sort_de_la_saisie(&AUCUN, &touche("s")));
     assert!(!sort_de_la_saisie(&ctrl, &touche("a")));
 }
@@ -477,4 +479,23 @@ fn neuve_556_un_ctrl_z_ne_prend_que_ce_qu_on_a_ecrit_la() {
         app.apply_text_command(Command::Redo, false);
         assert_eq!(tampon(&app), deux, "{nom} : les deux reviennent");
     }
+}
+
+/// **Écrire, puis `Ctrl+N`** (fiche 743) : la phrase est gardée, et la question vient. La saisie l'avalait sans un mot.
+#[test]
+fn saisie_743_ctrl_n_sort_de_la_saisie_et_demande() {
+    let mut app = crate::app::GlucoseApp::new();
+    let tableau = app.store.project.active_board_id.clone();
+    let carte = glucose_core::types::Annotation::text("c", 0.0, 0.0, "");
+    app.store.add_annotation(&tableau, carte);
+    app.start_text_edit("c".into(), String::new());
+    assert!(app.saisie_prend(&touche("x"), true, Some("x")));
+    app.modifiers = ModifiersState::CONTROL;
+    assert!(!app.saisie_prend(&touche("n"), true, None), "elle descend");
+    assert!(app.editing_session.is_none());
+    let ecrit = app.store.project.annotation(&tableau, "c");
+    assert_eq!(ecrit.and_then(|a| a.own_text()).as_deref(), Some("x"));
+    app.handle_shortcut_input(&touche("n"), winit::event::ElementState::Pressed);
+    let (q, _) = app.ui.question.as_ref().expect("la question");
+    assert_eq!(q.titre, "Créer un nouveau document ?");
 }

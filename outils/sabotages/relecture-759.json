@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "759 — le geste d'un autre efface ce qu'on tape",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "        } else if self.tenue.gestes > deja {",
+  "apres": "        } else if self.tenue.gestes > deja + 1_000 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relecture_759"
+  ]
+ },
+ {
+  "nom": "759 — un nom perd ce qui suit son point",
+  "fichier": "crates/glucose-desktop/src/persist.rs",
+  "avant": "            entier.into()\n",
+  "apres": "            PathBuf::from(entier).with_extension(\"\").with_extension(FILE_EXTENSION)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_extension_is_forced"
+  ]
+ },
+ {
+  "nom": "759 — accès retiré, tout partirait au retour du lien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/temoin.rs",
+  "avant": "if crate::salle::lien::dit_refuse(&raison) =>",
+  "apres": "if false && crate::salle::lien::dit_refuse(&raison) =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "synchro_le_temoin"
+  ]
+ },
+ {
+  "nom": "759 — un jalon emporte ce qu'on tapait",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "étaient nulle part (fiche 759).\n        self.commit_editing();\n",
+  "apres": "étaient nulle part (fiche 759).\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relecture_759"
+  ]
+ },
+ {
+  "nom": "759 — le passé regardé, l'histoire perdue : tout tombe",
+  "fichier": "crates/glucose-desktop/src/dock/temps/arrivee.rs",
+  "avant": "k => (self.gestes.get(k - 1))",
+  "apres": "k => Some(&self.gestes[k - 1])",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "relecture_759"
+  ]
+ }
+]

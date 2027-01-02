@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "613 — loin, on écrit toujours à l'aveugle",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "        if let Some(cible) = cible {\n            self.y_aller(cible);",
+  "apres": "        if let Some(cible) = cible.filter(|_| false) {\n            self.y_aller(cible);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — lisible, la vue bouge quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "ici.scale / densite >= LISIBLE",
+  "apres": "ici.scale / densite >= 10.0 * LISIBLE",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — fini, elle reste là",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "            self.y_aller(a.avant);",
+  "apres": "            self.vol.poser();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — la main l'a bougée, et elle revient quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "a.tableau == *tableau && a.posee == ici",
+  "apres": "a.tableau == *tableau && (a.posee.x - ici.x).abs() < 2.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — elle repart sous un second clic",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "const DOUBLE_CLIC: Duration = Duration::from_millis(400);",
+  "apres": "const DOUBLE_CLIC: Duration = Duration::ZERO;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — le second texte prend la vue du premier pour la sienne",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "            (Some(a), _) => a.avant,",
+  "apres": "            (Some(a), _) => a.posee,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — la vue part sous le doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "if self.text_drag.is_some() || self.au_doigt() || self",
+  "apres": "if self.text_drag.is_some() || self",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — taper lui fait perdre le retour",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "                a.posee = ici;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — le mot d'une flèche reste minuscule",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
+  "avant": "        let (x, y) = arrow::milieu_du_trace(&morceaux)?;",
+  "apres": "        let (x, y) = arrow::milieu_du_trace(&morceaux).filter(|_| false)?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ },
+ {
+  "nom": "613 — le bloc touche le clavier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+  "avant": "if self.la_vue_est_a_nous() { air } else { 0.0 }",
+  "apres": "if self.la_vue_est_a_nous() { 0.0 } else { 0.0 }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "approcher_613"
+  ]
+ }
+]

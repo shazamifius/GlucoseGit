@@ -30,10 +30,15 @@
 //! pas un fil qui s'arrête : il prend tout ce que les autres laissent, et Windows relève
 //! lui-même un fil qui attend depuis quatre secondes.
 //!
-//! # Ailleurs que sous Windows
+//! # Linux et Android
 //!
-//! Rien, pour l'instant : l'application ne tourne que sous Windows (fiche 36, phase 9). Linux
-//! demandera `setpriority` sur le fil, macOS une classe de service `utility`.
+//! La priorité y est à chaque fil (`setpriority` sur soi) : dix crans sous celle de l'application. À un fil qui cède ainsi, le
+//! noyau laisse un dixième du cœur qu'il dispute au fil qui dessine.
+//!
+//! **Le gain n'y est pas mesuré.** Sous Linux, `bench_ceder` donne la même image avec et sans (4,9 ms en médiane, sur huit
+//! cœurs), et autant de décodages finis : l'ordonnanceur de Linux sert déjà vite un fil qui se réveille. C'est ce que
+//! l'atelier promettait, tenu partout ; le gel d'un téléphone à l'ouverture a sans doute une autre cause (fiche 752). Sous
+//! macOS, rien encore : ce sera une classe de service, `utility`.
 
 /// Fait céder le fil courant au fil qui dessine — et aux autres applications. À appeler au
 /// début d'un fil qui travaille pour plus tard : un ouvrier de l'atelier.
@@ -76,7 +81,33 @@ mod natif {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod natif {
+    /// Le poids d'un fil baisse d'un cinquième par cran : à dix, il pèse un dixième. C'est le cran qu'Android donne au travail
+    /// de fond.
+    const CRANS: i32 = 10;
+
+    /// La priorité d'un fil, zéro étant le fil courant ; celle du processus est celle de son premier fil.
+    fn politesse(fil: libc::id_t) -> i32 {
+        // SAFETY: ne fait que lire ; un fil inconnu rend -1, et rien n'est écrit chez nous.
+        unsafe { libc::getpriority(libc::PRIO_PROCESS, fil) }
+    }
+
+    fn du_processus() -> i32 {
+        politesse(std::process::id())
+    }
+
+    pub fn ceder() {
+        // SAFETY: trois nombres, et le fil courant seul. Un refus le laisse à sa priorité : il travaille, simplement sans céder.
+        let _ = unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, du_processus() + CRANS) };
+    }
+
+    pub fn cede() -> Option<bool> {
+        Some(politesse(0) > du_processus())
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
 mod natif {
     pub fn ceder() {}
 
@@ -98,7 +129,7 @@ mod tests {
         })
         .join()
         .expect("le fil d'épreuve");
-        if cfg!(windows) {
+        if cfg!(any(windows, target_os = "linux", target_os = "android")) {
             assert_eq!(avant, Some(false), "un fil neuf ne cède pas");
             assert_eq!(apres, Some(true));
         }

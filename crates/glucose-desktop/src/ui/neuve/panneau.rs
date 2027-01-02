@@ -140,6 +140,12 @@ fn du_document(store: &Store, ui: &UiState) -> Vec<Groupe> {
             "Le revoir comme il était avant.",
         ),
     ];
+    // Là où la commande s'applique : un tableau vide n'a rien à ranger.
+    if store.a_mettre_en_ordre().is_some() {
+        let phrase = "Rapproche ce qui est loin. Annuler rend tout.";
+        let ranger = ligne(MenuAction::Ranger, IconType::Ranger, "Ranger", phrase);
+        celui_ci.insert(1, ranger);
+    }
     if ui.se_jette {
         let phrase = match ui.documents_ranges {
             true => "Il va parmi les jetés ; on peut le reprendre.",

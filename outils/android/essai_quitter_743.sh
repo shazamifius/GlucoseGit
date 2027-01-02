@@ -15,8 +15,9 @@ juge() { if [ "$1" = oui ]; then echo "OUI  $2"; else echo "NON  $2"; faux=1; fi
 attendre() { for _ in $(seq 30); do "$@" && { echo oui; return; }; sleep 0.5; done; echo non; }
 la() { sh_ "ls '$1' 2>/dev/null" | grep -q .; }
 combien() { sh_ "ls $F/$1 2>/dev/null" | grep -c '\.glucose$'; }
-# Les raccourcis du bureau marchent au téléphone, et ne dépendent pas de la place du menu.
-ecrire() { sh_ input keyevent 48; sleep 0.5; sh_ input tap 300 1300; sleep 2; sh_ input text "$1"; sleep 1.5; }
+# Les raccourcis du bureau marchent au téléphone, et ne dépendent pas de la place du menu. Retour, puis un toucher dans le vide,
+# referme la saisie.
+ecrire() { sh_ input keyevent 48; sleep 0.5; sh_ input tap 300 1300; sleep 2; sh_ input text "$1"; sleep 1.5; sh_ input keyevent 4; sleep 1; sh_ input tap 540 2000; sleep 1; }
 nouveau() { sh_ input keycombination 113 42; sleep 2; T capture "$D/$1.png"; sh_ input keyevent 66; sleep 2; }
 
 T adb root > /dev/null 2>&1; sleep 2; T adb wait-for-device
@@ -31,6 +32,7 @@ sh_ input keycombination 113 43; sleep 2; T capture "$D/liste.png"
 sh_ input keyevent 66; sleep 3; T capture "$D/rouvert.png"
 sh_ am force-stop $A; sleep 1; sh_ am start -n $A/.MainActivity > /dev/null; sleep 6; T capture "$D/relance.png"
 juge "$([ "$(combien documents)" = 1 ] && echo oui || echo non)" "rouvert et relancé : un seul document"
-juge "$(sh_ "grep -l maliste $F/documents/maliste.glucose" | grep -q . && echo oui || echo non)" "et son mot y est"
+# Le fichier garde ce qui a changé : la fin du mot est celle de « Nouveau texte ».
+juge "$(sh_ "grep -l malis $F/documents/maliste.glucose" | grep -q . && echo oui || echo non)" "et son mot y est"
 T adb logcat -d -s Glucose | grep -i panic && faux=1
 exit $faux

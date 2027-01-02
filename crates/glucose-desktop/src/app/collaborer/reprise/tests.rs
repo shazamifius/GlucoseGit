@@ -693,6 +693,14 @@ fn synchro_le_temoin_dit_le_lien_et_ce_qui_attend() {
     image_suivante(&mut app);
     app.suivre_le_canevas_partage();
     assert_eq!(app.ui.synchro, Some(Synchro::Coupee(1)));
+    // **L'accès retiré** : le relais refuse, et rien ne partira « au retour du lien ».
+    let refus = "le serveur refuse l'ouverture : HTTP/1.1 403 Forbidden";
+    let cp = app.lancement.agents.partage.as_ref().expect("partagé");
+    cp.lien.poser_l_etat(EtatDuLien::Hors(refus.into()));
+    app.suivre_le_canevas_partage();
+    assert_eq!(app.ui.synchro, Some(Synchro::Dehors));
+    let phrase = crate::ui::bande::phrase_du_temoin(Synchro::Dehors, "");
+    assert!(!phrase.contains("partira"), "{phrase}");
     app.repondre_a_collaborer(crate::app::collaborer::QUITTER);
     let dit = app.ui.toast_message().expect("rien à l'écran");
     assert!(dit.starts_with("Partage quitté"), "{dit}");

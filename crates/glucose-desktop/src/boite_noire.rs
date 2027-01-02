@@ -61,6 +61,9 @@ enum Ordre {
     Guetter,
 }
 
+/// Au-delà d'un dixième de seconde, l'écran ne répond plus à la main : il est figé.
+const UN_GEL: u32 = 100_000;
+
 /// La boîte noire d'une session.
 pub struct BoiteNoire {
     vers: Option<Sender<Ordre>>,
@@ -261,6 +264,28 @@ impl BoiteNoire {
                 duree_us,
                 geste: geste.nom(),
             });
+            if duree_us >= UN_GEL {
+                self.etapes_de_la_pire((maintenant, geste), noms, us);
+            }
+        }
+    }
+
+    /// **Ce que la pire image a fait de son temps** (fiche 752), au même instant qu'elle : ses propres étapes, et non celles de tout
+    /// l'épisode, où chacune prend sa pire à une image différente. Ce qui dure moins d'une milliseconde se tait.
+    fn etapes_de_la_pire(
+        &self,
+        (instant_ms, geste): (u64, Geste),
+        noms: &[&'static str],
+        us: &[u32],
+    ) {
+        for (nom, us) in noms.iter().zip(us).filter(|(_, us)| **us >= 1_000) {
+            self.envoyer(Enregistrement::Poste(enregistrement::Poste {
+                instant_ms,
+                geste: geste.nom(),
+                nom,
+                median_us: *us,
+                p99_us: *us,
+            }));
         }
     }
 

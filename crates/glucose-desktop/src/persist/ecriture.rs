@@ -241,6 +241,7 @@ impl Ecriture {
         en_saisie: bool,
     ) -> Vec<usize> {
         let disque = tableaux_du_disque(projet);
+        let deja = self.tenue.gestes;
         let mut rangs = Vec::with_capacity(ecrits.len());
         let mut suite = Vec::new();
         for ecrit in ecrits {
@@ -263,6 +264,10 @@ impl Ecriture {
         self.scribe.envoyer_la_suite(suite);
         if !en_saisie {
             self.liberer();
+        } else if self.tenue.gestes > deja {
+            // **Un autre a fait un geste pendant qu'on tape** : ce qui est tapé se raccroche après lui. Tenu au geste d'avant, il
+            // passait pour validé, et la réouverture l'effaçait sans un mot (fiche 759).
+            self.raccrocher_la_frappe();
         }
         rangs
     }

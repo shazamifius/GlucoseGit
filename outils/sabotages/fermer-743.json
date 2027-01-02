@@ -508,5 +508,20 @@
    "--",
    "rejoint_743"
   ]
+ },
+ {
+  "nom": "743 — pendant la saisie, Ctrl+N ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "\"s\" | \"S\" | \"n\" | \"N\" | \"o\"",
+  "apres": "\"s\" | \"S\" | \"o\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saisie_743"
+  ]
  }
 ]
