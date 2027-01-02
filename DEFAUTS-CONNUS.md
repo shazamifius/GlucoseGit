@@ -28,6 +28,32 @@ Chacun s'explique plus bas, avec le reste.
 
 ## Ce qui peut perdre un texte, ou le montrer
 
+- **Ce que vous êtes en train d'écrire peut se perdre, dans deux cas.** Dans un document partagé, si Glucose s'arrête net (un
+  plantage, une coupure de courant, Android qui le ferme) après qu'un autre a changé quelque chose pendant que vous écriviez. Et
+  dans la Time Machine, si vous cliquez « Restaurer » sur un moment d'avant le bloc où vous écrivez encore.
+  *En attendant* : quand vous avez fini d'écrire, et toujours avant « Restaurer », touchez à côté du bloc. Vos mots sont
+  alors dans le document.
+- **Dupliquer une membrane qui a un rideau (`Ctrl+D`) ne duplique pas son rideau.** Les deux membranes montrent le même : effacer
+  ce qu'il porte dans la copie l'efface aussi dans l'original.
+  *En attendant* : copiez et collez la membrane (`Ctrl+C`, `Ctrl+V`). Si c'est arrivé, `Ctrl+Z` le rend.
+- **Dans un document partagé, `Ctrl+Z` peut retirer les mots d'un autre.** S'il a écrit dans le bloc que vous veniez de changer,
+  annuler votre changement emporte aussi le sien. Ses mots restent dans la Time Machine (`Ctrl+H`).
+  *En attendant* : si un autre y a écrit après vous, corrigez à la main au lieu d'annuler.
+- **« Limiter le lien », sans réseau, dit que c'est fait alors que ça ne l'est pas.** Si vous fermez Glucose avant que le réseau
+  revienne, le lien reste ouvert à ceux qui l'ont.
+  *En attendant* : limitez-le quand Glucose est relié. Si vous l'avez fait sans réseau, refaites-le une fois relié.
+- **Un document partagé que vous déplacez hors de Glucose sort du partage sans le dire.** « Partager » affiche alors que
+  personne d'autre ne le voit : ceux à qui vous l'aviez partagé en gardent pourtant leur exemplaire, et le partage continue sans
+  vous. Ce que vous écrivez ensuite ne leur arrive plus.
+  *En attendant* : laissez un document partagé là où il est. Pour arrêter de le partager, faites-le dans « Partager » avant.
+- **Sur un ordinateur, le code pour écrire peut être copié à la place de celui pour regarder.** Dans « Partager », les lignes
+  descendent quand quelqu'un arrive, juste sous la souris.
+  *En attendant* : relisez la ligne que vous venez de copier avant de l'envoyer.
+- **Au téléphone, trois gestes peuvent effacer sans qu'on l'ait voulu.** Glisser en partant de « Supprimer » ou de « Jeter ce
+  document » agit dès que le doigt se pose. Toucher à deux doigts juste après avoir écrit peut défaire tout le texte. Et un bloc
+  choisi juste après une case de storyboard : « Supprimer » retire la case, et sa description.
+  *En attendant* : touchez à côté du bloc après avoir écrit, et faites glisser la page depuis le vide. Si c'est arrivé, « Annuler »
+  ou « Rétablir » le rend tout de suite ; un document jeté se reprend parmi les documents jetés.
 - **Au téléphone, désinstaller Glucose efface vos documents.** Ils vivent dans l'application, et Android les retire
   avec elle.
   *En attendant* : installez une version neuve par-dessus l'ancienne. Avant de désinstaller : « Glucose », en haut à

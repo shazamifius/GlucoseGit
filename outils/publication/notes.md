@@ -2,7 +2,7 @@
 
 **Quel fichier prendre ?** Windows : `setup.exe`. Mac : `mac.zip`. Android : `android.apk`. Linux : `AppImage` partout, ou `.deb` pour Debian et Ubuntu, `.rpm` pour Fedora. Les autres, dont les `.sig`, servent à Glucose lui-même : ne les téléchargez pas.
 
-**Ce qui change depuis la 2.0.4-beta.57** — l'on voit qui a accès à un document ; un document se jette et se reprend ; Glucose pèse moins, au téléphone surtout ; et un document qui le fait tomber ne l'empêche plus de s'ouvrir.
+**Ce qui change depuis la 2.0.4-beta.58** — l'on voit qui a accès à un document ; un document se jette et se reprend ; Glucose pèse moins, au téléphone surtout ; et un document qui le fait tomber ne l'empêche plus de s'ouvrir.
 
 **Vos documents**
 * **« Partager » dit qui voit le document** : une ligne par personne, présente ou non ; les IA et les programmes qui peuvent le lire ; et, si vous avez quitté le partage, que les autres, eux, y sont encore.
