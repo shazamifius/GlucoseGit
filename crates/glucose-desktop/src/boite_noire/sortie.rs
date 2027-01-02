@@ -195,6 +195,7 @@ mod tests {
     #[test]
     fn test_sortie_1_une_session_tuee_faute_de_memoire_le_dit() {
         let d = crate::epreuve::Dossier::nouveau("sortie-memoire");
+        crate::telemetrie::accord::Accord::donner(&d);
         let (_, sa_mort) = session_tuee(&d, MEMOIRE_BASSE, 100);
         let (seconde, precedente) =
             super::super::BoiteNoire::ouvrir_avec(&d, |_| Vec::new(), move || vec![sa_mort])

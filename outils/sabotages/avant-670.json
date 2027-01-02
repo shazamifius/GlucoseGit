@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "670 — la session d'avant se raconte sans accord",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": ".filter(|p| accord.couvre_depuis(p.debut_ms))",
+  "apres": ".filter(|p| accord.couvre_depuis(p.debut_ms) || p.debut_ms > 0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_670"
+  ]
+ },
+ {
+  "nom": "670 — sous un « oui », la session d'avant ne se raconte plus",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": ".filter(|p| accord.couvre_depuis(p.debut_ms))",
+  "apres": ".filter(|p| accord.couvre_depuis(p.debut_ms) && p.debut_ms == 0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_670"
+  ]
+ }
+]

@@ -51,7 +51,7 @@ type « debut » — Glucose s'ouvre (la première ligne de chaque fichier)
   architecture             le type de processeur                               x86_64
   demarrage_appareil_ms    quand l'appareil a démarré, en ms depuis 1970       1791470000000
 
-type « precedente » — comment la session d'avant a fini
+type « precedente » — comment la session d'avant a fini, si tu avais déjà dit « Oui »
 
   champ                    ce qu'il dit                                        exemple
   -----------------------  --------------------------------------------------  -------------
@@ -226,7 +226,7 @@ type « panique » — Glucose a rencontré une erreur de son propre code
   ligne                    la ligne de ce fichier                              412
   principal                était-ce le fil principal de Glucose ?              true
 
-type « plantage » — ce que le système a vu de la fin de la session d'avant
+type « plantage » — ce que le système a vu de la fin de la session d'avant, sous un « Oui »
 
   champ                    ce qu'il dit                                        exemple
   -----------------------  --------------------------------------------------  -------------
@@ -237,7 +237,7 @@ type « plantage » — ce que le système a vu de la fin de la session d'avant
   code                     le code d'erreur du système                         3221225477
   decalage                 l'endroit, dans ce module                           1234567
 
-type « sortie » — au téléphone, comment le système a fermé la session d'avant
+type « sortie » — au téléphone, comment le système a fermé la session d'avant, sous un « Oui »
 
   champ                    ce qu'il dit                                        exemple
   -----------------------  --------------------------------------------------  -------------
@@ -310,9 +310,10 @@ type « coupee » — ajoutée à l'envoi d'une session trop longue pour le serv
 OÙ VONT LES DONNÉES
 -------------------
 
-Sur un serveur Cloudflare Workers qui appartient à l'auteur de Glucose. Personne d'autre n'y a
-accès, et rien n'est revendu ni partagé. Un identifiant tiré au hasard relie les sessions d'un
-même appareil ; il ne dit rien de toi, et il est renouvelé quand tu réponds « Non ».
+Sur un serveur Cloudflare Workers qui appartient à l'auteur de Glucose. Son auteur
+les lit, avec l'aide d'une IA (Claude, d'Anthropic). Cloudflare les héberge. Elles ne sont ni
+vendues, ni données à d'autres. Un identifiant tiré au hasard relie les sessions d'un même
+appareil ; il ne dit rien de toi, et il est renouvelé quand tu réponds « Non ».
 
 Le code de Glucose et celui du serveur sont publics : https://github.com/shazamifius/GlucoseGit
 (la page TELEMETRIE.md, et le dossier outils/telemetrie/).

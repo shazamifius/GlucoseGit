@@ -187,24 +187,10 @@ impl BoiteNoire {
             architecture: std::env::consts::ARCH,
             demarrage_appareil_ms: demarrage,
         });
-        if let Some(p) = &precedente {
-            b.envoyer(Enregistrement::Precedente {
-                instant_ms: 0,
-                fin: p.fin.nom(),
-                appareil_redemarre: p.appareil_redemarre,
-                duree_ms: p.duree_ms,
-                batterie_pct: p.machine.batterie_pct,
-                en_charge: p.machine.en_charge,
-            });
-            if let (Some(plantage), Some(v)) = (&p.plantage, &b.vers) {
-                let _ = v.send(Ordre::Ligne(enregistrement::ligne_de_plantage(0, plantage)));
-            }
-            if let Some(fermeture) = p.sortie {
-                b.envoyer(Enregistrement::Sortie {
-                    instant_ms: 0,
-                    fermeture,
-                });
-            }
+        // Ce fichier part tel quel : d'une session que le « oui » ne couvre pas, il ne dit rien.
+        let accord = crate::telemetrie::accord::Accord::charger(dossier);
+        if let Some(p) = (precedente.as_ref()).filter(|p| accord.couvre_depuis(p.debut_ms)) {
+            p.raconter(&b);
         }
         Ok((b, precedente))
     }
@@ -593,5 +579,8 @@ impl Chronique {
 #[cfg(test)]
 #[path = "boite_noire/attente_tests.rs"]
 mod attente_tests;
+#[cfg(test)]
+#[path = "boite_noire/avant_670_tests.rs"]
+mod avant_670_tests;
 #[cfg(test)]
 mod tests;

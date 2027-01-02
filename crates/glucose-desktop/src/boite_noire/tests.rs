@@ -32,6 +32,7 @@ fn lignes_du_type(texte: &str, nom: &str) -> Vec<Valeur> {
 #[test]
 fn test_une_session_fermee_se_relit_propre() {
     let d = Dossier::nouveau("propre");
+    crate::telemetrie::accord::Accord::donner(&d);
     let (mut b, precedente) = BoiteNoire::ouvrir(&d).expect("ouverte");
     assert_eq!(precedente, None, "rien avant la première");
     for us in [1000, 3000, 2000] {
@@ -430,7 +431,7 @@ fn test_le_temoin_note_une_vraie_panique() {
 /// Le plantage que le système aurait noté pour la session `chemin` : son processus, créé
 /// avant son début, tombé après — lus comme la boîte noire les lit : le processus dans le nom,
 /// le début dans la première ligne.
-fn vu_par_le_systeme(chemin: &Path, gel: bool) -> crate::plateforme::journal::Evenement {
+pub(super) fn vu_par_le_systeme(chemin: &Path, gel: bool) -> crate::plateforme::journal::Evenement {
     let nom = chemin.file_name().unwrap().to_str().unwrap();
     let processus = super::fichiers::processus_de(nom).expect("une session");
     let debut = super::fichiers::debut_du_fichier(chemin).expect("son début");
@@ -451,6 +452,7 @@ fn vu_par_le_systeme(chemin: &Path, gel: bool) -> crate::plateforme::journal::Ev
 #[test]
 fn test_une_session_arretee_se_dit_plantee_d_apres_le_systeme() {
     let d = Dossier::nouveau("plantee");
+    crate::telemetrie::accord::Accord::donner(&d);
     let (mut b, _) = BoiteNoire::ouvrir_avec(&d, |_| Vec::new(), Vec::new).expect("ouverte");
     b.image(Geste::Zoomer, 900, SANS_POSTES);
     b.synchroniser();
@@ -495,6 +497,7 @@ fn test_une_session_arretee_se_dit_plantee_d_apres_le_systeme() {
 #[test]
 fn test_sans_rien_du_systeme_la_session_reste_muette() {
     let d = Dossier::nouveau("muette");
+    crate::telemetrie::accord::Accord::donner(&d);
     let (b, _) = BoiteNoire::ouvrir_avec(&d, |_| Vec::new(), Vec::new).expect("ouverte");
     b.synchroniser();
     let tombee = b.chemin().to_path_buf();
