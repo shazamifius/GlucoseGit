@@ -336,6 +336,9 @@ impl GlucoseApp {
 
     /// Un pas de vol vers la destination en cours, s'il y en a une.
     fn appliquer_le_vol(&mut self, largeur: u32, hauteur: u32, dt: f64) {
+        if self.arriver_ailleurs() {
+            return;
+        }
         let Some(tableau) = self.store.active_board() else {
             return;
         };

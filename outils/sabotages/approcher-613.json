@@ -47,8 +47,8 @@
  {
   "nom": "613 — la main l'a bougée, et elle revient quand même",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/approcher.rs",
-  "avant": "a.tableau == *tableau && a.posee == ici",
-  "apres": "a.tableau == *tableau && (a.posee.x - ici.x).abs() < 2.0",
+  "avant": "(a.posee == ici).then_some(a)",
+  "apres": "((a.posee.x - ici.x).abs() < 2.0).then_some(a)",
   "cmd": [
    "cargo",
    "test",

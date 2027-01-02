@@ -73,10 +73,20 @@ impl GlucoseApp {
 
     /// L'aller en cours, si la vue est encore à nous.
     fn notre_aller(&mut self) -> Option<Approche> {
+        // Quitté en plein vol, le tableau est arrivé avant qu'on regarde où il en est (🐞 673).
+        self.arriver_ailleurs();
         let ici = self.ou_va_la_vue();
         let tableau = &self.store.project.active_board_id;
         let a = self.attentes.approcher.aller.take()?;
-        (a.tableau == *tableau && a.posee == ici).then_some(a)
+        if a.tableau != *tableau {
+            // Parti voir un autre tableau : celui qu'on écrivait reprend la vue d'avant, si elle est encore à nous (🐞 673).
+            let vue = self.store.board(&a.tableau).map(|b| b.viewport);
+            if vue == Some(a.posee) {
+                self.store.set_viewport(&a.tableau, a.avant);
+            }
+            return None;
+        }
+        (a.posee == ici).then_some(a)
     }
 
     fn s_approcher(&mut self, id: &str) {
@@ -102,8 +112,8 @@ impl GlucoseApp {
 
     fn y_aller(&mut self, cible: Viewport) {
         match self.renderer.magasin.mouvement_reduit() {
-            true => self.vol.arriver(cible),
-            false => self.vol.voler_vers(cible),
+            true => self.voler_d_un_coup(cible),
+            false => self.voler(cible),
         }
         self.sonder();
     }

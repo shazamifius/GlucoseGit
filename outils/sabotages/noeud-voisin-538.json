@@ -242,7 +242,7 @@
  {
   "nom": "NŒUD VOISIN — la vue ne suit pas",
   "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
-  "avant": "            Some(vue) => self.vol.voler_vers(vue),\n",
+  "avant": "            Some(vue) => self.voler(vue),\n",
   "apres": "            Some(_) => {}\n",
   "cmd": [
    "bash",
@@ -262,8 +262,8 @@
  {
   "nom": "NŒUD VOISIN — elle vole malgré le mouvement réduit",
   "fichier": "crates/glucose-desktop/src/interactions/noeud_voisin.rs",
-  "avant": "self.vol.arriver(vue)",
-  "apres": "self.vol.voler_vers(vue)",
+  "avant": "self.voler_d_un_coup(vue)",
+  "apres": "self.voler(vue)",
   "cmd": [
    "bash",
    "outils/borne.sh",
