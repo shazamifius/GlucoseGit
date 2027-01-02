@@ -229,7 +229,7 @@ impl GlucoseApp {
     /// déplace la vue, un toucher la choisit ; elle se déplace par son titre et par son bord.
     pub(crate) fn appuyer_dans_une_membrane(&mut self, top: &PickCandidate) -> bool {
         if self.au_doigt() {
-            return self.toucher_dans_une_membrane(top);
+            return self.toucher_sans_prendre(top);
         }
         if top.kind != glucose_core::hit_priority::PickKind::MembraneBody
             || self.modifiers.shift_key()
@@ -245,12 +245,11 @@ impl GlucoseApp {
         true
     }
 
-    /// Le doigt dans le vide d'une membrane : la vue le suit, et un toucher la choisira. Faux près de
-    /// son bord : là, il la prend.
-    fn toucher_dans_une_membrane(&mut self, top: &PickCandidate) -> bool {
-        if top.kind != glucose_core::hit_priority::PickKind::MembraneBody
-            || self.le_doigt_est_au_bord(&top.id)
-        {
+    /// **Un doigt qui glisse déplace la vue** (🐞 611) : un nœud ne bouge que s'il est déjà choisi, et un toucher le choisit. On ne
+    /// pouvait pas se promener sans emporter ce qui était sous le doigt. Choisie, une membrane se tire encore par son titre ou son
+    /// bord seulement : elle peut remplir l'écran, et l'on y resterait enfermé. Faux si le doigt prend le nœud.
+    fn toucher_sans_prendre(&mut self, top: &PickCandidate) -> bool {
+        if self.est_deja_selectionne(top) && !self.est_son_vide(top) {
             return false;
         }
         self.commit_editing();
@@ -264,6 +263,11 @@ impl GlucoseApp {
         };
         self.is_panning = true;
         true
+    }
+
+    /// Le dedans d'une membrane, loin de son bord.
+    pub(super) fn est_son_vide(&self, top: &PickCandidate) -> bool {
+        top.kind == PickKind::MembraneBody && !self.le_doigt_est_au_bord(&top.id)
     }
 
     /// **Le doigt est-il assez près du bord de cette membrane pour la prendre ?** La bande de la souris

@@ -31,7 +31,7 @@ fn etat(app: &GlucoseApp) -> (String, usize) {
 type Geste = (&'static str, (f64, f64), ActiveTool, Option<&'static str>);
 
 const GESTES: [Geste; 5] = [
-    ("glisser un nœud", (0.0, 0.0), ActiveTool::Select, None),
+    ("glisser un nœud", (0.0, 0.0), ActiveTool::Select, Some("a")),
     ("tirer un coin", (50.0, 50.0), ActiveTool::Select, Some("a")),
     (
         "tirer un bout",
@@ -100,11 +100,18 @@ fn bug_518_un_geste_annule_ne_fait_rien() {
             fin(&mut app);
             assert_eq!(etat(&app), avant, "{quoi}, {comment}");
             rien_en_main(&app, quoi);
-            // Et la main d'après se sert de Glucose comme si de rien n'était.
+            // Et la main d'après se sert de Glucose comme si de rien n'était : choisie, la photo la suit.
             app.ui.active_tool = ActiveTool::Select;
+            app.store.clear_selection();
+            app.store.select_image("a".into(), false);
+            let pas = app.store.undo_depth();
             jouer(&mut app, (0.0, 0.0));
             doigt(&mut app, 1, Ended, (0.0, 0.0));
-            assert_eq!(etat(&app).1, avant.1 + 1, "{quoi}, {comment}, puis glisser");
+            assert_eq!(
+                app.store.undo_depth(),
+                pas + 1,
+                "{quoi}, {comment}, puis glisser"
+            );
         }
     }
 }

@@ -2,7 +2,7 @@
  {
   "nom": "DOIGT 654 — le vide d'une membrane l'emporte encore",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "return self.toucher_dans_une_membrane(top);",
+  "avant": "return self.toucher_sans_prendre(top);",
   "apres": "return false;",
   "cmd": [
    "cargo",
@@ -17,8 +17,8 @@
  {
   "nom": "DOIGT 654 — glisser choisit la membrane",
   "fichier": "crates/glucose-desktop/src/interactions/toucher.rs",
-  "avant": "// Ni un toucher : la membrane dont il a pressé le vide ne se choisit pas.\n                    self.cadre.oublier_le_toucher();",
-  "apres": "",
+  "avant": "(self.toucher.appui, self.toucher.parti) = (None, true);\n        self.cadre.oublier_le_toucher();",
+  "apres": "(self.toucher.appui, self.toucher.parti) = (None, true);",
   "cmd": [
    "cargo",
    "test",

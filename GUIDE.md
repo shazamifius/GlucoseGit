@@ -75,6 +75,7 @@ Elle ne voit que ce que vous avez choisi. Le détail : [Donner un accès à une 
 | **Zoomer** | la molette de la souris : le point sous le curseur reste sous le curseur. Au clavier : `Ctrl+=` zoome, `Ctrl+)` dézoome (`Ctrl++` et `Ctrl+-` sur un clavier anglais ou le pavé), `Ctrl+0` remet à 100 % |
 | **Se déplacer** | glisser avec le bouton du milieu, ou avec le bouton droit |
 | **Au pavé tactile** | glisser à deux doigts pour se déplacer, pincer pour zoomer |
+| **Au téléphone** | un doigt qui glisse déplace la vue, même posé sur un bloc ; deux doigts zooment. Pour déplacer un bloc, touchez-le d'abord : choisi, il suit le doigt. Une membrane se tire par son nom ou par son bord |
 | **Passer en mode main** | `Espace` ou `H`. On y **reste** : `V` ou `Échap` pour en sortir |
 | **Voir ce qu'on a choisi, ou tout** | `F` : la vue vole jusqu'à cadrer la sélection — ou tout, si rien n'est choisi ; `Alt+F` : tout ce qui est posé |
 | **Poser un signet** | `Ctrl+1` à `Ctrl+9` : la vue actuelle est retenue dans ce signet |

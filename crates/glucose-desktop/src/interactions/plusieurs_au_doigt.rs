@@ -11,8 +11,8 @@ use crate::ui::ActiveTool;
 use glucose_core::hit_priority::{PickCandidate, PickKind, PickOwner};
 
 impl GlucoseApp {
-    /// **L'appui sur le canevas, l'outil en main.** Un nœud neuf s'ajoute tout de suite, pour se voir et se déplacer avec les
-    /// autres ; le reste se décide au lever ([`Self::basculer_ce_qui_est_touche`]). `Maj` et `Ctrl` gardent leur sens. Faux sous un
+    /// **L'appui sur le canevas, l'outil en main.** À la souris, un nœud neuf s'ajoute tout de suite, pour se voir et se déplacer avec
+    /// les autres ; le reste se décide au lever ([`Self::basculer_ce_qui_est_touche`]). `Maj` et `Ctrl` gardent leur sens. Faux sous un
     /// autre outil.
     pub(super) fn toucher_pour_choisir(&mut self, (x, y): (f64, f64)) -> bool {
         let m = self.modifiers;
@@ -39,12 +39,18 @@ impl GlucoseApp {
         }
         match vise {
             Some(noeud) if !self.est_du_vide(&noeud) => {
-                if self.est_deja_selectionne(&noeud) {
+                let choisi = self.est_deja_selectionne(&noeud);
+                // Au doigt, ce qui n'est pas choisi ne part pas avec lui : il glisse la vue (🐞 611).
+                if choisi || self.au_doigt() {
                     self.cadre = touche;
                 } else {
                     self.choisir_le_noeud(&noeud, true);
                 }
-                self.init_item_drag(x, y);
+                if self.au_doigt() && !choisi {
+                    self.is_panning = true;
+                } else {
+                    self.init_item_drag(x, y);
+                }
             }
             _ if self.au_doigt() => {
                 self.cadre = touche;
@@ -63,7 +69,7 @@ impl GlucoseApp {
     fn est_du_vide(&self, noeud: &PickCandidate) -> bool {
         noeud.kind == PickKind::MembraneBody
             && match self.au_doigt() {
-                true => !self.le_doigt_est_au_bord(&noeud.id),
+                true => self.est_son_vide(noeud),
                 false => !self.est_deja_selectionne(noeud),
             }
     }

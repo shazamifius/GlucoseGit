@@ -131,6 +131,8 @@ fn un_doigt_qui_glisse_en_se_levant_accepte_encore() {
         let mut app = deux_photos();
         let (x, y) = app.store.viewport().vers_l_ecran((0.0, 0.0));
         if au_doigt {
+            // Un doigt ne glisse que ce qui est choisi (🐞 611).
+            app.store.select_image("tenue".into(), false);
             doigt(&mut app, TouchPhase::Started, (x, y));
             doigt(&mut app, TouchPhase::Moved, (x + 30.0, y));
             doigt(&mut app, TouchPhase::Moved, (x + 3.0, y));

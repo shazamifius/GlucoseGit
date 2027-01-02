@@ -4,9 +4,8 @@
 //! et aucun n'invente sa propre logique :
 //!
 //! * **Un doigt** se comporte comme le bouton gauche de la souris — l'interface, les menus, les
-//!   nœuds le reçoivent par le chemin qu'ils connaissent. Sauf **sur le vide** : la souris y
-//!   trace un cadre de sélection, le doigt y **déplace le canevas**, avec son élan — sur un
-//!   téléphone, le canevas glisse sous le doigt.
+//!   nœuds le reçoivent par le chemin qu'ils connaissent. Sauf **qu'un doigt qui glisse déplace le canevas**, avec son élan, sur
+//!   le vide comme sur un nœud : il n'emporte que ce qui est déjà choisi (🐞 611). La souris, elle, trace un cadre ou prend le nœud.
 //! * **Deux doigts** font subir au canevas la similitude exacte qu'ils décrivent : l'échelle est
 //!   le rapport de leurs écarts, et le point entre eux suit leur milieu. C'est exactement le
 //!   [`super::pave::Mouvement`] du pavé tactile, appliqué par le même code — un pincement et un
@@ -60,6 +59,8 @@ pub struct Toucher {
     pub(crate) appui: Option<Appui>,
     /// **Un toucher à plusieurs doigts qui se décide** (GESTES-1) : annuler, rétablir.
     pub(crate) bref: Option<plusieurs::Bref>,
+    /// **Le doigt posé est parti** : il glisse, il ne touche plus.
+    pub(crate) parti: bool,
     /// Le geste finit parce que son doigt se lève : ce qu'il glisse en partant n'est pas voulu.
     pub(crate) se_leve: bool,
     /// **L'appui long a pris**, et ce qui le suit décide (GESTES-1).
@@ -208,6 +209,7 @@ impl GlucoseApp {
         match doigts.poses.len() {
             1 => {
                 doigts.seul = true;
+                self.toucher.parti = false;
                 self.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
                 let (largeur, hauteur) = self.taille_de_la_fenetre();
                 // Avant ce que l'appui fait : un message touché le prend pour lui.
@@ -239,9 +241,7 @@ impl GlucoseApp {
             let tremblement = self.tremblement();
             if let Some(a) = self.toucher.appui {
                 if (ici.0 - a.depart.0).hypot(ici.1 - a.depart.1) > tremblement {
-                    self.toucher.appui = None;
-                    // Ni un toucher : la membrane dont il a pressé le vide ne se choisit pas.
-                    self.cadre.oublier_le_toucher();
+                    self.glisser_au_lieu_de_toucher();
                 }
             }
             self.handle_cursor_moved(winit::dpi::PhysicalPosition::new(ici.0, ici.1));
@@ -252,6 +252,17 @@ impl GlucoseApp {
             if let Some(m) = similitude(avant, apres) {
                 self.toucher.attendre(m);
             }
+        }
+    }
+
+    /// **Le doigt glisse** : ce n'était ni un appui long ni un toucher. Ce qu'il pressait ne se choisit pas, et deux glissers vifs ne
+    /// font pas un double toucher (🐞 611).
+    fn glisser_au_lieu_de_toucher(&mut self) {
+        (self.toucher.appui, self.toucher.parti) = (None, true);
+        self.cadre.oublier_le_toucher();
+        self.last_click = None;
+        if self.is_panning {
+            (self.ui.zones.choisie, self.ui.storyboard.choisie) = (None, None);
         }
     }
 
@@ -266,7 +277,7 @@ impl GlucoseApp {
             if seul {
                 self.toucher.se_leve = true;
                 self.handle_mouse_up(MouseButton::Left);
-                self.toucher.se_leve = false;
+                (self.toucher.se_leve, self.toucher.parti) = (false, false);
             }
             self.plusieurs_tous_leves();
         }
@@ -356,6 +367,8 @@ impl GlucoseApp {
     }
 }
 
+#[cfg(test)]
+mod glisser_611_tests;
 #[cfg(test)]
 mod leve_tests;
 #[cfg(test)]
