@@ -106,7 +106,7 @@ Windows reconnaît (plus bas).
 | Fedora | `Glucose-…x86_64.rpm` |
 | NixOS | `nix run --refresh github:shazamifius/GlucoseGit` — la dernière version publiée, sans rien compiler ; sans `--refresh`, Nix peut relancer pendant une heure celle qu'il a déjà prise. Le code du jour, compilé chez vous : `github:shazamifius/GlucoseGit#glucose` |
 | macOS, **à l'essai** | `Glucose_…_mac.zip`, pour les puces Apple et Intel. macOS arrête la première ouverture ; la page de la version dit les trois pas. Des Mac de GitHub l'ont ouvert, personne encore à la main : [dites-nous ce que vous voyez](https://github.com/shazamifius/GlucoseGit/discussions) |
-| Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos documents vivent dans l'application. Pour en garder une copie ailleurs : la flèche au bord gauche › « Réglages » (dans l'interface neuve : le nom du document › « Réglages ») › « Garder mes documents hors de Glucose… » |
+| Android | `Glucose_…_android.apk`, pour Android 11 et après (avant, la bêta 58 [ne s'ouvre pas](DEFAUTS-CONNUS.md)) — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos documents vivent dans l'application. Pour en garder une copie ailleurs : la flèche au bord gauche › « Réglages » (dans l'interface neuve : le nom du document › « Réglages ») › « Garder mes documents hors de Glucose… » |
 
 Si Nix répond « experimental Nix feature 'nix-command' is disabled » (un NixOS ou un
 Nix neuf, sur n'importe quelle distribution) :

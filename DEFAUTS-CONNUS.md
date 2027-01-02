@@ -34,6 +34,10 @@ Chacun s'explique plus bas, avec le reste.
   dans la Time Machine, si vous cliquez « Restaurer » sur un moment d'avant le bloc où vous écrivez encore.
   *En attendant* : quand vous avez fini d'écrire, et toujours avant « Restaurer », touchez à côté du bloc. Vos mots sont
   alors dans le document.
+- **Sous Android 10 et avant, Glucose ne s'ouvre pas.** De la bêta 13 à la bêta 58, il demande au téléphone une fonction
+  qu'Android n'a que depuis la version 11.
+  *En attendant* : n'installez pas cette version, elle ne s'ouvrira pas. Ne désinstallez rien : vos documents sont là, la prochaine
+  les rouvrira.
 - **Dupliquer une membrane qui a un rideau (`Ctrl+D`) ne duplique pas son rideau.** Les deux membranes montrent le même : effacer
   ce qu'il porte dans la copie l'efface aussi dans l'original.
   *En attendant* : copiez et collez la membrane (`Ctrl+C`, `Ctrl+V`). Si c'est arrivé, `Ctrl+Z` le rend.
